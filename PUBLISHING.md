@@ -11,7 +11,7 @@ You need a free account on **GitHub** or **Netlify**. Pick one. You do not need 
 - the `js` folder
 - the `assets` folder
 
-Make a new folder called `TinyYear-publish` somewhere else, such as your Desktop, and copy those four things into it. This keeps your planning documents, `reference` images and `old-design` folder private.
+Make a new folder called `TinyYear-publish` somewhere else, such as your Desktop, and copy those four things into it. This keeps your planning documents, `reference` images and `old-design` folder private. The `tools` folder is only for redrawing the game icons, so it can stay home too.
 
 **2. Choose your web address carefully.** People's resolutions and letters are saved for one exact address. If you move the site to a new address later, everyone starts empty, and their old data stays behind at the old address. If you plan to buy your own domain, connect it before you share the link.
 
@@ -59,6 +59,8 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] Refreshing the page goes back to the front of the house.
 - [ ] In the 3D sala, **Menu** then **Simple version** shows the drawn sala, and **Walk around in 3D** goes back.
 - [ ] In the sala, every thing opens its page, and **Back to the sala** brings you back.
+- [ ] Handaan Alchemy: on a real phone, tap two things and drag two things. Tita + Inaanak should make The Interrogation. After closing and opening the browser, your discoveries are still there.
+- [ ] Handaan Alchemy: **Share** on a card works on a phone, and **My resolutions** opens your yard.
 - [ ] Videoke: a song plays, and **Open on YouTube** works. Song owners can remove a video or stop it from playing on other sites, so check the songbook now and then. The list is at the top of `js/games.js`.
 - [ ] Sounds: listen to all 12 on a real phone. Check that an iPhone in silent mode behaves the way you expect.
 - [ ] Story card: **Save picture** and **Share** both work on a phone.
@@ -70,6 +72,9 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 
 - Do not change `"tiny-year"` at the top of `js/storage.js`. People would lose sight of their saved data.
 - Do not rename `sampaguita`, `kalamansi` or `gumamela` in `js/storage.js`. Saved resolutions use those names. You can change the words people see in `js/translations.js`.
+- Handaan Alchemy: the things are in `assets/data/elements.json` and the combos are in `assets/data/recipes.json`. You can change a `name`, a `line` or a `rarity`. Do not change an `id` after launch, because saved discoveries use it.
+- The game icons are in `assets/icons`, and each file is named after its `id`. `node tools/draw-icons.js` draws them all again, and replaces any you changed by hand.
+- The game does not work if you open `index.html` by double-clicking it, because browsers block it from reading its lists that way. Use a preview address or the online site.
 - Do not change the order of the grape questions (`grape1` to `grape12`) in `js/translations.js`. Saved answers and wishes use those numbers.
 - To change the light of each season, edit `SEASONS` in `js/sala3d-room.js`. The glow and colors are in `js/sala3d-shader.js`. The chairs, ball and fireflies are in `js/sala3d-play.js`.
 - The 3D house, dog and yard are in `js/sala3d-yard.js`. The length of the flight to the house is `FLIGHT` in `js/entrance.js` (2600 = 2.6 seconds). People without 3D, or with animations off, see a picture instead, `assets/house-3d.webp`. If you change the house, that picture needs to be made again.

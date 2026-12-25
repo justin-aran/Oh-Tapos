@@ -359,7 +359,7 @@ const Play3D = (() => {
         if (!name.visible || !at) return;
         // In front of the thing, and never outside of what you see
         spot.copy(at).lerp(camera.position, 0.24).project(camera);
-        const edge = 0.94, high = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+        const edge = 0.86, high = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
         spot.y = Math.max(-0.5, Math.min(0.62, spot.y));
         spot.unproject(camera);
         const far = Math.max(0.35, spot.distanceTo(camera.position));

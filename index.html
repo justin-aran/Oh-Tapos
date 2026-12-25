@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFF3DC">
-  <meta name="description" content="Step inside a small Filipino home for the New Year. Eat 12 grapes, sing videoke, seal a letter and grow your 2027 resolutions. Free, no account needed.">
+  <meta name="description" content="Mix a Tita with a Tupperware and see what happens. Handaan Alchemy is a free game in a small Filipino home for the New Year, with videoke, 12 grapes and your 2027 resolutions.">
   <title>Tiny Year</title>
   <link rel="icon" href="assets/parol.svg" type="image/svg+xml">
   <link rel="preload" href="js/lib/three.min.js" as="script">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/house.css">
   <link rel="stylesheet" href="css/sala3d.css">
+  <link rel="stylesheet" href="css/handaan.css">
 </head>
 <body>
   <!--
@@ -409,6 +410,48 @@
       </div>
     </section>
 
+    <!-- Handaan Alchemy: the main game, on the bilao in the middle of the table (js/handaan.js) -->
+    <section class="screen handaan" data-screen="bilao" hidden>
+      <a class="back" href="#sala" data-text="backToSala"></a>
+      <h1 class="sign" tabindex="-1">Handaan Alchemy</h1>
+      <div class="handaan-game" id="handaan-game" hidden>
+        <div class="handaan-bar">
+          <p class="handaan-count"><i id="handaan-progress"></i><span id="handaan-count"></span></p>
+          <a class="chip" href="#book" data-text="bookTitle"></a>
+          <a class="chip" href="#home" data-text="myResolutions"></a>
+        </div>
+        <div class="handaan-table">
+          <button class="chip sound" type="button" id="handaan-sound" data-label="gameSound">♪</button>
+          <div class="handaan-bilao" id="handaan-bilao">
+            <button class="slot slot-first" type="button" id="slot-1"></button>
+            <span class="handaan-plus" aria-hidden="true">+</span>
+            <button class="slot slot-second" type="button" id="slot-2"></button>
+          </div>
+        </div>
+        <p class="handaan-say" id="handaan-say" role="status"></p>
+        <div class="handaan-tray">
+          <div class="tray-filters" id="tray-filters" role="group" data-label="trayFilters"></div>
+          <ul class="tray" id="tray"></ul>
+          <p class="tray-empty" id="tray-empty" data-text="trayEmpty" hidden></p>
+        </div>
+      </div>
+      <div class="handaan-problem" id="handaan-problem">
+        <p id="handaan-problem-text"></p>
+        <button class="button" type="button" id="handaan-retry" data-text="tryAgain" hidden></button>
+      </div>
+    </section>
+
+    <!-- Everything you can discover -->
+    <section class="screen page wide" data-screen="book" hidden>
+      <a class="back" href="#bilao">Handaan Alchemy</a>
+      <h1 class="sign" tabindex="-1" data-text="bookTitle"></h1>
+      <div class="sheet">
+        <p class="tag" id="book-count"></p>
+        <div id="book-levels"></div>
+        <button class="button button-quiet button-small" type="button" id="book-reset" data-text="resetGame"></button>
+      </div>
+    </section>
+
     <!-- My yard, with the resolutions as plants -->
     <section class="screen" data-screen="home" hidden>
       <a class="back" href="#sala" data-text="backToSala"></a>
@@ -614,13 +657,35 @@
     </form>
   </dialog>
 
+  <!-- What you discovered in Handaan Alchemy -->
+  <dialog class="reveal" id="reveal" aria-labelledby="reveal-name">
+    <p class="reveal-rarity" id="reveal-rarity"></p>
+    <div class="reveal-stage"><img class="icon" id="reveal-icon" alt=""></div>
+    <h2 id="reveal-name"></h2>
+    <p class="reveal-line" id="reveal-line"></p>
+    <p class="reveal-mix" id="reveal-mix"></p>
+    <div class="reveal-extra" id="reveal-extra"></div>
+    <div class="reveal-goal" id="reveal-goal">
+      <p data-text="goalIdea"></p>
+      <b id="reveal-goal-text"></b>
+      <button class="button button-small button-quiet" type="button" id="reveal-add" data-text="addToResolutions"></button>
+      <p id="reveal-goal-note"></p>
+    </div>
+    <form method="dialog" class="actions">
+      <button class="button button-quiet button-small" type="button" id="reveal-share" data-text="storyShare"></button>
+      <button class="button button-small" autofocus data-text="keepMixing"></button>
+    </form>
+    <p class="reveal-note" id="reveal-note" role="status"></p>
+  </dialog>
+  <canvas class="party" id="party" popover="manual" aria-hidden="true"></canvas>
+
   <!-- The menu of the 3D sala: everything, without walking -->
   <dialog class="house-menu" id="house-menu" aria-labelledby="house-menu-title">
     <form method="dialog"><button class="chip" data-text="closeMenu"></button></form>
     <h2 id="house-menu-title" data-text="salaList"></h2>
     <ul class="sala-list" id="house-list"></ul>
     <div class="chips">
-      <a class="chip" href="#home" data-text="homeTitle"></a>
+      <a class="chip" href="#home" data-text="myResolutions"></a>
       <a class="chip" href="#add" data-text="addTitle"></a>
       <a class="chip" href="#story" data-text="storyLink"></a>
       <a class="chip" href="#about" data-text="aboutLink"></a>
@@ -630,8 +695,8 @@
 
   <nav class="menu" id="menu" data-label="menuLabel">
     <a href="#sala"><b><img loading="lazy" src="assets/menu-home.svg" alt=""></b><span data-text="menuSala"></span></a>
+    <a href="#bilao"><b><img loading="lazy" class="icon" src="assets/icons/shanghai.png" alt=""></b><span data-text="menuGame"></span></a>
     <a href="#home"><b><img loading="lazy" src="assets/fruit-ponkan.svg" alt=""></b><span data-text="menuYard"></span></a>
-    <a href="#add"><b><img loading="lazy" src="assets/menu-add.svg" alt=""></b><span data-text="menuAdd"></span></a>
     <a href="#letter"><b><img loading="lazy" src="assets/menu-letter.svg" alt=""></b><span data-text="menuLetter"></span></a>
   </nav>
 
@@ -654,6 +719,7 @@
   <script src="js/sounds.js"></script>
   <script src="js/games.js"></script>
   <script src="js/corners.js"></script>
+  <script src="js/handaan.js"></script>
   <script src="js/sala3d.js"></script>
   <script src="js/start.js"></script>
 </body>

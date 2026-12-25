@@ -136,11 +136,11 @@ window.addEventListener("storage", (event) => {
 // Screens whose address is the same as their name
 const HOUSE_SCREENS = [
   "sala", "letter", "about", "grapes", "videoke", "sounds", "calendar",
-  "window", "rice", "jar", "coins", "story"
+  "window", "rice", "jar", "coins", "story", "bilao", "book"
 ];
 
 // The part of the address after # says where we are:
-//   #welcome   #sala   #home   #bilao   #add   #edit/ID   #resolution/ID   #letter   #about
+//   #welcome   #sala   #bilao   #book   #home   #add   #edit/ID   #resolution/ID   #letter   #about
 function currentPlace() {
   const [name, id] = location.hash.slice(1).split("/");
   const resolution = data.resolutions.find((item) => item.id === id);
@@ -149,7 +149,7 @@ function currentPlace() {
   if (name === "edit" && resolution) return { screen: "form", name, resolution };
   if (name === "resolution" && resolution) return { screen: "resolution", name, resolution };
   if (HOUSE_SCREENS.includes(name)) return { screen: name, name };
-  if (name === "home" || name === "bilao") return { screen: "home", name };
+  if (name === "home") return { screen: "home", name };
   if (name && name !== "welcome" && hasStarted()) return { screen: "sala", name: "sala" };
   return { screen: "welcome", name: "welcome" };
 }
@@ -157,7 +157,7 @@ function currentPlace() {
 // True once the visitor has saved something, so we can skip Welcome.
 function hasStarted() {
   const { house } = data;
-  return data.resolutions.length > 0 || data.keptFruits.length > 0 || Boolean(data.letter) ||
+  return data.handaan.found.length > 0 || data.resolutions.length > 0 || data.keptFruits.length > 0 || Boolean(data.letter) ||
     house.answers.some(Boolean) || house.songs.length > 0 || house.stars.length > 0 ||
     Boolean(house.anthem) || house.rice.goal > 0 || house.jar.length > 0 ||
     house.habit.days.length > 0 || house.candles.length > 0;
@@ -196,7 +196,7 @@ function showScreen() {
     screen.hidden = screen.dataset.screen !== place.screen;
   });
 
-  find("menu").hidden = place.screen === "welcome" || place.screen === "form";
+  find("menu").hidden = ["welcome", "form", "bilao"].includes(place.screen);
   find("menu").querySelectorAll("a").forEach((link) => {
     if (link.hash === `#${place.name}`) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -225,7 +225,9 @@ function goTo(hash, message = null) {
   location.replace(hash);
 }
 
-window.addEventListener("hashchange", () => {
+let cameFrom = "";  // the address of the screen before this one
+window.addEventListener("hashchange", (event) => {
+  cameFrom = new URL(event.oldURL).hash;
   if (find("question").open) find("question").close("no");
   if (currentPlace().screen === "form") startForm();
   if (!showScreen()) return;
@@ -236,7 +238,6 @@ window.addEventListener("hashchange", () => {
   nextMessage = null;
   if (currentPlace().screen === "home") petWags();
   if (currentPlace().screen === "sala") faceThing();
-  if (currentPlace().name === "bilao") goToFruits();
 });
 
 // ---------- Plants and check-ins ----------
@@ -557,7 +558,7 @@ function drawForm(resolution) {
   find("form-title").textContent = t(resolution ? "editTitle" : "addTitle");
   find("form-save").textContent = t(resolution ? "saveChanges" : "plantIt");
   if (resolution) find("form-back").href = `#resolution/${resolution.id}`;
-  else find("form-back").href = startPage();
+  else find("form-back").href = ["#bilao", "#book"].includes(cameFrom) ? cameFrom : startPage();
 }
 
 function showError(field, isMissing) {

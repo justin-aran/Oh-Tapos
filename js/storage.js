@@ -25,7 +25,8 @@ const TinyStorage = (() => {
       letter: null,
       still: false,   // true if animations are turned off
       simple: null,   // true for the drawn sala, false for the 3D one, null if not chosen
-      house: emptyHouse()
+      house: emptyHouse(),
+      handaan: { found: [], sound: false }  // Handaan Alchemy: what was discovered, in order
     };
   }
 
@@ -127,6 +128,10 @@ const TinyStorage = (() => {
     data.resolutions = saved.resolutions.map(cleanResolution).filter(Boolean);
     data.letter = cleanLetter(saved.letter);
     data.house = cleanHouse(saved.house);
+    data.handaan = {
+      found: [...new Set(listOf(saved.handaan?.found, (id) => typeof id === "string" && /^[a-z0-9-]+$/.test(id)))],
+      sound: saved.handaan?.sound === true
+    };
     data.still = saved.still === true;
     data.simple = typeof saved.simple === "boolean" ? saved.simple : null;
 

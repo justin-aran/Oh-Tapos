@@ -30,6 +30,7 @@ const Sala3D = (() => {
   const SPEED = 2.3;      // meters a second
   const BODY = 0.3;       // how close you can get to things
   const REACH = 1.75;     // how near a thing must be to light up and show its name
+  const REACH_GAME = 3.2; // the bilao is the main game, so it lights up from further away
   const ARRIVE = 2.5;     // where the walk in ends
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -510,10 +511,11 @@ const Sala3D = (() => {
     let best = null, bestAim = Infinity;
     PLACES.forEach((thing) => {
       const far = Math.hypot(thing.spot.x - me.x, thing.spot.z - me.z);
-      if (far > REACH) return;
+      if (far > (thing.name === "bilao" ? REACH_GAME : REACH)) return;
       spot.copy(thing.spot).project(camera);
       if (spot.z > 1 || Math.abs(spot.x) > 1.05 || Math.abs(spot.y) > 1.25 || isHidden(thing.spot, thing.name)) return;
-      const aim = far * 0.5 + Math.hypot(spot.x, spot.y);  // near, and in the middle of what you see
+      let aim = far * 0.5 + Math.hypot(spot.x, spot.y);  // near, and in the middle of what you see
+      if (thing.name === "bilao") aim -= 0.4;  // the main game wins over its small neighbors
       if (aim < bestAim) { best = thing; bestAim = aim; }
     });
     hovered = mouse && eye.finger === null ? thingAt(...mouse) : null;
