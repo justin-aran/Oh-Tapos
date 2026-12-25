@@ -9,10 +9,10 @@ const Cat3D = (() => {
   const FAR = 3.4;    // how far away you can put it down
 
   // Places above the floor where a cat can sit: left, back, right, front, how high.
-  // "not" is a circle that is already full: x, z, how wide.
+  // "not" is a circle that is already full: x, z, how wide. They move with their piece of furniture.
   const SPOTS = [
-    { box: [-1.0, -0.87, 1.0, 0.07], y: 0.8, not: [0, -0.4, 0.6] },   // the table, beside the bilao
-    { box: [-3.72, -0.92, -3.3, -0.26], y: 1.92 }                     // the videoke machine
+    { piece: "table", box: [-1.0, -0.87, 1.0, 0.07], y: 0.8, not: [0, -0.4, 0.6] },   // the table, beside the bilao
+    { piece: "videoke", box: [-3.72, -0.92, -3.3, -0.26], y: 1.92 }                     // the videoke machine
   ];
 
   const mix = (a, b, x) => a + (b - a) * x;
@@ -176,6 +176,16 @@ const Cat3D = (() => {
       moved = true;
     }
 
+    // After furniture has moved: off it, and out from under it
+    function settle() {
+      if (held || (goal.y < 0.1 && canLie(goal.x, goal.z))) return;
+      const place = floorNear(goal.x, goal.z, 4);
+      if (!place) return;
+      goal.set(place.x, 0, place.z);
+      awake = Math.max(awake, 6);
+      moved = true;
+    }
+
     // You, a chair or the ball come too near: it hops aside. It never blocks you.
     function shoo(x, z, near) {
       if (held || goal.y > 0.1) return;
@@ -285,7 +295,7 @@ const Cat3D = (() => {
     }
 
     cat.position.copy(at);
-    return { thing, pet, lift, drop, step, cat, get held() { return held; }, get goal() { return goal; } };
+    return { spots: SPOTS, settle, thing, pet, lift, drop, step, cat, get held() { return held; }, get goal() { return goal; } };
   }
 
   return { make };

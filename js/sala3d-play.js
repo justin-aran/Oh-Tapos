@@ -125,7 +125,8 @@ const Play3D = (() => {
         if (into > 0.5) bump(chair, -nx, -nz, into * 0.12);
       });
       at.y += go.y * seconds;
-      const isUnderTable = Math.abs(at.x) < 1.15 && at.z > -1 && at.z < 0.2;
+      const [left, back, right, front] = room.pieces.table.boxes[0].now;
+      const isUnderTable = at.x > left && at.x < right && at.z > back && at.z < front;
       if (isUnderTable && at.y > 0.62) { at.y = 0.62; go.y = Math.min(0, go.y); }
       if (at.y < BALL) {
         at.y = BALL;
@@ -141,6 +142,24 @@ const Play3D = (() => {
       return true;
     }
     under.position.set(1.1, 0.018, 1.35);
+
+    // After furniture has moved, chairs and the ball that are in its way go to the nearest free spot.
+    function settle() {
+      const nearest = (x, z, isGood) => {
+        for (let far = 0; far < 5; far += 0.1) for (let i = 0; i < (far ? 16 : 1); i++) {
+          const nx = x + Math.cos(i * Math.PI / 8) * far, nz = z + Math.sin(i * Math.PI / 8) * far;
+          if (isGood(nx, nz)) return [nx, nz];
+        }
+        return [x, z];
+      };
+      chairs.forEach((chair) => {
+        [chair.x, chair.z] = nearest(chair.x, chair.z, (x, z) => canStand(chair, x, z));
+        chair.moved = true;
+      });
+      const at = ball.position;
+      [at.x, at.z] = nearest(at.x, at.z, (x, z) => Math.abs(x) < 3.7 && z > -3.1 && z < 3.2 && !inside(x, z, BALL, low));
+      go.y = 0.2;  // awake, so that its shadow comes along
+    }
 
     // Hanging things swing back to the middle, a little less each time.
     const swings = [
@@ -218,7 +237,7 @@ const Play3D = (() => {
       if (into > 0) { go.x += dx / far * into * 1.6; go.z += dz / far * into * 1.6; }
       else if (go.lengthSq() < 0.01) go.set(dx / far * 0.5, 0, dz / far * 0.5);
     }
-    return { push, step, tap, bounceOff, ball, chairs, swings };
+    return { push, step, tap, settle, bounceOff, ball, chairs, swings };
   }
 
   // ---------- Fireflies and moths ----------

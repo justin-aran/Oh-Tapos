@@ -149,7 +149,13 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 .how.is-done { opacity: 0; }
 /* On a computer: no joystick, and a small note that stays */
 .dot { display: none; }
-@media (pointer: coarse) { .house-menu .settings { display: none; } }
+@media (pointer: coarse) { .house-menu .settings .chip:not(#menu-move, #menu-back) { display: none; } }
+
+/* While you move the furniture */
+.moving { position: fixed; z-index: 2; top: 8.75rem; left: 50%; display: none; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; justify-content: center; width: max-content; max-width: calc(100% - 1.5rem); padding: 0.5rem 1rem; border: var(--outline); border-radius: 14px; background: var(--paper); text-align: center; translate: -50% 0; }
+.moving p { width: 100%; margin: 0; }
+.is-moving .moving { display: flex; }
+.is-moving .how { display: none; }
 @media not all and (pointer: coarse) {
   /* No cursor in the room, only a dot. Esc opens the menu, which has these buttons. */
   .in-3d:not(:has(dialog[open])) * { cursor: none !important; }
@@ -157,6 +163,8 @@ html:has(.loader p:empty) nav { visibility: hidden; }
   .dot { position: fixed; z-index: 2; top: 50%; left: 50%; display: block; width: 10px; height: 10px; border: 2px solid #4B2A1C; border-radius: 50%; background: #FFF8E8; box-sizing: border-box; translate: -50% -50%; transition: width 0.12s, height 0.12s, background 0.12s; pointer-events: none; }
   .dot.is-over { width: 18px; height: 18px; border-width: 3px; background: var(--mango); }
   .stick { display: none; }
+  .moving { top: auto; bottom: 14px; }
+  .moving .chip { display: none; }
   .how, .in-3d .shared-yard .how { top: auto; bottom: 14px; left: 14px; max-width: calc(100% - 28px); padding: 0.2rem 0.7rem; border-width: 2px; border-radius: 10px; font-size: 0.875rem; translate: none; }
   .how.is-done { opacity: 0.85; }
 }

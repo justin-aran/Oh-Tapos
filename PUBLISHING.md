@@ -62,6 +62,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The 3D sala: on a phone, the joystick walks and dragging looks around. On a computer, there is no cursor: moving the mouse looks around, double-clicking opens what the dot points at, and `Esc` opens the settings. Tap a chair to sit, and walk to stand up.
 - [ ] Walking up to a thing turns its green outline yellow and shows its name. Tapping the thing opens it.
 - [ ] The cat in the sala: tap to pet it, and drag it onto the table. You never get stuck on it.
+- [ ] **Menu**, then **Move the furniture**: you can pick up the table, turn it, put it down, and it is still there after refreshing. **Put everything back** undoes it.
 - [ ] The yard is in 3D. You can walk, tap a sign to read it, and see your own plant grow after you plant it.
 - [ ] After loading, the flight to the house starts by itself. The wind can be heard during that zoom, or during the walk through the door, whichever comes after the first tap.
 - [ ] The copyright words on the About page (in `js/words.js`) and in `LICENSE.md` say what you want. You can put your own name there.

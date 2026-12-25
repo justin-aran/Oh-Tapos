@@ -92,6 +92,11 @@
         <!-- For walking. It moves to the yard when you do. -->
         <div class="walk-ui" id="walk-ui">
           <p class="how" id="how"></p>
+          <div class="moving" role="status">
+            <p id="moving-text"></p>
+            <button class="chip" type="button" id="moving-turn" data-text="moveTurn"></button>
+            <button class="chip" type="button" id="moving-done" data-text="moveDone"></button>
+          </div>
           <i class="dot" id="dot" aria-hidden="true"></i>
           <div class="stick" id="stick" aria-hidden="true"><i id="knob"></i></div>
           <button class="chip open-menu" type="button" id="open-menu" data-text="houseMenu"></button>
@@ -586,10 +591,12 @@
   <!-- The menu of the 3D sala: everything, without walking -->
   <dialog class="house-menu" id="house-menu" aria-labelledby="house-menu-title">
     <form method="dialog"><button class="chip" data-text="closeMenu"></button></form>
-    <!-- For computers, where the cursor is hidden in the room -->
+    <!-- Lights, music and the rest are here only on computers, where the cursor is hidden in the room -->
     <div class="settings">
       <h2 data-text="settings"></h2>
       <div class="chips">
+        <button class="chip" type="button" id="menu-move"></button>
+        <button class="chip" type="button" id="menu-back" data-text="moveBack"></button>
         <button class="chip" type="button" id="menu-lights"></button>
         <button class="chip" type="button" id="menu-music"></button>
         <button class="chip" type="button" id="menu-hush" data-text="hush"></button>

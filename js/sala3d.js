@@ -25,9 +25,9 @@ const Sala3D = (() => {
   ];
   // Big things that can hide other things behind them: the lowest and highest corner.
   const HIDERS = [
-    { name: "table", from: [-1.15, 0.7, -1.0], to: [1.15, 0.84, 0.2] },
-    { name: "jar", from: [1.68, 0, -3.35], to: [3.02, 0.88, -2.85] },
-    { name: "videoke", from: [-3.9, 0, -1.1], to: [-3.12, 1.92, -0.08] }
+    { name: "table", piece: "table", from: [-1.15, 0.7, -1.0], to: [1.15, 0.84, 0.2] },
+    { name: "jar", piece: "aparador", from: [1.68, 0, -3.35], to: [3.02, 0.88, -2.85] },
+    { name: "videoke", piece: "videoke", from: [-3.9, 0, -1.1], to: [-3.12, 1.92, -0.08] }
   ];
 
   const EYES = 1.5;       // how tall you are, in meters
@@ -46,6 +46,9 @@ const Sala3D = (() => {
   let state = "waiting";  // then "loading", then "ready" or "failed"
   let renderer, scene, camera, room, pointer, spot, look3d, play, cabinets, cat, insects, title;
   let yard = null;        // the house seen from outside, once it is ready
+  let movers = null;      // moves the furniture (sala3d-move.js)
+  let isMoving = false;   // true while you rearrange the sala
+  let target = null;      // the furniture you could pick up now
   let hovered = null;     // the thing under the dot in the middle (computers)
   let nearest = null;
   let isOpen = false;     // true while the 3D sala or yard is the page being shown
@@ -75,7 +78,7 @@ const Sala3D = (() => {
     state = "loading";
     try {
       // All at once, but they start in this order.
-      await Promise.all(["lib/three.min", "sala3d-room", "sala3d-outside", "sala3d-cabinets", "sala3d-yard", "sala3d-shader", "sala3d-play", "sala3d-cat", "sala3d-garden"].map((name) => addScript(`js/${name}.js`)));
+      await Promise.all(["lib/three.min", "sala3d-room", "sala3d-outside", "sala3d-cabinets", "sala3d-yard", "sala3d-shader", "sala3d-play", "sala3d-cat", "sala3d-move", "sala3d-garden"].map((name) => addScript(`js/${name}.js`)));
       showLoaded(0.4);
       start();
       await document.fonts?.load('700 54px "Londrina Solid"').catch(() => {});
@@ -163,6 +166,8 @@ const Sala3D = (() => {
       thing.box.updateMatrixWorld();
       thing.box.thing = thing;
     });
+    movers = Move3D.make({ room, play, cat, things: PLACES, hiders: HIDERS, me, save(places) { data.house.places = places; saveData(); } });
+    if (Object.keys(data.house.places).length) movers.stand(data.house.places);
     // Let the graphics chip get ready in the background before anything is drawn.
     room.setDark(data.dark ? 1 : 0);
     room.setScene(data.house.scene);
@@ -259,6 +264,7 @@ const Sala3D = (() => {
     if (screen === "sala" || isYard) find("menu").hidden = isOpen;  // the 3D places have their own menu
     if (get("house-menu").open && !isOpen) get("house-menu").close();
     letGo();
+    if (isMoving && (!isOpen || isYard)) stopMoving();
     if (!isOpen) freeMouse();
     goTo3d(isYard ? "yard" : "sala");
 
@@ -526,7 +532,11 @@ const Sala3D = (() => {
       return;
     }
     lockMouse();
-    if (event.code === "KeyE" && !event.repeat) {
+    if (isMoving) {
+      if (event.code === "Enter" || event.code === "NumpadEnter") { event.preventDefault(); stopMoving(); return; }
+      if (event.code === "KeyE" && !event.repeat) pickOrPut(...middle());
+      if (event.code === "KeyR" && movers.held) { if (!event.repeat) movers.turn(); return; }
+    } else if (event.code === "KeyE" && !event.repeat) {
       if (where === "sala" && cat?.held) cat.drop(me);
       else if (nearest) use(nearest);
     }
@@ -603,6 +613,9 @@ const Sala3D = (() => {
     showSwitches();
     get("menu-hush").hidden = get("hush").hidden;
     get("menu-plant").hidden = where !== "yard";
+    get("menu-move").hidden = where !== "sala" || !movers;
+    get("menu-move").textContent = t(isMoving ? "moveDone" : "moveThings");
+    get("menu-back").hidden = where !== "sala" || !Object.keys(data.house.places).length;
     get("menu-more").hidden = where !== "yard" || get("garden-more").hidden;
     if (!get("house-menu").open) get("house-menu").showModal();
   }
@@ -625,7 +638,7 @@ const Sala3D = (() => {
     if (!isDotMouse(event) || event.button !== 0) return;
     lockMouse();
     press.since = event.timeStamp;
-    press.grabs = where === "sala" && !cat.held && thingAt(...middle()) === cat.thing;
+    press.grabs = where === "sala" && !isMoving && !cat.held && thingAt(...middle()) === cat.thing;
   });
   addEventListener("pointerup", (event) => {
     if (!isDotMouse(event) || event.button !== 0 || !press.since) return;
@@ -647,7 +660,7 @@ const Sala3D = (() => {
   const eye = { finger: null, x: 0, y: 0, moved: 0, since: 0, onCat: false };
   canvas.addEventListener("pointerdown", (event) => {
     if (!isOpen || eye.finger !== null || (usesDot && event.pointerType === "mouse")) return;
-    Object.assign(eye, { finger: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, since: event.timeStamp, onCat: where === "sala" && !cat.held && thingAt(event.clientX, event.clientY) === cat.thing });
+    Object.assign(eye, { finger: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, since: event.timeStamp, onCat: where === "sala" && !isMoving && !cat.held && thingAt(event.clientX, event.clientY) === cat.thing });
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add("is-looking");
   });
@@ -700,6 +713,7 @@ const Sala3D = (() => {
     return hit?.object.thing ?? null;
   }
   function tap(x, y) {
+    if (isMoving) { pickOrPut(x, y); return; }
     if (where === "sala" && cat.held) {  // puts the cat down right there
       pointAt(x, y);
       cat.drop(me, pointer.ray);
@@ -710,9 +724,57 @@ const Sala3D = (() => {
     else if (where === "sala") play.tap(pointer);  // a chair, the ball or the lamp
   }
 
+  // ---------- Moving the furniture ----------
+  function startMoving() {
+    if (where !== "sala" || !movers) return;
+    if (seat) stand();
+    cat.drop(me);
+    isMoving = true;
+    nearest = null;
+    title.show("");
+    showMoving();
+  }
+  function stopMoving() {
+    movers.put();
+    isMoving = false;
+    target = nearest = null;
+    title.show("");
+    showMoving();
+  }
+  function pickOrPut(x, y) {
+    if (movers.held) movers.put();
+    else {
+      pointAt(x, y);
+      const piece = movers.seen(pointer);
+      if (piece) movers.pick(piece);
+    }
+    Sound.footstep("wood");
+    showMoving();
+  }
+  function showMoving() {
+    get("walk-ui").classList.toggle("is-moving", isMoving);
+    get("moving-text").textContent = t(`${movers.held ? "holding" : "moving"}${isPhone ? "Touch" : "Keys"}`);
+    get("moving-turn").hidden = !movers.held;
+  }
+  // Shows the name of the piece you point at
+  function showTarget(seconds, time) {
+    pointAt(...middle());
+    const now = movers.held ? null : movers.seen(pointer);
+    get("dot").classList.toggle("is-over", Boolean(now));
+    if (now !== target) {
+      target = now;
+      title.show(target ? t(`piece${target.name[0].toUpperCase()}${target.name.slice(1).replace(/\d/, "")}`) : "");
+    }
+    const lit = movers.held ?? target;
+    PLACES.forEach((thing) => { if (!thing.chair) room.lightUp(thing.name, lit?.has.includes(thing.name) ? 1 : 0); });
+    title.step(seconds, time, camera, target?.spot, isCalm());
+  }
+  get("moving-turn").addEventListener("click", () => movers.turn());
+  get("moving-done").addEventListener("click", stopMoving);
+
   // The C key picks up the cat, and puts it down again.
   function carry() {
-    if (where !== "sala" || !cat) return;
+    if (where !== "sala" || !cat || isMoving) return;
     if (cat.held) cat.drop(me);
     else if (Math.hypot(cat.cat.position.x - camera.position.x, cat.cat.position.z - camera.position.z) < 1.7) cat.lift("arms");
   }
@@ -744,6 +806,18 @@ const Sala3D = (() => {
   get("house-menu").addEventListener("click", (event) => {
     if (event.target.closest("a")) get("house-menu").close();
   });
+  get("menu-move").addEventListener("click", () => {
+    get("house-menu").close();
+    if (isMoving) stopMoving(); else startMoving();
+  });
+  get("menu-back").addEventListener("click", () => {
+    get("house-menu").close();
+    movers.reset();
+    if (seat) stand();
+    if (isBlocked(me.x, me.z)) Object.assign(me, { x: 0, z: ARRIVE });
+    shadowsLate = true;
+    if (isMoving) showMoving();
+  });
   // The menu presses the same buttons that lie over the room on a phone.
   Object.entries({ "menu-lights": "light-switch", "menu-music": "music-switch", "menu-hush": "hush", "menu-plant": "plant-open", "menu-more": "garden-more" }).forEach(([own, real]) => {
     get(own).addEventListener("click", () => {
@@ -757,6 +831,7 @@ const Sala3D = (() => {
   // ---------- Every frame ----------
   // Finds what you are near and looking at, and lights it up.
   function showNearest(seconds, time) {
+    if (isMoving) { showTarget(seconds, time); return; }
     let best = null, bestAim = Infinity;
     const isBusy = where === "sala" && Boolean(cat.held);  // your hands are full
     // On a phone: what is near, and in the middle. On a computer: only what the dot points at.
@@ -848,6 +923,7 @@ const Sala3D = (() => {
     });
     if (play.step(seconds, me, pace, isCalm())) shadowsLate = true;
     if (cabinets.step(seconds, isCalm())) shadowsLate = true;
+    if (movers.step(seconds, isCalm())) shadowsLate = true;
     moveCat(seconds);
   }
 
@@ -954,5 +1030,5 @@ const Sala3D = (() => {
     Object.assign(smooth, { frames: 0, since: now });
   }
 
-  return { refresh, approach, isWanted, showPosts, me, get seat() { return seat; }, get cat() { return cat; }, get garden() { return garden; }, get where() { return where; }, get state() { return state; }, get renderer() { return renderer; }, get play() { return play; }, get cabinets() { return cabinets; }, get look() { return look3d; }, get yard() { return yard; }, get view() { return view; }, get nearest() { return nearest?.name; } };
+  return { refresh, approach, isWanted, showPosts, me, get seat() { return seat; }, get cat() { return cat; }, get garden() { return garden; }, get where() { return where; }, get state() { return state; }, get renderer() { return renderer; }, get play() { return play; }, get cabinets() { return cabinets; }, get look() { return look3d; }, get yard() { return yard; }, get view() { return view; }, get nearest() { return nearest?.name; }, get movers() { return movers; }, get target() { return target?.name; } };
 })();

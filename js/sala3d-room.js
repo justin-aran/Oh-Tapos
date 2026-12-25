@@ -242,7 +242,7 @@ const Room3D = (() => {
           const mesh = join(pieces, material);
           mesh.castShadow = mesh.receiveShadow = shadows;
         });
-        areas(plain(edges)).forEach((pieces) => join(pieces, thinLine));
+        (whole ? [plain(edges)] : areas(plain(edges))).forEach((pieces) => { if (pieces.length) join(pieces, thinLine); });
         // Each thing is separate, with its own outline.
         new Set([...shapes, ...edges].map((piece) => piece.owner).filter(Boolean)).forEach((name) => {
           const mine = (pieces) => pieces.filter((piece) => piece.owner === name);
@@ -422,14 +422,44 @@ const Room3D = (() => {
     const lively = [];  // functions that move something a little: (seconds) => {}
     const lamps = [];   // functions that make a lamp less bright: 1 is on, 0 is off
     const walls = [];   // floor areas you cannot walk through: [left, back, right, front]
-    const stops = (x, z, w, d) => walls.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+    const low = [];     // the same for a rolling ball and the cat: under the table, only its legs are in the way
+    const stops = (x, z, w, d, isLow = true, isWall = true) => {
+      const now = [x - w / 2, z - d / 2, x + w / 2, z + d / 2];
+      if (isWall) walls.push(now);
+      if (isLow) low.push(now);
+      moving?.boxes.push({ now, home: [...now], isWall });
+    };
+
+    // Furniture you can move (js/sala3d-move.js). Everything made between piece() and
+    // pieceDone() becomes one group, which turns around the spot x, z.
+    const pieces = {};
+    let moving = null, b, cloth;
+    function piece(name, x, z) {
+      const group = new T.Group(), inner = new T.Group();
+      group.position.set(x, 0, z);
+      inner.position.set(-x, 0, -z);  // so everything inside still counts from the middle of the room
+      group.add(inner);
+      scene.add(group);
+      moving = pieces[name] = { group, inner, x, z, homeX: x, homeZ: z, quarter: 0, boxes: [], rest: [b, cloth] };
+      b = builder();
+      cloth = builder(undefined, true);
+    }
+    function pieceDone() {
+      moving.inner.add(b.finish({ whole: true }));
+      const hanging = cloth.finish({ whole: true, material: soft() });
+      hanging.children.forEach((mesh) => { mesh.castShadow = false; });
+      moving.inner.add(hanging);
+      [b, cloth] = moving.rest;
+      delete moving.rest;
+      moving = null;
+    }
 
     function surface(shape, material, x, y, z, turn = [0, 0, 0], shadows = true) {
       const mesh = new T.Mesh(shape, material);
       mesh.position.set(x, y, z);
       mesh.rotation.set(...turn);
       mesh.receiveShadow = shadows;
-      scene.add(mesh);
+      (moving?.inner ?? scene).add(mesh);
       return mesh;
     }
     // The picture's light and dark parts also look raised and sunken.
@@ -468,7 +498,7 @@ const Room3D = (() => {
 
     const screenLight = new T.PointLight("#FF7FA6", 1.5, 2.8, 1.6);
     screenLight.position.set(-2.55, 1.4, -0.6);
-    if (!isPhone) scene.add(screenLight);  // one light less for phones to work out
+    // It is added with the videoke, but not on phones: one light less to work out.
 
     await breathe();
     // ---------- Floor, walls and ceiling ----------
@@ -575,8 +605,9 @@ const Room3D = (() => {
 
     const softSpot = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: smudge(64, 64, (c) => { c.shadowBlur = 16; c.fillRect(17, 17, 30, 30); }) });
     await breathe();
-    const b = builder();
-    const cloth = builder(undefined, true);  // everything that moves in the wind
+    const soft = (more) => windy(grounded(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, ...more })));
+    b = builder();
+    cloth = builder(undefined, true);  // everything that moves in the wind
     lively.push((time) => { windTime.value = time; });
 
     // A curtain in soft folds, from x = left to right. "blow" is how far the wind lifts it.
@@ -642,6 +673,7 @@ const Room3D = (() => {
     }));
 
     // ---------- Table ----------
+    piece("table", 0, -0.4);
     b.at(0, 0, -0.4, 0, () => {
       [[-0.95, -0.42], [0.95, -0.42], [-0.95, 0.42], [0.95, 0.42]].forEach(([x, z]) => b.pole(DARK, 0.05, 0.04, 0.76, x, 0.38, z));
       b.box("#EADCBE", 2.3, 0.05, 1.2, 0, 0.79, 0, { round: 0.024 });
@@ -706,7 +738,9 @@ const Room3D = (() => {
       });
       });
     });
-    stops(0, -0.4, 2.3, 1.2);
+    stops(0, -0.4, 2.3, 1.2, false);
+    [[-0.95, -0.82], [0.95, -0.82], [-0.95, 0.02], [0.95, 0.02]].forEach(([x, z]) => stops(x, z, 0.1, 0.1, true, false));
+    stops(0, 0.02, 0.4, 0.4, true, false);  // the grapes
 
     await breathe();
     // The 12 grapes, waiting under the table
@@ -717,6 +751,7 @@ const Room3D = (() => {
       b.pole("#5E3522", 0.009, 0.012, 0.09, 0, 0.34, 0.01);
       b.ball(LEAF, 0.07, 0.06, 0.34, 0.01, { size: [1, 0.2, 0.7], turn: [0, 0.4, 0.2] });
     }));
+    pieceDone();
 
     // Chairs face the table. Each is separate, because you can push them.
     const chairs = [];
@@ -752,6 +787,8 @@ const Room3D = (() => {
     screenPicture.generateMipmaps = false;  // quicker to send to the screen
     screenPicture.minFilter = T.LinearFilter;
     const videoke = new T.Vector3(-3.5, 0, -0.6);
+    piece("videoke", -3.45, -0.6);
+    if (!isPhone) moving.inner.add(screenLight);
     b.thing("videoke", () => b.at(videoke.x, 0, videoke.z, Math.PI / 2, () => {
       const teal = "#3F7480", deep = "#234650";
       b.box(teal, 1.02, 0.86, 0.72, 0, 0.45, 0, { round: 0.05 });
@@ -782,6 +819,7 @@ const Room3D = (() => {
     belongs(surface(new T.PlaneGeometry(0.74, 0.55), bright(screenPicture), videoke.x + 0.285, 1.42, videoke.z, [0, Math.PI / 2, 0], false), "videoke");
     stops(-3.45, -0.6, 0.95, 1.08);
     stops(-3.2, -1.42, 0.3, 0.3);
+    pieceDone();
 
     await breathe();
     // ---------- Along the back wall ----------
@@ -812,10 +850,10 @@ const Room3D = (() => {
         group.add(door);
         return { group: door, side };
       }) };
-      scene.add(group);
+      moving.inner.add(group);
     };
+    piece("radio", -2.5, -3.08);
     doors("cabinet", "#B4713F", -2.5, -3.08, 1.56, 0.54, 0.46, 0.245);
-    doors("aparador", "#B4713F", 2.35, -3.1, 1.3, 0.78, 0.45, 0.265);
     b.at(-2.5, 0, -3.08, 0, () => {
       b.box(WOOD, 1.7, 0.07, 0.52, 0, 0.8, 0);
       hollow("#9C5F38", 1.6, 0.6, 0.46, 0.46);
@@ -845,11 +883,14 @@ const Room3D = (() => {
     blades.ball(MANGO, 0.03, 0, 0, 0.012);
     const fan = blades.finish({ shadows: false });
     fan.position.set(-2.05, 1.2, -3.06);
-    scene.add(fan);
+    moving.inner.add(fan);
+    pieceDone();
     lively.push((time) => { fan.rotation.z = -time * 7; });
 
     await breathe();
     // The aparador, with the cookie tin
+    piece("aparador", 2.35, -3.1);
+    doors("aparador", "#B4713F", 2.35, -3.1, 1.3, 0.78, 0.45, 0.265);
     b.at(2.35, 0, -3.1, 0, () => {
       hollow("#8A4F2D", 1.35, 0.86, 0.5, 0.45);
       b.box("#A5673D", 1.29, 0.025, 0.42, 0, 0.465, -0.02);
@@ -866,9 +907,11 @@ const Room3D = (() => {
       [[-0.4, CORAL], [-0.15, "#FFF6E0"], [0.1, TEAL], [0.38, MANGO]].forEach(([x, color]) => { b.pole(color, 0.06, 0.045, 0.13, x, 1.53, 0.02); b.ring(color, 0.033, 0.01, x + 0.065, 1.53, 0.02); });
     });
     stops(2.35, -3.1, 1.4, 0.6);
+    pieceDone();
 
     await breathe();
     // Rice bin
+    piece("rice", 3.55, -2.95);
     b.thing("rice", () => b.at(3.55, 0, -2.95, -0.35, () => {
       b.box("#F3EBD9", 0.46, 0.86, 0.44, 0, 0.45, 0, { round: 0.05 });
       b.box("#C9503C", 0.5, 0.11, 0.48, 0, 0.92, 0, { round: 0.04 });
@@ -878,8 +921,10 @@ const Room3D = (() => {
       b.box(WOOD, 0.3, 0.14, 0.03, 0, 0.2, 0.22);
     }));
     stops(3.55, -2.95, 0.6, 0.6);
+    pieceDone();
 
     // ---------- Along the right wall ----------
+    piece("desk", 3.6, -0.5);
     b.at(3.6, 0, -0.5, -Math.PI / 2, () => {
       b.box("#B4713F", 1.7, 0.06, 0.7, 0, 0.77, 0);
       [-0.79, 0, 0.79].forEach((x) => b.box("#9C5F38", 0.03, 0.17, 0.6, x, 0.66, 0));
@@ -918,8 +963,9 @@ const Room3D = (() => {
     desk.position.set(3.6, 0, -0.5);
     desk.rotation.y = -Math.PI / 2;
     desk.add(drawers);
-    scene.add(desk);
+    moving.inner.add(desk);
     cabinets.drawer = { group: desk, tray: drawers };
+    pieceDone();
     b.box(DARK, 0.03, 0.05, 0.56, 3.96, 2.12, -0.5);
     const calendar = bright(pictures.calendar(), { color: "#F6E6C8" });
     const paper = new T.MeshLambertMaterial({ color: "#FFFDF4" });
@@ -937,7 +983,8 @@ const Room3D = (() => {
     });
     frame(-3.1, 1.85, -3.36, 0);
     frame(3.96, 1.75, 1.5, -Math.PI / 2);
-    const plant = (x, z, tall) => {
+    const plant = (name, x, z, tall) => {
+      piece(name, x, z);
       b.pole("#C96F45", 0.2, 0.14, 0.32, x, 0.17, z);
       b.ring("#DE8658", 0.2, 0.025, x, 0.33, z, { turn: [Math.PI / 2, 0, 0] });
       for (let i = 0; i < 9; i++) {
@@ -946,10 +993,11 @@ const Room3D = (() => {
         cloth.at(x, 0.34, z, angle, () => cloth.add(new T.SphereGeometry(0.5, 8, 8), i % 2 ? LEAF : "#5C9A45", 0, Math.cos(lean) * long / 2, Math.sin(lean) * long / 2, { size: [0.17, long, 0.05], turn: [lean, 0, 0], wind }));
       }
       stops(x, z, 0.45, 0.45);
+      pieceDone();
     };
-    plant(-3.45, 2.95, 0.95);
-    plant(3.4, 2.9, 1.05);
-    plant(-3.7, -2.15, 0.75);
+    plant("plant1", -3.45, 2.95, 0.95);
+    plant("plant2", 3.4, 2.9, 1.05);
+    plant("plant3", -3.7, -2.15, 0.75);
 
     await breathe();
     // Wires of the string lights
@@ -981,7 +1029,6 @@ const Room3D = (() => {
 
     scene.add(b.finish());
     await breathe();
-    const soft = (more) => windy(grounded(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, ...more })));
     const hanging = cloth.finish({ material: soft() });
     hanging.children.forEach((mesh) => { mesh.castShadow = false; });
     scene.add(hanging);
@@ -1068,19 +1115,28 @@ const Room3D = (() => {
 
     await breathe();
     // Dark smudges under the furniture, drawn on the floor
-    const ground = smudge(1024, 896, (g) => {
+    const smudges = (heldName) => smudge(1024, 896, (g) => {
       g.shadowBlur = 34;
       g.scale(128, 128);
       g.translate(4, 3.4);
-      walls.forEach(([left, back, right, front]) => {
-        if (left === -1.15) g.globalAlpha = 0.45;  // the table stands on thin legs
-        g.fillRect(left, back, right - left, front - back);
-        g.globalAlpha = 1;
+      Object.entries(pieces).forEach(([name, { boxes }]) => {
+        if (name === heldName) return;
+        boxes.forEach(({ now: [left, back, right, front], isWall }) => {
+          const x = (left + right) / 2, z = (back + front) / 2;
+          if (!isWall) { g.fillRect(x - 0.1, z - 0.1, 0.2, 0.2); return; }
+          g.globalAlpha = name === "table" ? 0.45 : 1;  // the table stands on thin legs
+          g.fillRect(left, back, right - left, front - back);
+          g.globalAlpha = 1;
+        });
       });
-      [[-0.95, -0.82], [0.95, -0.82], [-0.95, 0.02], [0.95, 0.02], [0, 0.02]].forEach(([x, z]) => g.fillRect(x - 0.1, z - 0.1, 0.2, 0.2));
     });
-    const dirt = surface(new T.PlaneGeometry(8, 7), new T.MeshBasicMaterial({ map: ground, transparent: true, depthWrite: false }), 0, 0.014, 0.1, [-Math.PI / 2, 0, 0], false);
+    const dirt = surface(new T.PlaneGeometry(8, 7), new T.MeshBasicMaterial({ map: smudges(), transparent: true, depthWrite: false }), 0, 0.014, 0.1, [-Math.PI / 2, 0, 0], false);
     dirt.renderOrder = -1;
+    // Draws them again after furniture has moved. A piece in your hands leaves none.
+    function smudgeAgain(heldName) {
+      dirt.material.map.dispose();
+      dirt.material.map = smudges(heldName);
+    }
 
     // Changes the season outside. The names are in storage.js.
     let season = null, dark = 0;
@@ -1127,11 +1183,7 @@ const Room3D = (() => {
     }
     Object.keys(things).forEach((name) => lightUp(name, 0));
 
-    // Where a rolling ball bounces: under the table, only its legs are in the way.
-    const low = walls.filter(([left]) => left !== -1.15).concat(
-      [[-0.95, -0.82], [0.95, -0.82], [-0.95, 0.02], [0.95, 0.02]].map(([x, z]) => [x - 0.05, z - 0.05, x + 0.05, z + 0.05]), [[-0.2, -0.18, 0.2, 0.22]]);
-
-    return { outside, cabinets, view, blow(time) { windTime.value = time; }, walls, low, chairs, lamp, parol, bulb, softSpot, grounded, paint, lively, glow, drawScreen, setScene, setDark, lightUp, showBeam };
+    return { outside, cabinets, view, blow(time) { windTime.value = time; }, walls, low, pieces, shade: smudgeAgain, chairs, lamp, parol, bulb, softSpot, grounded, paint, lively, glow, drawScreen, setScene, setDark, lightUp, showBeam };
   }
 
   return { build, builder, paint, pictures, windTime, WIND };

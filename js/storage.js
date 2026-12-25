@@ -45,6 +45,7 @@ const TinyStorage = (() => {
       wishes: [],                                 // grapes kept as goals, 0 to 11
       songs: [], stars: [], anthem: null,         // videoke
       rice: { name: "", goal: 0, added: [] },     // savings, in pesos
+      places: {},                                 // furniture you moved: { name: [x, z, turn] }
       jar: [],                                    // little wins: { text, day }
       habit: { name: "", days: [] },              // coin bank
       candles: []                                 // names, for Undas
@@ -103,6 +104,13 @@ const TinyStorage = (() => {
       house.habit = { name: isText(saved.habit.name) ? saved.habit.name : "", days: cleanCheckIns(saved.habit.days) };
     }
     house.candles = listOf(saved.candles, isText);
+    if (isObject(saved.places)) {
+      Object.entries(saved.places).forEach(([name, place]) => {
+        const isGood = /^(table|videoke|radio|aparador|rice|desk|plant[1-3]|chair[1-4])$/.test(name) && Array.isArray(place) &&
+          place.length === 3 && place.every(Number.isFinite) && Math.abs(place[0]) < 4 && Math.abs(place[1]) < 3.5;
+        if (isGood) house.places[name] = place;
+      });
+    }
     return house;
   }
 

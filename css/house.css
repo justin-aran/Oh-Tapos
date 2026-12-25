@@ -35,7 +35,7 @@
   border-radius: 14px;
   background: var(--mango);
   box-shadow: inset 0 -4px 0 #DD9A2C, 0 4px 0 var(--brown);
-  cursor: pointer;
+  cursor: var(--hand);
 }
 
 .turn::before {
@@ -50,7 +50,7 @@
   transform: rotate(45deg);
 }
 .turn-after::before { inset: 12px 15px 12px 9px; transform: rotate(-135deg); }
-.turn:disabled { opacity: 0.4; cursor: default; }
+.turn:disabled { opacity: 0.4; cursor: var(--arrow); }
 
 .sala .home-below { text-align: center; }
 .sala-list {
@@ -101,12 +101,12 @@
   letter-spacing: 0.02em;
   text-align: center;
   text-decoration: none;
-  cursor: pointer;
+  cursor: var(--hand);
   transition: translate 0.15s;
 }
 .chip:hover { background: #FFD988; }
 .chip:active { translate: 0 3px; box-shadow: none; }
-.chip:disabled { opacity: 0.5; cursor: default; }
+.chip:disabled { opacity: 0.5; cursor: var(--arrow); }
 .chip[aria-pressed="true"] { background: var(--coral); color: #3F2013; box-shadow: inset 0 3px 0 #D55F49; translate: 0 3px; }
 
 .big-words { margin: 0.5rem 0 0; font: 600 1.55rem/1.35 var(--heading-font); letter-spacing: 0.02em; }
@@ -129,7 +129,7 @@
   color: #3F2013;
   font: 600 1.2rem/1.2 var(--heading-font);
   letter-spacing: 0.02em;
-  cursor: pointer;
+  cursor: var(--hand);
 }
 
 /* ---------- 12 grapes ---------- */
@@ -157,7 +157,7 @@
   border: var(--outline);
   border-radius: 50%;
   background: radial-gradient(circle at 32% 28%, #E4D3FF 0 9%, transparent 11%), radial-gradient(circle at 35% 30%, #9D74DC, #7340B8 55%, #55299A);
-  cursor: pointer;
+  cursor: var(--hand);
   translate: -50% 0;
   transition: scale 0.25s var(--bouncy);
 }
@@ -260,7 +260,7 @@
   box-shadow: 0 3px 0 #132A31;
   color: var(--ink);
   font: 700 1.2rem/1 var(--heading-font);
-  cursor: pointer;
+  cursor: var(--hand);
 }
 .key:active { translate: 0 3px; box-shadow: none; }
 .machine :is(a, button):focus-visible { outline-color: var(--mango); }
@@ -271,7 +271,7 @@
 .code { font: 600 1.1rem var(--heading-font); letter-spacing: 0.04em; }
 .song-words b, .song-words span { display: block; }
 .songs .text-button { grid-column: 2; justify-self: start; }
-.star { display: grid; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; place-items: center; }
+.star { display: grid; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: var(--hand); place-items: center; }
 .star::before {
   content: "";
   width: 28px;
@@ -281,7 +281,7 @@
 }
 .star[aria-pressed="true"]::before { background: #D9433A; }
 details { margin-top: 1rem; }
-summary { padding: 0.5rem 0; font-weight: 700; cursor: pointer; }
+summary { padding: 0.5rem 0; font-weight: 700; cursor: var(--hand); }
 @media (max-width: 420px) {
   .songs li { grid-template-columns: minmax(0, 1fr) auto auto; }
   .songs .code { grid-column: 1 / -1; margin-bottom: -0.3rem; }
@@ -323,7 +323,7 @@ summary { padding: 0.5rem 0; font-weight: 700; cursor: pointer; }
   color: var(--ink);
   font: 600 1.15rem/1.15 var(--heading-font);
   letter-spacing: 0.02em;
-  cursor: pointer;
+  cursor: var(--hand);
 }
 .pad img { width: 66px; height: 66px; }
 .pad:hover { background: #FFF3CF; }
@@ -381,5 +381,5 @@ summary { padding: 0.5rem 0; font-weight: 700; cursor: pointer; }
 /* Squares show which part of the sticker is see-through */
 .story-canvas.is-sticker { background: repeating-conic-gradient(#CDBB9A 0 25%, #E9DBBC 0 50%) 0 0 / 28px 28px; }
 .ticks { display: grid; gap: 0.2rem; margin-top: 0.4rem; }
-.field .tick { display: flex; gap: 0.6rem; align-items: center; min-height: 44px; font: 500 1.0625rem/1.3 var(--text-font); letter-spacing: 0; cursor: pointer; }
+.field .tick { display: flex; gap: 0.6rem; align-items: center; min-height: 44px; font: 500 1.0625rem/1.3 var(--text-font); letter-spacing: 0; cursor: var(--hand); }
 .tick input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: #B4513D; }

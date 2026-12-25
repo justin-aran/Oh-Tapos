@@ -63,6 +63,15 @@
 
 /* ---------- Basics ---------- */
 /* Keeps the bottom menu from covering whatever the keyboard lands on */
+/* The cursor is a kwitis, a New Year rocket. Its tip points, and over buttons it is lit. */
+html { --arrow: auto; --hand: pointer; cursor: var(--arrow); }
+@supports (cursor: image-set(url("a.png") 1x) 2 2, auto) {
+  html {
+    --arrow: image-set(url("../assets/cursor.png") 1x, url("../assets/cursor@2x.png") 2x) 2 2, auto;
+    --hand: image-set(url("../assets/cursor-hand.png") 1x, url("../assets/cursor-hand@2x.png") 2x) 2 2, pointer;
+  }
+}
+:is(a[href], button, summary, select, label[for], input:is([type="checkbox"], [type="radio"])) { cursor: var(--hand); }
 html { scroll-padding-bottom: 8rem; }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -190,7 +199,7 @@ button:focus-visible {
   letter-spacing: 0.02em;
   text-align: center;
   text-decoration: none;
-  cursor: pointer;
+  cursor: var(--hand);
   transition: transform 0.18s var(--bouncy), filter 0.18s;
 }
 
@@ -222,7 +231,7 @@ button:focus-visible {
   font: 700 1.0625rem var(--text-font);
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
+  cursor: var(--hand);
 }
 
 .plain-link {
@@ -275,7 +284,7 @@ button:focus-visible {
   border: 0;
   border-radius: 11px;
   background: url("../assets/lamp-on.svg") center / 32px no-repeat;
-  cursor: pointer;
+  cursor: var(--hand);
 }
 .dark .light-switch { background-image: url("../assets/lamp-off.svg"); }
 .music-switch { margin-top: 3px; background-image: url("../assets/music-on.svg"); background-size: 34px; }

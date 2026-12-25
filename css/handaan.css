@@ -53,7 +53,7 @@
   place-items: center;
 }
 .slot .icon { width: 82%; height: auto; aspect-ratio: 1; animation: slot-in 0.3s var(--bouncy); }
-.slot.is-full { cursor: pointer; }
+.slot.is-full { cursor: var(--hand); }
 
 .is-mixing { animation: shake 0.16s linear infinite; }
 .is-mixing .slot-first { animation: meet-left 0.65s ease-in forwards; }
@@ -193,13 +193,13 @@
   font: 500 0.95rem/1.35 var(--text-font);
   text-align: center;
 }
-button.book-item { cursor: pointer; transition: transform 0.18s var(--bouncy); }
+button.book-item { cursor: var(--hand); transition: transform 0.18s var(--bouncy); }
 button.book-item:hover { transform: translateY(-3px); }
 .book-item b { margin-top: 0.4rem; font: 600 1.2rem/1.1 var(--heading-font); letter-spacing: 0.02em; }
 .book-item.is-hidden { border-style: dashed; }
 .book-chapter { border-top: 2px solid var(--sand); }
 .book-chapter:first-child { border-top: 0; }
-.book-chapter summary { display: flex; align-items: center; gap: 0.75rem; min-height: 56px; cursor: pointer; list-style: none; }
+.book-chapter summary { display: flex; align-items: center; gap: 0.75rem; min-height: 56px; cursor: var(--hand); list-style: none; }
 .book-chapter summary::-webkit-details-marker { display: none; }
 .book-chapter summary h2 { flex: 1; margin: 0; }
 .book-chapter summary .tag { margin: 0; }
@@ -229,7 +229,7 @@ button.book-item:hover { transform: translateY(-3px); }
   color: #4F2B1B;
   font: 700 1.05rem/1 var(--heading-font);
   letter-spacing: 0.02em;
-  cursor: pointer;
+  cursor: var(--hand);
   transition: transform 0.2s var(--bouncy);
 }
 .clue-open img { width: 48px; height: 48px; image-rendering: pixelated; }

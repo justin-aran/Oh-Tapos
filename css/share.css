@@ -24,15 +24,15 @@
 .wall-form textarea { resize: none; }
 .wall-row { display: flex; gap: 0.6rem; margin-top: 0.6rem; }
 .wall-row input { flex: 1; min-width: 0; }
-.wall-row button { flex: none; min-width: 6rem; min-height: 50px; padding: 0 1.2rem; border: 0; border-radius: 12px; background: var(--mango); color: #4F2B1B; font: 600 1.3rem/1 var(--heading-font); letter-spacing: 0.02em; cursor: pointer; }
+.wall-row button { flex: none; min-width: 6rem; min-height: 50px; padding: 0 1.2rem; border: 0; border-radius: 12px; background: var(--mango); color: #4F2B1B; font: 600 1.3rem/1 var(--heading-font); letter-spacing: 0.02em; cursor: var(--hand); }
 .wall-row button:hover { background: #FFCF5C; }
-.wall-row button:disabled { opacity: 0.6; cursor: default; }
+.wall-row button:disabled { opacity: 0.6; cursor: var(--arrow); }
 .wall-test { margin: 1rem 0 0; font-size: 1rem; }
 
 .notes { margin: 1.75rem 0 0; padding: 0; list-style: none; }
 .notes:empty, .plots:empty { display: none; }
 .notes li { border-top: 2px solid #E6D0AC; }
-.note { display: block; width: 100%; padding: 1rem 0.25rem; border: 0; background: none; color: var(--ink); font: 500 1.125rem/1.45 var(--text-font); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.note { display: block; width: 100%; padding: 1rem 0.25rem; border: 0; background: none; color: var(--ink); font: 500 1.125rem/1.45 var(--text-font); text-align: left; overflow-wrap: anywhere; cursor: var(--hand); }
 .note:hover .note-text { text-decoration: underline 2px; text-underline-offset: 4px; }
 .note-text, .note-by { display: block; }
 .note-by { margin-top: 0.25rem; font-size: 1rem; opacity: 0.8; }
@@ -81,7 +81,7 @@
   color: #3F2013;
   font: 700 1rem/1.35 var(--text-font);
   overflow-wrap: anywhere;
-  cursor: pointer;
+  cursor: var(--hand);
 }
 .plot-plant { width: 96px; height: 120px; image-rendering: pixelated; transform-origin: 50% 100%; animation: plant-sway 4.5s ease-in-out var(--wait, 0s) infinite; }
 .plot:hover .plot-plant { animation: hop 0.6s ease-out; }
@@ -119,7 +119,7 @@
 
 /* Choosing a plant */
 .plants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 1rem; }
-.plants label { position: relative; display: grid; justify-items: center; padding: 0.4rem 0 0.5rem; border-radius: 14px; background: rgb(169 208 124 / 0.4); font: 600 min(1.15rem, 4.6vw)/1.2 var(--heading-font); letter-spacing: 0.02em; cursor: pointer; }
+.plants label { position: relative; display: grid; justify-items: center; padding: 0.4rem 0 0.5rem; border-radius: 14px; background: rgb(169 208 124 / 0.4); font: 600 min(1.15rem, 4.6vw)/1.2 var(--heading-font); letter-spacing: 0.02em; cursor: var(--hand); }
 .plants img { width: 64px; height: 80px; image-rendering: pixelated; }
 .plants input { position: absolute; opacity: 0; }
 .plants label:has(input:checked) { background: var(--mango); color: #4F2B1B; }
