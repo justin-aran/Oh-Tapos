@@ -46,7 +46,7 @@ function setUp() {
   makePage(book, "Posts copy", POST_COLUMNS);
   ScriptApp.getProjectTriggers().forEach(function (timer) { ScriptApp.deleteTrigger(timer); });
   ScriptApp.newTrigger("sendLetters").timeBased().everyHours(1).create();
-  ScriptApp.newTrigger("backUp").timeBased().everyWeeks(1).create();
+  ScriptApp.newTrigger("backUp").timeBased().everyWeeks(1).onWeekDay(ScriptApp.WeekDay.MONDAY).create();
   ScriptApp.newTrigger("forgetLists").forSpreadsheet(book).onChange().create();
   forgetLists();
 }

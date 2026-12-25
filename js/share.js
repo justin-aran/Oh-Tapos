@@ -3,7 +3,7 @@
 // How to connect the two: read google/SETUP.md.
 
 // Paste your Web app address between the quotes. It ends with /exec
-const SHARE_ADDRESS = "";
+const SHARE_ADDRESS = "https://script.google.com/macros/s/AKfycbxX0egnjH9qg-gvFkB686ishS54cuV2a2oCU_Mo6NruBeFu1BMMqi9RUenrkFsV0wqPPQ/exec";
 
 const Share = (() => {
   const address = SHARE_ADDRESS.trim();
