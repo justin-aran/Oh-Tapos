@@ -92,6 +92,7 @@
         <!-- For walking. It moves to the yard when you do. -->
         <div class="walk-ui" id="walk-ui">
           <p class="how" id="how"></p>
+          <i class="dot" id="dot" aria-hidden="true"></i>
           <div class="stick" id="stick" aria-hidden="true"><i id="knob"></i></div>
           <button class="chip open-menu" type="button" id="open-menu" data-text="houseMenu"></button>
         </div>
@@ -585,6 +586,17 @@
   <!-- The menu of the 3D sala: everything, without walking -->
   <dialog class="house-menu" id="house-menu" aria-labelledby="house-menu-title">
     <form method="dialog"><button class="chip" data-text="closeMenu"></button></form>
+    <!-- For computers, where the cursor is hidden in the room -->
+    <div class="settings">
+      <h2 data-text="settings"></h2>
+      <div class="chips">
+        <button class="chip" type="button" id="menu-lights"></button>
+        <button class="chip" type="button" id="menu-music"></button>
+        <button class="chip" type="button" id="menu-hush" data-text="hush"></button>
+        <button class="chip" type="button" id="menu-plant" data-text="plantYours"></button>
+        <button class="chip" type="button" id="menu-more" data-text="gardenMore"></button>
+      </div>
+    </div>
     <h2 id="house-menu-title" data-text="salaList"></h2>
     <ul class="sala-list" id="house-list"></ul>
     <div class="chips">

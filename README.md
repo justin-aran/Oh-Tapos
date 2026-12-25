@@ -52,10 +52,11 @@ Everyone who visits can plant a resolution. It starts as a sprout, and grows as 
 | | Phone | Computer |
 |---|---|---|
 | Walk | The egg, bottom left | `W` `A` `S` `D` or the arrow keys |
-| Look around | Drag | Move the mouse, or a finger on the trackpad |
-| Open something | Tap it | Click it, or press `E` when it glows yellow |
-| Sit on a chair | Tap it. Walk to stand up | Click it. Walk to stand up |
-| Carry the cat | Drag it | Drag it, or press `C` |
+| Look around | Drag | Move the mouse, or a finger on the trackpad. The cursor is hidden |
+| Open something | Tap it | Point the dot at it and double-click, or press `E` |
+| Sit on a chair | Tap it. Walk to stand up | Double-click it. Walk to stand up |
+| Carry the cat | Drag it | Hold the button on it, or press `C` near it |
+| Settings and menu | **Menu**, bottom right | `Esc` |
 
 The lamp in the corner turns off the lights. The note beside it turns off the music. On the About page you can stop all the animations. If a device cannot show 3D, it gets a simple list of the whole house instead.
 

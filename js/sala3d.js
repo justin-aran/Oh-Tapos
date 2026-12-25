@@ -46,7 +46,7 @@ const Sala3D = (() => {
   let state = "waiting";  // then "loading", then "ready" or "failed"
   let renderer, scene, camera, room, pointer, spot, look3d, play, cabinets, cat, insects, title;
   let yard = null;        // the house seen from outside, once it is ready
-  let hovered = null;     // the thing under the mouse
+  let hovered = null;     // the thing under the dot in the middle (computers)
   let nearest = null;
   let isOpen = false;     // true while the 3D sala or yard is the page being shown
   let where = "sala";     // where you walk: "sala" or "yard"
@@ -259,6 +259,7 @@ const Sala3D = (() => {
     if (screen === "sala" || isYard) find("menu").hidden = isOpen;  // the 3D places have their own menu
     if (get("house-menu").open && !isOpen) get("house-menu").close();
     letGo();
+    if (!isOpen) freeMouse();
     goTo3d(isYard ? "yard" : "sala");
 
     if (wanted && state === "waiting") {
@@ -272,6 +273,7 @@ const Sala3D = (() => {
     putCanvas(home);
     if (!isYard) room.showBeam(1);
     showWords();
+    lockMouse();
     last = performance.now();
     if (frame) return;
     dim();
@@ -518,6 +520,12 @@ const Sala3D = (() => {
   };
   addEventListener("keydown", (event) => {
     if (!isOpen || document.querySelector("dialog[open]") || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === "Escape") {
+      event.preventDefault();
+      openMenu();
+      return;
+    }
+    lockMouse();
     if (event.code === "KeyE" && !event.repeat) {
       if (where === "sala" && cat?.held) cat.drop(me);
       else if (nearest) use(nearest);
@@ -533,8 +541,7 @@ const Sala3D = (() => {
   function letGo() {
     held.clear();
     dropStick();
-    glance.x = null;
-    glance.edge = 0;
+    press.since = 0;
     if (cat?.held === "drag") cat.drop(me);
   }
 
@@ -569,28 +576,77 @@ const Sala3D = (() => {
   ["pointerup", "pointercancel", "lostpointercapture"].forEach((name) =>
     get("stick").addEventListener(name, (event) => { if (event.pointerId === stick.finger) dropStick(); }));
 
-  // ---------- Look around with a mouse or a trackpad ----------
-  // Moving the pointer turns your head, without a click. At the left or right
-  // side of the screen you keep turning, so you can go all the way around.
-  const glance = { x: null, y: 0, edge: 0 };
-  const EDGE = 0.08;  // how wide those sides are, as a part of the screen
-  canvas.addEventListener("pointermove", (event) => {
-    if (!isOpen || event.pointerType !== "mouse") return;
-    const { clientX: x, clientY: y } = event;
-    if (glance.x !== null && eye.finger === null) {
-      const short = (n) => Math.max(-120, Math.min(120, n));  // never a sudden jump
-      turning.x += short(x - glance.x) * 0.0036;
-      turning.y += short(y - glance.y) * 0.003;
-    }
-    const part = x / size[0];
-    Object.assign(glance, { x, y, edge: part < EDGE ? part / EDGE - 1 : part > 1 - EDGE ? (part - 1) / EDGE + 1 : 0 });
+  // ---------- A computer: a dot in the middle of the screen ----------
+  // The browser hides the cursor and holds it still ("pointer lock"), so moving
+  // the mouse only turns your head. You point the dot at a thing and double-click.
+  // Browsers allow this only after a first click or key. Until then the cursor is
+  // hidden by css/sala3d.css, and looking around works the same.
+  const usesDot = !isPhone;
+  const page = document.documentElement;
+  const isLocked = () => document.pointerLockElement === page;
+  const hasDialog = () => Boolean(document.querySelector("dialog[open]"));
+  function lockMouse() {
+    if (!usesDot || !isOpen || isLocked() || hasDialog() || !page.requestPointerLock) return;
+    try {
+      Promise.resolve(page.requestPointerLock()).catch(() => {});  // too early: the next click or key tries again
+    } catch (error) { /* the same */ }
+  }
+  function freeMouse() {
+    if (isLocked()) document.exitPointerLock();
+  }
+  function showSwitches() {
+    get("menu-lights").textContent = t(data.dark ? "lightsOff" : "lightsOn");
+    get("menu-music").textContent = t(data.music ? "musicOn" : "musicOff");
+  }
+  function openMenu() {
+    letGo();
+    showSwitches();
+    get("menu-hush").hidden = get("hush").hidden;
+    get("menu-plant").hidden = where !== "yard";
+    get("menu-more").hidden = where !== "yard" || get("garden-more").hidden;
+    if (!get("house-menu").open) get("house-menu").showModal();
+  }
+  // Esc gives the cursor back. The browser does that part, then the menu opens.
+  document.addEventListener("pointerlockchange", () => {
+    if (!isLocked() && isOpen && !hasDialog()) openMenu();
   });
-  canvas.addEventListener("pointerleave", () => { glance.x = null; glance.edge = 0; });
+  document.addEventListener("close", () => setTimeout(lockMouse), true);  // after any window closes
+
+  const press = { since: 0, last: -1000, grabs: false };
+  const isDotMouse = (event) => usesDot && isOpen && event.pointerType === "mouse" && !hasDialog() && (isLocked() || event.target === canvas);
+  const middle = () => [size[0] / 2, size[1] / 2];
+  addEventListener("pointermove", (event) => {
+    if (!isDotMouse(event)) return;
+    const short = (n) => Math.max(-150, Math.min(150, n));  // never a sudden jump
+    turning.x += short(event.movementX) * 0.0032;
+    turning.y += short(event.movementY) * 0.0028;
+  });
+  addEventListener("pointerdown", (event) => {
+    if (!isDotMouse(event) || event.button !== 0) return;
+    lockMouse();
+    press.since = event.timeStamp;
+    press.grabs = where === "sala" && !cat.held && thingAt(...middle()) === cat.thing;
+  });
+  addEventListener("pointerup", (event) => {
+    if (!isDotMouse(event) || event.button !== 0 || !press.since) return;
+    const { since } = press;
+    press.since = 0;
+    if (press.grabs && cat.held) {  // you held the button to carry the cat
+      pointAt(...middle());
+      cat.drop(me, pointer.ray);
+      return;
+    }
+    if (event.timeStamp - since > 600) return;
+    if (since - press.last < 700) {
+      press.last = -1000;
+      tap(...middle());
+    } else press.last = since;
+  });
 
   // ---------- Drag to look, tap to open ----------
   const eye = { finger: null, x: 0, y: 0, moved: 0, since: 0, onCat: false };
   canvas.addEventListener("pointerdown", (event) => {
-    if (!isOpen || eye.finger !== null) return;
+    if (!isOpen || eye.finger !== null || (usesDot && event.pointerType === "mouse")) return;
     Object.assign(eye, { finger: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, since: event.timeStamp, onCat: where === "sala" && !cat.held && thingAt(event.clientX, event.clientY) === cat.thing });
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add("is-looking");
@@ -661,11 +717,6 @@ const Sala3D = (() => {
     else if (Math.hypot(cat.cat.position.x - camera.position.x, cat.cat.position.z - camera.position.z) < 1.7) cat.lift("arms");
   }
 
-  // With a mouse, pointing at a thing also lights it up.
-  let mouse = null;
-  canvas.addEventListener("pointermove", (event) => { if (event.pointerType === "mouse") mouse = [event.clientX, event.clientY]; });
-  canvas.addEventListener("pointerleave", () => { mouse = null; });
-
   // True if something big stands between you and this point.
   function isHidden(point, name) {
     if (where === "yard") return false;
@@ -689,9 +740,18 @@ const Sala3D = (() => {
     howTimer ??= setTimeout(() => get("how").classList.add("is-done"), 2500);
   }
 
-  get("open-menu").addEventListener("click", () => { letGo(); get("house-menu").showModal(); });
+  get("open-menu").addEventListener("click", openMenu);
   get("house-menu").addEventListener("click", (event) => {
     if (event.target.closest("a")) get("house-menu").close();
+  });
+  // The menu presses the same buttons that lie over the room on a phone.
+  Object.entries({ "menu-lights": "light-switch", "menu-music": "music-switch", "menu-hush": "hush", "menu-plant": "plant-open", "menu-more": "garden-more" }).forEach(([own, real]) => {
+    get(own).addEventListener("click", () => {
+      if (own === "menu-plant" || own === "menu-more") get("house-menu").close();
+      get(real).click();
+      showSwitches();
+      if (own === "menu-hush") get(own).hidden = true;
+    });
   });
 
   // ---------- Every frame ----------
@@ -699,7 +759,8 @@ const Sala3D = (() => {
   function showNearest(seconds, time) {
     let best = null, bestAim = Infinity;
     const isBusy = where === "sala" && Boolean(cat.held);  // your hands are full
-    if (!isBusy) thingsHere().forEach((thing) => {
+    // On a phone: what is near, and in the middle. On a computer: only what the dot points at.
+    if (!isBusy && !usesDot) thingsHere().forEach((thing) => {
       if (thing.chair && seat) return;
       const far = Math.hypot(thing.spot.x - camera.position.x, thing.spot.z - camera.position.z);
       if (far > (thing.reach ?? (thing.name === "bilao" ? REACH_GAME : REACH))) return;
@@ -710,8 +771,8 @@ const Sala3D = (() => {
       if (cabinets?.has(thing.name) || thing.chair) aim += 0.3;
       if (aim < bestAim) { best = thing; bestAim = aim; }
     });
-    hovered = mouse && eye.finger === null && !isBusy ? thingAt(...mouse) : null;
-    canvas.classList.toggle("is-over", Boolean(hovered));
+    hovered = usesDot && !isBusy ? thingAt(...middle()) : null;
+    get("dot").classList.toggle("is-over", Boolean(hovered));
     best = hovered ?? best;
     if (best !== nearest) {
       nearest = best ?? null;
@@ -733,7 +794,6 @@ const Sala3D = (() => {
   function walk(seconds) {
     const on = (name) => (held.has(name) ? 1 : 0);
     look((on("turnRight") - on("turnLeft")) * seconds * 1.9, 0);
-    if (glance.edge && eye.finger === null && !document.querySelector("dialog[open]")) look(glance.edge * seconds * 1.5, 0);
     // Turning follows your finger softly instead of in little jumps
     const follow = 1 - Math.exp(-seconds * 26);
     look(turning.x * follow, turning.y * follow);
@@ -793,6 +853,7 @@ const Sala3D = (() => {
 
   function moveCat(seconds) {
     if (eye.finger !== null && eye.onCat && !cat.held && performance.now() - eye.since > 380) cat.lift("drag");
+    if (press.since && press.grabs && !cat.held && performance.now() - press.since > 380) cat.lift("arms");
     if (cat.held === "drag") {
       // At the side of the screen, you turn, so the cat can go anywhere.
       const side = eye.x / size[0] * 2 - 1;
@@ -845,6 +906,7 @@ const Sala3D = (() => {
     const seconds = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (size[0] !== canvas.parentElement.clientWidth || size[1] !== canvas.parentElement.clientHeight) fit();
+    if (isLocked() && hasDialog()) freeMouse();  // a window needs the cursor
     dim(seconds);
     walk(seconds);
     if (where === "yard") {

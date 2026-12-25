@@ -59,7 +59,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] You can write, seal and delete a letter that is kept in the browser.
 - [ ] The three fonts are free for websites. Keep their `LICENSE-...txt` files in `assets/fonts`, and upload those too. If you add another font later, check that its license allows websites.
 - [ ] On the first page, scrolling takes you into the house and lands you in the 3D sala. Try this on a real phone.
-- [ ] The 3D sala: on a phone, the joystick walks and dragging looks around. On a computer, moving the mouse looks around. Tap a chair to sit, and walk to stand up.
+- [ ] The 3D sala: on a phone, the joystick walks and dragging looks around. On a computer, there is no cursor: moving the mouse looks around, double-clicking opens what the dot points at, and `Esc` opens the settings. Tap a chair to sit, and walk to stand up.
 - [ ] Walking up to a thing turns its green outline yellow and shows its name. Tapping the thing opens it.
 - [ ] The cat in the sala: tap to pet it, and drag it onto the table. You never get stuck on it.
 - [ ] The yard is in 3D. You can walk, tap a sign to read it, and see your own plant grow after you plant it.

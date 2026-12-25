@@ -24,8 +24,6 @@
 .sala-3d { position: fixed; inset: 0; overflow: hidden; contain: strict; background: #8F5533; }
 .view-3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .sala-3d .view-3d { touch-action: none; }
-.sala-3d .view-3d.is-over { cursor: pointer; }
-.sala-3d .view-3d.is-looking { cursor: grabbing; }
 
 /* The yard and the walk in. It lies behind the words of the first page. */
 .walk-3d { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity 0.45s; }
@@ -150,9 +148,16 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 }
 .how.is-done { opacity: 0; }
 /* On a computer: no joystick, and a small note that stays */
+.dot { display: none; }
+@media (pointer: coarse) { .house-menu .settings { display: none; } }
 @media not all and (pointer: coarse) {
+  /* No cursor in the room, only a dot. Esc opens the menu, which has these buttons. */
+  .in-3d:not(:has(dialog[open])) * { cursor: none !important; }
+  .in-3d :is(.corner-switch, .hush, .open-menu, .yard-buttons, .yard-head > .back) { display: none; }
+  .dot { position: fixed; z-index: 2; top: 50%; left: 50%; display: block; width: 10px; height: 10px; border: 2px solid #4B2A1C; border-radius: 50%; background: #FFF8E8; box-sizing: border-box; translate: -50% -50%; transition: width 0.12s, height 0.12s, background 0.12s; pointer-events: none; }
+  .dot.is-over { width: 18px; height: 18px; border-width: 3px; background: var(--mango); }
   .stick { display: none; }
-  .how, .in-3d .shared-yard .how { top: auto; bottom: 14px; left: 14px; padding: 0.2rem 0.7rem; border-width: 2px; border-radius: 10px; font-size: 0.875rem; translate: none; }
+  .how, .in-3d .shared-yard .how { top: auto; bottom: 14px; left: 14px; max-width: calc(100% - 28px); padding: 0.2rem 0.7rem; border-width: 2px; border-radius: 10px; font-size: 0.875rem; translate: none; }
   .how.is-done { opacity: 0.85; }
 }
 
