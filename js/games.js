@@ -7,7 +7,7 @@
 const GRAPES = Array.from({ length: 12 }, (x, index) => index);
 
 // Where each grape hangs, in percent of the bunch
-const BUNCH = [[29, 13], [50, 9], [71, 13], [18, 32], [39, 30], [61, 30], [82, 32], [29, 51], [50, 50], [71, 51], [39, 71], [61, 71]];
+const BUNCH = [[39, 12], [61, 12], [28, 30], [50, 29], [72, 30], [17, 49], [39, 48], [61, 48], [83, 49], [28, 66], [50, 68], [72, 66]];
 
 let openGrape = null;  // the one whose question is showing
 

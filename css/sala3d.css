@@ -23,7 +23,7 @@
 
 .sala-3d { position: fixed; inset: 0; overflow: hidden; contain: strict; background: #8F5533; }
 .view-3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.sala-3d .view-3d { touch-action: none; cursor: grab; }
+.sala-3d .view-3d { touch-action: none; }
 .sala-3d .view-3d.is-over { cursor: pointer; }
 .sala-3d .view-3d.is-looking { cursor: grabbing; }
 
@@ -129,7 +129,6 @@ html:has(.loader p:empty) nav { visibility: hidden; }
   75% { transform: rotate(-1deg) scale(0.97, 1.035); }
 }
 
-.carry { position: fixed; z-index: 2; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); }
 .open-menu { position: fixed; z-index: 2; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); }
 
 .how {
@@ -150,6 +149,12 @@ html:has(.loader p:empty) nav { visibility: hidden; }
   pointer-events: none;
 }
 .how.is-done { opacity: 0; }
+/* On a computer: no joystick, and a small note that stays */
+@media not all and (pointer: coarse) {
+  .stick { display: none; }
+  .how, .in-3d .shared-yard .how { top: auto; bottom: 14px; left: 14px; padding: 0.2rem 0.7rem; border-width: 2px; border-radius: 10px; font-size: 0.875rem; translate: none; }
+  .how.is-done { opacity: 0.85; }
+}
 
 /* The joystick is at the bottom left, so "Stop sounds" moves up. */
 .in-3d .hush { top: 9.6rem; bottom: auto; }

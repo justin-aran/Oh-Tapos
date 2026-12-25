@@ -143,7 +143,7 @@ const Cat3D = (() => {
     // ---------- What it does ----------
     const at = new T.Vector3(-1.95, 0, 1.0);   // where it is, on the floor or on the table
     const goal = new T.Vector3().copy(at);
-    let held = "";         // "" or how you hold it: "drag" (a finger) or "arms" (the Carry button)
+    let held = "";         // "" or how you hold it: "drag" (a finger) or "arms" (the C key)
     let spot = null;       // where it would land now
     let turn = 0.5, wantTurn = 0.5, fall = 0, awake = 0, joy = 0, up = 0, hop = 0, nextMeow = 25, pets = 0, moved = true;
 

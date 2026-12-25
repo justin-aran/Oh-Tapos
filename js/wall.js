@@ -153,10 +153,9 @@ function drawWall() {
   const { name } = currentPlace();
   document.querySelector('[data-screen="wall"]').dataset.wall = name;
   find("wall-title").textContent = t(`${name}Title`);
-  find("wall-about").textContent = t(`${name}Intro`);
   find("wall-label").textContent = t(`${name}Ask`);
   find("wall-text").placeholder = t(`${name}Hint`);
-  find("wall-send").textContent = t(`${name}Send`);
+  find("wall-send").textContent = t("storyShare");
   find("wall-test").hidden = Share.isOn();
   if (name !== shownWall) {
     shownWall = name;
@@ -164,7 +163,7 @@ function drawWall() {
     find("wall-error").hidden = true;
   }
   find("wall-others").replaceChildren(...WALLS.map((other) => {
-    const link = make("a", "chip", thingLabel(other));
+    const link = make("a", "", t(`${other}Title`));
     link.href = `#${other}`;
     if (other === name) link.setAttribute("aria-current", "page");
     return link;
@@ -176,13 +175,9 @@ find("wall-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const { name } = currentPlace();
   const post = await sendForm(name, { text: "wall-text", name: "wall-name", trap: "wall-trap", error: "wall-error" }, find("wall-send"));
-  if (currentPlace().name === name) find("wall-send").textContent = t(`${name}Send`);
+  if (currentPlace().name === name) find("wall-send").textContent = t("storyShare");
   if (!post || currentPlace().name !== name) return;
   Sound.once(name === "jar" ? "pop" : "clink");
-  const art = find("wall-art");
-  art.classList.remove("is-shaking");
-  void art.offsetWidth;  // lets the browser restart the animation
-  art.classList.add("is-shaking");
   wallList.showNew(post);
   showMessage(t(Share.isOn() ? "posted" : "postedTest"));
 });

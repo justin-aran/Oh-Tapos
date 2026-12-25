@@ -29,6 +29,7 @@ On the free plan, the repository (the project folder on GitHub) must be **public
 6. Open **Settings**, then **Pages** in the side menu.
 7. Under **Build and deployment**, set **Source** to **Deploy from a branch**. Choose the branch **main** and the folder **/ (root)**, then click **Save**.
 8. Wait a few minutes and refresh the page. Your address appears at the top, like `https://YOUR-NAME.github.io/oh-tapos/`.
+9. Still in **Settings → Pages**, tick **Enforce HTTPS**. Visitors then get the safe `https://` address and no "Not secure" warning. If the box is gray, wait a while and refresh.
 
 **To update the site later:** open the repository, click **Add file**, then **Upload files**. Drag in the changed files or folders and commit. If you still see the old version after a few minutes, press `Ctrl+F5`.
 
@@ -58,9 +59,9 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] You can write, seal and delete a letter that is kept in the browser.
 - [ ] The three fonts are free for websites. Keep their `LICENSE-...txt` files in `assets/fonts`, and upload those too. If you add another font later, check that its license allows websites.
 - [ ] On the first page, scrolling takes you into the house and lands you in the 3D sala. Try this on a real phone.
-- [ ] The 3D sala: the joystick walks, dragging looks around, and it feels smooth on an older phone too.
+- [ ] The 3D sala: on a phone, the joystick walks and dragging looks around. On a computer, moving the mouse looks around. Tap a chair to sit, and walk to stand up.
 - [ ] Walking up to a thing turns its green outline yellow and shows its name. Tapping the thing opens it.
-- [ ] The cat in the sala: tap to pet it, drag it onto the table, and use **Carry the cat**. You never get stuck on it.
+- [ ] The cat in the sala: tap to pet it, and drag it onto the table. You never get stuck on it.
 - [ ] The yard is in 3D. You can walk, tap a sign to read it, and see your own plant grow after you plant it.
 - [ ] After loading, the flight to the house starts by itself. The wind can be heard during that zoom, or during the walk through the door, whichever comes after the first tap.
 - [ ] The copyright words on the About page (in `js/words.js`) and in `LICENSE.md` say what you want. You can put your own name there.
@@ -70,7 +71,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] Refreshing the page goes back to the front of the house.
 - [ ] The small lamp in the corner turns dark mode on and off. In the 3D sala, the lights go out. After refreshing the page, your choice is still there.
 - [ ] In the sala, every thing opens its page, and **Back to the sala** brings you back.
-- [ ] Handaang Any-any: on a real phone, tap two things and drag two things. Tita + Inaanak should make The Interrogation. After closing and opening the browser, your discoveries are still there.
+- [ ] Handaang Any-any: on a real phone, tap two things and drag two things. Tita + Inaanak should make May Jowa Ka Na Ba?. After closing and opening the browser, your discoveries are still there.
 - [ ] Handaang Any-any: **Share** on a card works on a phone. The picture shows your name and a QR code. Scan the code with another phone: it must open your site.
 - [ ] The QR code uses the address the site is opened from. If your address is not `justin-aran.github.io/TinyYear`, also change `SITE_ADDRESS` at the top of `js/picture.js`. That one is only used for pictures made on your own computer.
 - [ ] Videoke: a song plays, and **Open on YouTube** works. Song owners can remove a video or stop it from playing on other sites, so check the songbook now and then. The list is at the top of `js/games.js`.

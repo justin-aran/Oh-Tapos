@@ -313,6 +313,19 @@ const Sound = (() => {
     showSounds();
   }
 
+  // Soft steps while you walk. The music switch turns these off too.
+  let foot = 0;
+  function footstep(floor) {
+    if (!data.music || context?.state !== "running") return;
+    const at = context.currentTime + 0.005, side = foot++ % 2 ? 1 : 0.88, power = 0.85 + Math.random() * 0.3;
+    if (floor === "grass") {
+      hiss(context, main, at, { loud: [[0, 0], [0.02, 0.05 * power], [0.06, 0.02], [0.14, 0]], filter: { type: "bandpass", q: 0.7, pitch: [[0, 2600 * side], [0.14, 1500]] } });
+      return;
+    }
+    tone(context, main, at, { pitch: [[0, 128 * side], [0.09, 66]], loud: [[0, 0], [0.008, 0.13 * power], [0.12, 0]] });
+    hiss(context, main, at, { loud: [[0, 0.05 * power], [0.05, 0]], filter: { type: "lowpass", pitch: [[0, 1100 * side]] } });
+  }
+
   function stop(name) {
     const layer = playing.get(name);
     if (!layer) return;
@@ -325,7 +338,7 @@ const Sound = (() => {
   }
 
   return {
-    once, repeat, stop, recipes,
+    once, repeat, stop, footstep, recipes,
     stopAll: () => [...playing.keys()].forEach(stop),
     context: () => context,
     // Gives true if sound can play now.

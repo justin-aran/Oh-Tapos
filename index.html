@@ -93,7 +93,6 @@
         <div class="walk-ui" id="walk-ui">
           <p class="how" id="how"></p>
           <div class="stick" id="stick" aria-hidden="true"><i id="knob"></i></div>
-          <button class="chip carry" type="button" id="carry" hidden></button>
           <button class="chip open-menu" type="button" id="open-menu" data-text="houseMenu"></button>
         </div>
       </div>
@@ -252,39 +251,24 @@
     </section>
 
     <!-- Posts from everyone: #jar (little wins), #rice (blessings) and #coins (achievements) -->
-    <section class="screen page wide wall" data-screen="wall" hidden>
+    <section class="screen page wall" data-screen="wall" hidden>
       <a class="back" href="#sala" data-text="backToSala"></a>
       <h1 class="sign" tabindex="-1" id="wall-title"></h1>
-      <div class="split">
-        <div class="wall-side">
-          <div class="wall-art" id="wall-art" aria-hidden="true">
-            <div class="jar"><div><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-            <div class="bin"><div class="bin-window"><div class="grains"></div></div></div>
-            <div class="pig"><i class="coin"></i><img loading="lazy" src="assets/pig.svg" alt=""></div>
-          </div>
-          <p class="big-words" id="wall-about"></p>
+      <nav class="wall-tabs" id="wall-others" data-label="otherWalls"></nav>
+      <form class="wall-form" id="wall-form" novalidate autocomplete="off">
+        <label for="wall-text" id="wall-label"></label>
+        <textarea id="wall-text" rows="3" maxlength="200" aria-describedby="wall-error"></textarea>
+        <p class="error" id="wall-error" role="alert" hidden></p>
+        <div class="wall-row">
+          <input id="wall-name" type="text" maxlength="30" data-hint="nameHint" data-label="yourName">
+          <button type="submit" id="wall-send"></button>
         </div>
-        <form class="sheet" id="wall-form" novalidate autocomplete="off">
-          <div class="field">
-            <label for="wall-text" id="wall-label"></label>
-            <textarea id="wall-text" rows="2" maxlength="200" aria-describedby="wall-error"></textarea>
-            <p class="error" id="wall-error" role="alert" hidden></p>
-          </div>
-          <div class="field">
-            <label for="wall-name" data-text="yourName"></label>
-            <input id="wall-name" type="text" maxlength="30" data-hint="nameHint">
-          </div>
-          <div class="trap" aria-hidden="true"><input id="wall-trap" type="text" name="website" tabindex="-1"></div>
-          <button class="button" type="submit" id="wall-send"></button>
-          <p class="hint" data-text="everyoneSees"></p>
-        </form>
-      </div>
-      <p class="tag test-note" id="wall-test" data-text="testNote"></p>
+        <div class="trap" aria-hidden="true"><input id="wall-trap" type="text" name="website" tabindex="-1"></div>
+      </form>
+      <p class="wall-test" id="wall-test" data-text="testNote"></p>
       <ul class="notes" id="notes"></ul>
       <div class="post-status" id="wall-status" role="status"></div>
-      <button class="button button-quiet button-small show-more" type="button" id="wall-more" data-text="showMore" hidden></button>
-      <h2 class="wall-next" data-text="otherWalls"></h2>
-      <nav class="chips wall-others" id="wall-others" data-label="otherWalls"></nav>
+      <button class="text-button wall-more" type="button" id="wall-more" data-text="showMore" hidden></button>
     </section>
 
     <!-- Story card -->

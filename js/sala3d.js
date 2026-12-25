@@ -34,6 +34,7 @@ const Sala3D = (() => {
   const SPEED = 2.3;      // meters a second
   const SPEED_YARD = 3.4;
   const GRASS = -1.2;     // the yard is lower than the floor of the house
+  const EYES_SEATED = 1.14;
   const BODY = 0.3;       // how close you can get to things
   const REACH = 1.75;     // how near a thing must be to light up and show its name
   const REACH_GAME = 3.2; // the bilao is the main game, so it lights up from further away
@@ -150,6 +151,7 @@ const Sala3D = (() => {
     cabinets = Cabinets3D.make(room);
     cat = Cat3D.make(scene, room, play);
     PLACES.push(cat.thing);
+    play.chairs.forEach((chair) => PLACES.push({ name: "chair", chair, at: [chair.x, 1.02, chair.z], tap: [0.5, 1, 0.5], middle: [chair.x, 0.5, chair.z] }));
     insects = Play3D.makeInsects(scene, isPhone);
     title = Play3D.makeName(scene);
     pointer = new THREE.Raycaster();
@@ -283,6 +285,8 @@ const Sala3D = (() => {
     stood[where] = { x: me.x, z: me.z, turn: me.turn, tilt: me.tilt };
     where = place;
     Object.assign(me, stood[place] ?? (place === "yard" ? { x: 0, z: 20, turn: 0, tilt: -0.12 } : { x: 0, z: ARRIVE, turn: 0, tilt: -0.1 }), { goForward: 0, goSide: 0, steps: 0 });
+    seat = null;
+    glide.part = 1;
     size = [0, 0, 0];  // the two places need a different camera
     cat?.drop(me);
     nearest = hovered = null;
@@ -338,7 +342,9 @@ const Sala3D = (() => {
   }
 
   // ---------- Where you are ----------
-  const me = { x: 0, z: ARRIVE, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0 };
+  const me = { x: 0, z: ARRIVE, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0, bob: 0 };
+  let seat = null;  // the chair you sit on
+  const glide = { from: null, part: 1, turn: 0, tilt: 0 };  // sitting down and standing up
   const turning = { x: 0, y: 0 };  // how much of your last drag is still to come
 
   // ---------- The walk in from the yard ----------
@@ -358,6 +364,8 @@ const Sala3D = (() => {
     isMoved = true;
     putCanvas(get("walk-3d"));
     Object.assign(me, { x: 0, z: ARRIVE, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0 });
+    seat = null;
+    glide.part = 1;
     if (!yardFrame) {
       dim();
       smooth.since = 0;
@@ -446,10 +454,53 @@ const Sala3D = (() => {
   }
 
   function placeCamera(bob) {
-    camera.position.set(me.x, (where === "yard" ? GRASS : 0) + EYES + bob, me.z);
+    if (seat) camera.position.set(seat.x, EYES_SEATED, seat.z);
+    else {
+      const sway = Math.sin(me.steps / 2) * bob * 0.4;  // a little to the left foot, then the right
+      camera.position.set(me.x + Math.cos(me.turn) * sway, (where === "yard" ? GRASS : 0) + EYES + Math.cos(me.steps) * bob, me.z - Math.sin(me.turn) * sway);
+    }
+    if (glide.part < 1) {
+      const part = between(glide.part, 0, 1);
+      camera.position.lerpVectors(glide.from, camera.position, part);
+    }
     camera.rotation.set(me.tilt, me.turn, 0);
     if (where === "sala") room.glow.quaternion.copy(camera.quaternion);
     camera.updateMatrixWorld();
+  }
+
+  // ---------- Sitting ----------
+  // A free place to stand beside a chair, or null
+  function besideChair(chair) {
+    const isFree = (x, z) => !isBlocked(x, z) && play.chairs.every((one) => Math.hypot(one.x - x, one.z - z) > 0.54);
+    for (const far of [0.62, 0.85, 1.1]) {
+      for (const turn of [Math.PI, Math.PI / 2, -Math.PI / 2, 2.4, -2.4, 0]) {
+        const x = chair.x + Math.sin(chair.turn + turn) * far, z = chair.z + Math.cos(chair.turn + turn) * far;
+        if (isFree(x, z)) return { x, z };
+      }
+    }
+    return null;
+  }
+  function moveSoftly() {
+    glide.from = camera.position.clone();
+    glide.part = isCalm() ? 1 : 0;
+    Sound.footstep("wood");
+  }
+  function sit(chair) {
+    moveSoftly();
+    seat = chair;
+    Object.assign(me, besideChair(chair) ?? {}, { goForward: 0, goSide: 0, bob: 0 });
+    // You face the same way as the chair, by the shortest turn.
+    const goal = chair.turn + Math.PI, full = Math.PI * 2;
+    glide.turn = ((goal - me.turn + Math.PI) % full + full) % full - Math.PI;
+    glide.tilt = -0.24 - me.tilt;  // and look at the table
+    if (isCalm()) { me.turn += glide.turn; me.tilt += glide.tilt; }
+    hideHow();
+  }
+  function stand() {
+    moveSoftly();
+    Object.assign(me, besideChair(seat) ?? {});
+    seat = null;
+    glide.turn = glide.tilt = 0;
   }
 
   // At the front of the sala, wherever you are now: only for getting it ready
@@ -471,7 +522,7 @@ const Sala3D = (() => {
       if (where === "sala" && cat?.held) cat.drop(me);
       else if (nearest) use(nearest);
     }
-    if (event.code === "KeyC" && !event.repeat && !get("carry").hidden) carry();
+    if (event.code === "KeyC" && !event.repeat) carry();
     if (!KEYS[event.code]) return;
     event.preventDefault();
     held.add(KEYS[event.code]);
@@ -482,6 +533,8 @@ const Sala3D = (() => {
   function letGo() {
     held.clear();
     dropStick();
+    glance.x = null;
+    glance.edge = 0;
     if (cat?.held === "drag") cat.drop(me);
   }
 
@@ -515,6 +568,24 @@ const Sala3D = (() => {
   get("stick").addEventListener("pointermove", (event) => { if (event.pointerId === stick.finger) moveStick(event); });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach((name) =>
     get("stick").addEventListener(name, (event) => { if (event.pointerId === stick.finger) dropStick(); }));
+
+  // ---------- Look around with a mouse or a trackpad ----------
+  // Moving the pointer turns your head, without a click. At the left or right
+  // side of the screen you keep turning, so you can go all the way around.
+  const glance = { x: null, y: 0, edge: 0 };
+  const EDGE = 0.08;  // how wide those sides are, as a part of the screen
+  canvas.addEventListener("pointermove", (event) => {
+    if (!isOpen || event.pointerType !== "mouse") return;
+    const { clientX: x, clientY: y } = event;
+    if (glance.x !== null && eye.finger === null) {
+      const short = (n) => Math.max(-120, Math.min(120, n));  // never a sudden jump
+      turning.x += short(x - glance.x) * 0.0036;
+      turning.y += short(y - glance.y) * 0.003;
+    }
+    const part = x / size[0];
+    Object.assign(glance, { x, y, edge: part < EDGE ? part / EDGE - 1 : part > 1 - EDGE ? (part - 1) / EDGE + 1 : 0 });
+  });
+  canvas.addEventListener("pointerleave", () => { glance.x = null; glance.edge = 0; });
 
   // ---------- Drag to look, tap to open ----------
   const eye = { finger: null, x: 0, y: 0, moved: 0, since: 0, onCat: false };
@@ -555,6 +626,7 @@ const Sala3D = (() => {
     else if (name === "dog") garden.pet();
     else if (name === "door") location.hash = "#sala";
     else if (name === "cat") cat.pet();
+    else if (name === "chair") { if (seat === thing.chair) stand(); else sit(thing.chair); }
     else if (cabinets.has(name)) cabinets.toggle(name);
     else location.hash = name === "window" ? "#home" : `#${name}`;
   }
@@ -582,17 +654,11 @@ const Sala3D = (() => {
     else if (where === "sala") play.tap(pointer);  // a chair, the ball or the lamp
   }
 
-  // The button that picks up the cat, and puts it down again
+  // The C key picks up the cat, and puts it down again.
   function carry() {
+    if (where !== "sala" || !cat) return;
     if (cat.held) cat.drop(me);
-    else cat.lift("arms");
-  }
-  get("carry").addEventListener("click", carry);
-  function showCarry() {
-    const isNear = where === "sala" && (Boolean(cat.held) || Math.hypot(cat.cat.position.x - me.x, cat.cat.position.z - me.z) < 1.7);
-    if (get("carry").hidden !== !isNear) get("carry").hidden = !isNear;
-    const words = t(cat.held ? "putCat" : "carryCat");
-    if (get("carry").textContent !== words) get("carry").textContent = words;
+    else if (Math.hypot(cat.cat.position.x - camera.position.x, cat.cat.position.z - camera.position.z) < 1.7) cat.lift("arms");
   }
 
   // With a mouse, pointing at a thing also lights it up.
@@ -634,13 +700,14 @@ const Sala3D = (() => {
     let best = null, bestAim = Infinity;
     const isBusy = where === "sala" && Boolean(cat.held);  // your hands are full
     if (!isBusy) thingsHere().forEach((thing) => {
-      const far = Math.hypot(thing.spot.x - me.x, thing.spot.z - me.z);
+      if (thing.chair && seat) return;
+      const far = Math.hypot(thing.spot.x - camera.position.x, thing.spot.z - camera.position.z);
       if (far > (thing.reach ?? (thing.name === "bilao" ? REACH_GAME : REACH))) return;
       spot.copy(thing.spot).project(camera);
       if (spot.z > 1 || Math.abs(spot.x) > 1.05 || Math.abs(spot.y) > 1.25 || isHidden(thing.spot, thing.name)) return;
       let aim = far * 0.5 + Math.hypot(spot.x, spot.y);  // near, and in the middle of what you see
       if (thing.name === "bilao") aim -= 0.4;  // the main game wins over its small neighbors
-      if (cabinets?.has(thing.name)) aim += 0.3;
+      if (cabinets?.has(thing.name) || thing.chair) aim += 0.3;
       if (aim < bestAim) { best = thing; bestAim = aim; }
     });
     hovered = mouse && eye.finger === null && !isBusy ? thingAt(...mouse) : null;
@@ -648,16 +715,16 @@ const Sala3D = (() => {
     best = hovered ?? best;
     if (best !== nearest) {
       nearest = best ?? null;
-      // Cabinets, the cat, the dog and the plants light up, but show no name.
+      // Cabinets, chairs, the cat, the dog and the plants light up, but show no name.
       const name = !nearest ? "" : where === "yard" ? (nearest.title ? t(nearest.title) : "")
-        : cabinets.has(nearest.name) || nearest === cat.thing ? "" : thingLabel(nearest.name);
+        : cabinets.has(nearest.name) || nearest.chair || nearest === cat.thing ? "" : thingLabel(nearest.name);
       titleHere().show(name);
       if (name) lastNear = nearest;
     }
     thingsHere().forEach((thing) => {
       const goal = thing === nearest ? 1 : 0;
       thing.light = isCalm() ? goal : (thing.light ?? 0) + (goal - (thing.light ?? 0)) * (1 - Math.exp(-seconds * 10));
-      if (where === "sala") room.lightUp(thing.name, thing.light);
+      if (where === "sala" && !thing.chair) room.lightUp(thing.name, thing.light);
     });
     titleHere().step(seconds, time, camera, lastNear?.spot, isCalm());
   }
@@ -666,6 +733,7 @@ const Sala3D = (() => {
   function walk(seconds) {
     const on = (name) => (held.has(name) ? 1 : 0);
     look((on("turnRight") - on("turnLeft")) * seconds * 1.9, 0);
+    if (glance.edge && eye.finger === null && !document.querySelector("dialog[open]")) look(glance.edge * seconds * 1.5, 0);
     // Turning follows your finger softly instead of in little jumps
     const follow = 1 - Math.exp(-seconds * 26);
     look(turning.x * follow, turning.y * follow);
@@ -675,12 +743,22 @@ const Sala3D = (() => {
     let side = on("right") - on("left") + stick.x;
     const far = Math.hypot(forward, side);
     if (far > 1) { forward /= far; side /= far; }
+    if (seat && far > 0.2) stand();
     // Speeds up and slows down softly
     const soft = 1 - Math.exp(-seconds * 14);
     const speed = where === "yard" ? SPEED_YARD : SPEED;
     me.goForward += (forward * speed - me.goForward) * soft;
     me.goSide += (side * speed - me.goSide) * soft;
 
+    if (glide.part < 1) {
+      const step = Math.min(1 - glide.part, seconds / 0.65);
+      const more = between(glide.part + step, 0, 1) - between(glide.part, 0, 1);
+      me.turn += glide.turn * more;
+      me.tilt += glide.tilt * more;
+      glide.part += step;
+      if (glide.part > 0.999) glide.part = 1;
+    }
+    const start = [me.x, me.z];
     const sin = Math.sin(me.turn), cos = Math.cos(me.turn);
     const x = (-sin * me.goForward + cos * me.goSide) * seconds;
     const z = (-cos * me.goForward - sin * me.goSide) * seconds;
@@ -691,11 +769,23 @@ const Sala3D = (() => {
     const pace = Math.hypot(me.goForward, me.goSide);
     const before = [me.x, me.z];
     if (where === "yard") garden.push(me);
-    else play.push(me, BODY, pace);
+    else if (!seat) play.push(me, BODY, pace);
     if (isBlocked(me.x, me.z)) [me.x, me.z] = before;
-    me.steps += pace * seconds * 4.4;
-    placeCamera(isCalm() ? 0 : Math.sin(me.steps) * (where === "yard" ? 0.014 : 0.008) * Math.min(1, pace / SPEED));
+    // Steps count only while you really move, not against a wall.
+    const went = seconds ? Math.min(pace, Math.hypot(me.x - start[0], me.z - start[1]) / seconds) : 0;
+    const feet = Math.floor((me.steps + Math.PI) / (Math.PI * 2));
+    me.steps += went * seconds * (where === "yard" ? 4.3 : 5);
+    me.bob += (Math.min(1, went / SPEED) - me.bob) * (1 - Math.exp(-seconds * 9));
+    // A foot lands each time your eyes are at their lowest.
+    if (went > 0.4 && Math.floor((me.steps + Math.PI) / (Math.PI * 2)) !== feet) Sound.footstep(where === "yard" ? "grass" : "wood");
+    placeCamera(isCalm() ? 0 : me.bob * (where === "yard" ? 0.024 : 0.018));
     if (where === "yard") return;
+    PLACES.forEach(({ chair, spot: name, box }) => {
+      if (!chair) return;
+      name.set(chair.x, 1.02, chair.z);
+      box.position.set(chair.x, 0.5, chair.z);
+      box.updateMatrixWorld();
+    });
     if (play.step(seconds, me, pace, isCalm())) shadowsLate = true;
     if (cabinets.step(seconds, isCalm())) shadowsLate = true;
     moveCat(seconds);
@@ -710,7 +800,6 @@ const Sala3D = (() => {
       pointAt(eye.x, eye.y);
     } else pointer.setFromCamera(new THREE.Vector2(0.12, -0.42), camera);
     if (cat.step(seconds, performance.now() / 1000, { me, camera, ray: pointer.ray, isCalm: isCalm() })) shadowsLate = true;
-    showCarry();
   }
 
   // One picture of the yard
@@ -803,5 +892,5 @@ const Sala3D = (() => {
     Object.assign(smooth, { frames: 0, since: now });
   }
 
-  return { refresh, approach, isWanted, showPosts, me, get cat() { return cat; }, get garden() { return garden; }, get where() { return where; }, get state() { return state; }, get renderer() { return renderer; }, get play() { return play; }, get cabinets() { return cabinets; }, get look() { return look3d; }, get yard() { return yard; }, get view() { return view; }, get nearest() { return nearest?.name; } };
+  return { refresh, approach, isWanted, showPosts, me, get seat() { return seat; }, get cat() { return cat; }, get garden() { return garden; }, get where() { return where; }, get state() { return state; }, get renderer() { return renderer; }, get play() { return play; }, get cabinets() { return cabinets; }, get look() { return look3d; }, get yard() { return yard; }, get view() { return view; }, get nearest() { return nearest?.name; } };
 })();
