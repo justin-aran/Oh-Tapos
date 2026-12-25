@@ -7,6 +7,7 @@
   <meta name="description" content="Step inside a small Filipino home for the New Year. Eat 12 grapes, sing videoke, seal a letter and grow your 2027 resolutions. Free, no account needed.">
   <title>Tiny Year</title>
   <link rel="icon" href="assets/parol.svg" type="image/svg+xml">
+  <link rel="preload" href="js/lib/three.min.js" as="script">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/house.css">
   <link rel="stylesheet" href="css/sala3d.css">
@@ -27,7 +28,9 @@
   <main>
     <!-- Welcome screen -->
     <section class="screen welcome" id="landing" data-screen="welcome">
-      <div class="stage" id="stage">
+      <div class="stage is-loading is-arriving" id="stage">
+      <div class="walk-3d" id="walk-3d" aria-hidden="true"></div>
+      <div class="clouds"></div>
       <div class="banderitas"></div>
       <img class="parol parol-left" src="assets/parol.svg" alt="">
       <img class="parol parol-right" src="assets/parol.svg" alt="">
@@ -41,17 +44,12 @@
         <p class="ribbon" data-text="welcomeQuestion"></p>
       </div>
 
-      <div class="yard frame" id="yard">
-        <div class="view">
-          <div class="clouds"></div>
-          <div class="hill"></div>
-        </div>
-        <img class="yard-house" id="house" src="assets/house.svg" data-alt="houseAlt">
-        <div class="yard-dog">
-          <img class="dog-tail" src="assets/dog-tail.svg" alt="">
-          <img class="dog" src="assets/dog.svg" data-alt="petAlt">
-        </div>
-        <p class="plaque" aria-hidden="true" data-text="yard"></p>
+      <div class="lawn">
+      <div class="hill hill-far"></div>
+      <div class="hill"></div>
+      <div class="yard" id="yard">
+        <img class="yard-house" id="house" data-src="assets/house-3d.webp" width="1500" height="1178" data-alt="houseAlt">
+      </div>
       </div>
 
       <div class="welcome-start">
@@ -60,24 +58,32 @@
         <a class="plain-link" href="#about" data-text="aboutLink"></a>
       </div>
 
-      <!-- Inside the house. js/entrance.js moves these as you scroll. -->
+      <!-- Shown until the 3D yard is ready -->
+      <div class="loader">
+        <img src="assets/parol.svg" alt="">
+        <p data-text="yardLoading"></p>
+        <span class="loader-bar"><i id="loader-bar"></i></span>
+      </div>
+
+      <p class="door-wait" id="door-wait" data-text="salaLoading" hidden></p>
+
+      <!-- Inside the house, for the drawn walk. js/entrance.js moves these as you scroll. -->
       <div class="room" id="room" aria-hidden="true">
         <div class="room-inside" id="room-inside">
           <div class="sala-scene" id="walk-scene">
             <div class="sky"></div>
-            <img src="assets/sala-street.svg" alt="">
+            <img loading="lazy" src="assets/sala-street.svg" alt="">
             <div class="weather"></div>
-            <img src="assets/sala-far.svg" alt="">
-            <img src="assets/sala-mid.svg" alt="">
-            <img class="near" src="assets/sala-near.svg" alt="">
-            <img class="plant-left" src="assets/sala-plant-left.svg" alt="">
-            <img class="plant-right" src="assets/sala-plant-right.svg" alt="">
+            <img loading="lazy" src="assets/sala-far.svg" alt="">
+            <img loading="lazy" src="assets/sala-mid.svg" alt="">
+            <img loading="lazy" class="near" src="assets/sala-near.svg" alt="">
+            <img loading="lazy" class="plant-left" src="assets/sala-plant-left.svg" alt="">
+            <img loading="lazy" class="plant-right" src="assets/sala-plant-right.svg" alt="">
           </div>
-          <div class="walk-3d" id="walk-3d"></div>
         </div>
         <div class="room-shade" id="room-shade"></div>
-        <img class="curtain" src="assets/curtain.svg" alt="">
-        <img class="curtain" src="assets/curtain.svg" alt="">
+        <img loading="lazy" class="curtain" src="assets/curtain.svg" alt="">
+        <img loading="lazy" class="curtain" src="assets/curtain.svg" alt="">
       </div>
       </div>
       <div class="walk" id="walk"></div>
@@ -89,23 +95,21 @@
       <h1 class="sign" tabindex="-1" data-text="salaTitle"></h1>
       <div class="sala-3d" id="sala-3d">
         <p class="sala-loading" id="sala-loading" data-text="salaLoading"></p>
-        <div class="spots" id="spots"></div>
         <p class="how" id="how"></p>
         <div class="stick" id="stick" aria-hidden="true"><i id="knob"></i></div>
-        <button class="button near" type="button" id="near" hidden></button>
         <button class="chip open-menu" type="button" id="open-menu" data-text="houseMenu"></button>
       </div>
 
       <div class="sala-view" id="sala-view">
         <div class="sala-scene">
           <div class="sky"></div>
-          <img src="assets/sala-street.svg" alt="">
+          <img loading="lazy" src="assets/sala-street.svg" alt="">
           <div class="weather"></div>
-          <img src="assets/sala-far.svg" alt="">
-          <img src="assets/sala-mid.svg" alt="">
-          <img class="near" src="assets/sala-near.svg" alt="">
-          <img class="plant-left" src="assets/sala-plant-left.svg" alt="">
-          <img class="plant-right" src="assets/sala-plant-right.svg" alt="">
+          <img loading="lazy" src="assets/sala-far.svg" alt="">
+          <img loading="lazy" src="assets/sala-mid.svg" alt="">
+          <img loading="lazy" class="near" src="assets/sala-near.svg" alt="">
+          <img loading="lazy" class="plant-left" src="assets/sala-plant-left.svg" alt="">
+          <img loading="lazy" class="plant-right" src="assets/sala-plant-right.svg" alt="">
           <div class="things" id="sala-things"></div>
         </div>
       </div>
@@ -270,7 +274,7 @@
       <div class="window window-small">
         <div class="view outside">
           <div class="sky"></div>
-          <img class="street" src="assets/sala-street.svg" alt="">
+          <img loading="lazy" class="street" src="assets/sala-street.svg" alt="">
           <div class="weather"></div>
         </div>
       </div>
@@ -360,7 +364,7 @@
       <a class="back" href="#sala" data-text="backToSala"></a>
       <h1 class="sign" tabindex="-1" data-text="coinsTitle"></h1>
       <div class="split">
-        <div class="pig" id="pig"><i class="coin"></i><img src="assets/pig.svg" alt=""></div>
+        <div class="pig" id="pig"><i class="coin"></i><img loading="lazy" src="assets/pig.svg" alt=""></div>
         <div class="sheet">
           <form id="coin-form" novalidate autocomplete="off">
         <div class="field">
@@ -423,9 +427,9 @@
           <div class="garden">
             <div class="scene-plants" id="home-plants" aria-hidden="true"></div>
             <div class="pet" id="pet">
-              <img src="assets/pet-aspin.svg" data-alt="petAlt">
-              <img class="pet-wag" src="assets/pet-aspin-wag.svg" alt="">
-              <img class="pet-blink" src="assets/pet-aspin-blink.svg" alt="">
+              <img loading="lazy" src="assets/pet-aspin.svg" data-alt="petAlt">
+              <img loading="lazy" class="pet-wag" src="assets/pet-aspin-wag.svg" alt="">
+              <img loading="lazy" class="pet-blink" src="assets/pet-aspin-blink.svg" alt="">
             </div>
           </div>
           <div class="tutubi" aria-hidden="true"></div>
@@ -488,7 +492,7 @@
       <h1 class="sign" tabindex="-1" data-text="letterTitle"></h1>
 
       <form id="letter-write" class="sheet" novalidate>
-        <img class="stamp" src="assets/stamp.svg" alt="">
+        <img loading="lazy" class="stamp" src="assets/stamp.svg" alt="">
         <p data-text="letterIntro"></p>
         <div class="field">
           <label for="letter-to" data-text="letterTo"></label>
@@ -515,7 +519,7 @@
       </form>
 
       <div class="album" id="letter-sealed">
-        <img class="envelope" src="assets/envelope.svg" alt="">
+        <img loading="lazy" class="envelope" src="assets/envelope.svg" alt="">
         <h2 id="letter-status"></h2>
         <p id="letter-date"></p>
         <p class="days-left tag" id="letter-days"></p>
@@ -524,7 +528,7 @@
       </div>
 
       <div class="album" id="letter-opened">
-        <img class="envelope" src="assets/envelope-open.svg" alt="">
+        <img loading="lazy" class="envelope" src="assets/envelope-open.svg" alt="">
         <h2 id="letter-dear"></h2>
         <p class="paper" id="letter-words" tabindex="-1"></p>
         <p id="letter-sealed-on"></p>
@@ -625,10 +629,10 @@
   </dialog>
 
   <nav class="menu" id="menu" data-label="menuLabel">
-    <a href="#sala"><b><img src="assets/menu-home.svg" alt=""></b><span data-text="menuSala"></span></a>
-    <a href="#home"><b><img src="assets/fruit-ponkan.svg" alt=""></b><span data-text="menuYard"></span></a>
-    <a href="#add"><b><img src="assets/menu-add.svg" alt=""></b><span data-text="menuAdd"></span></a>
-    <a href="#letter"><b><img src="assets/menu-letter.svg" alt=""></b><span data-text="menuLetter"></span></a>
+    <a href="#sala"><b><img loading="lazy" src="assets/menu-home.svg" alt=""></b><span data-text="menuSala"></span></a>
+    <a href="#home"><b><img loading="lazy" src="assets/fruit-ponkan.svg" alt=""></b><span data-text="menuYard"></span></a>
+    <a href="#add"><b><img loading="lazy" src="assets/menu-add.svg" alt=""></b><span data-text="menuAdd"></span></a>
+    <a href="#letter"><b><img loading="lazy" src="assets/menu-letter.svg" alt=""></b><span data-text="menuLetter"></span></a>
   </nav>
 
   <!-- Shows when the radio is still playing in another part of the house -->

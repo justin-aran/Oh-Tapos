@@ -15,7 +15,6 @@ const TRANSLATIONS = {
 
     back: "Back",
 
-    yard: "Bakuran",
 
     homeTitle: "My yard",
     plantCount: "{n} of {max} plants in your yard",
@@ -46,10 +45,10 @@ const TRANSLATIONS = {
     backToSala: "Back to the sala",
     // The 3D sala
     simpleSala: "Simple version",
-    walkTouch: "Left thumb: walk. Drag the room: look around. Tap a name to open it.",
-    walkKeys: "W A S D or the arrow keys: walk. Drag the room: look around. Click a name to open it.",
-    openThing: "Open: {thing}",
+    walkTouch: "Left thumb: walk. Drag the room: look around. Tap anything with a green outline.",
+    walkKeys: "W A S D or the arrow keys: walk. Drag the room: look around. Click anything with a green outline.",
     salaLoading: "Opening the sala...",
+    yardLoading: "On the way to the house...",
     houseMenu: "Menu",
     closeMenu: "Close",
     walkIn3d: "Walk around in 3D",
@@ -470,7 +469,6 @@ const TRANSLATIONS = {
 
     back: "Bumalik",
 
-    yard: "Bakuran",
 
     homeTitle: "Bakuran ko",
     plantCount: "{n} sa {max} halaman sa bakuran mo",
@@ -501,10 +499,10 @@ const TRANSLATIONS = {
     backToSala: "Balik sa sala",
     // The 3D sala
     simpleSala: "Simpleng bersyon",
-    walkTouch: "Kaliwang hinlalaki: maglakad. I-drag ang kuwarto: tumingin sa paligid. I-tap ang pangalan para buksan.",
-    walkKeys: "W A S D o arrow keys: maglakad. I-drag ang kuwarto: tumingin sa paligid. I-click ang pangalan para buksan.",
-    openThing: "Buksan: {thing}",
+    walkTouch: "Kaliwang hinlalaki: maglakad. I-drag ang kuwarto: tumingin sa paligid. I-tap ang anumang may berdeng guhit.",
+    walkKeys: "W A S D o arrow keys: maglakad. I-drag ang kuwarto: tumingin sa paligid. I-click ang anumang may berdeng guhit.",
     salaLoading: "Binubuksan ang sala...",
+    yardLoading: "Papunta na sa bahay...",
     houseMenu: "Menu",
     closeMenu: "Isara",
     walkIn3d: "Maglakad sa 3D",

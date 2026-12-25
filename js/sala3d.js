@@ -5,7 +5,7 @@
 const Sala3D = (() => {
   const get = (id) => document.getElementById(id);
 
-  // Where each thing's label floats, and the space around it that can be tapped.
+  // Where each thing's name appears, and the space around it that can be tapped.
   // The names match THINGS in house.js.
   const PLACES = [
     { name: "videoke", at: [-3.2, 1.98, -0.6], tap: [1.1, 2, 1.2], middle: [-3.5, 1, -0.6] },
@@ -13,31 +13,32 @@ const Sala3D = (() => {
     { name: "bilao", at: [0, 1.32, -0.4], tap: [1.1, 0.45, 1], middle: [0, 1, -0.4] },
     { name: "sounds", at: [-2.88, 1.45, -3.0], tap: [0.8, 0.6, 0.4], middle: [-2.88, 1.05, -3.05] },
     { name: "window", at: [0, 1.85, -3.3], tap: [2.4, 1.3, 0.2], middle: [0, 1.7, -3.4] },
-    { name: "jar", at: [2.07, 1.32, -2.95], tap: [1.4, 2.1, 0.6], middle: [2.35, 1.05, -3.1] },
+    { name: "jar", at: [2.07, 1.3, -2.95], tap: [0.6, 0.45, 0.55], middle: [2.07, 1.06, -3] },
     { name: "rice", at: [3.5, 1.14, -2.9], tap: [0.6, 1, 0.6], middle: [3.55, 0.5, -2.95] },
     { name: "calendar", at: [3.85, 2.24, -0.5], tap: [0.2, 0.8, 0.6], middle: [3.95, 1.74, -0.5] },
     { name: "letter", at: [3.55, 1.0, -0.85], tap: [0.8, 0.3, 0.7], middle: [3.6, 0.85, -0.85] },
     { name: "coins", at: [3.6, 1.28, 0.02], tap: [0.6, 0.5, 0.6], middle: [3.6, 1, 0.02] }
   ];
-  // Big things that can hide a label behind them: the lowest and highest corner.
+  // Big things that can hide other things behind them: the lowest and highest corner.
   const HIDERS = [
     { name: "table", from: [-1.15, 0.7, -1.0], to: [1.15, 0.84, 0.2] },
-    { name: "jar", from: [1.68, 0, -3.35], to: [3.02, 2.16, -2.85] },
+    { name: "jar", from: [1.68, 0, -3.35], to: [3.02, 0.88, -2.85] },
     { name: "videoke", from: [-3.9, 0, -1.1], to: [-3.12, 1.92, -0.08] }
   ];
 
   const EYES = 1.5;       // how tall you are, in meters
   const SPEED = 2.3;      // meters a second
   const BODY = 0.3;       // how close you can get to things
-  const REACH = 1.75;     // how near a thing must be to offer "Open"
-  const LABEL_FROM = 3.6; // farther than this, a label is only a dot
-  const DOOR = 3.36, ARRIVE = 2.5;  // the walk in starts and ends here
+  const REACH = 1.75;     // how near a thing must be to light up and show its name
+  const ARRIVE = 2.5;     // where the walk in ends
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const isCalm = () => data.still || calm.matches;
 
   let state = "waiting";  // then "loading", then "ready" or "failed"
-  let renderer, scene, camera, room, pointer, spot;
+  let renderer, scene, camera, room, pointer, spot, look3d, play, insects, title;
+  let yard = null;        // the house seen from outside, once it is ready
+  let hovered = null;     // the thing under the mouse
   let nearest = null;
   let isOpen = false;     // true while the 3D sala is the page being shown
   const canvas = document.createElement("canvas");
@@ -57,6 +58,7 @@ const Sala3D = (() => {
     return new Promise((done, fail) => {
       const script = document.createElement("script");
       script.src = address;
+      script.async = false;
       script.onload = done;
       script.onerror = fail;
       document.body.append(script);
@@ -67,10 +69,16 @@ const Sala3D = (() => {
     if (state !== "waiting") return;
     state = "loading";
     try {
-      await addScript("js/lib/three.min.js");
-      await addScript("js/sala3d-room.js");
+      // All at once, but they start in this order.
+      await Promise.all(["lib/three.min", "sala3d-room", "sala3d-yard", "sala3d-shader", "sala3d-play"].map((name) => addScript(`js/${name}.js`)));
+      showLoaded(0.4);
+      start();
+      if (currentPlace().screen === "welcome") {
+        await buildYard();
+        await Entrance.arrived();  // nothing else is made while you fly in
+      }
       await document.fonts?.load('700 54px "Burbank"').catch(() => {});
-      build();
+      await build();
       state = "ready";
     } catch (error) {
       state = "failed";
@@ -80,27 +88,28 @@ const Sala3D = (() => {
     Entrance.redraw();
   }
 
-  function build() {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // The room is made in small parts with a breath in between, so the page
+  // never freezes while you are already scrolling.
+  const breathe = () => new Promise((done) => setTimeout(done, 12));
+
+  // The bar on the loading screen, from 0 to 1
+  function showLoaded(part) {
+    get("loader-bar").style.transform = `scaleX(${part})`;
+  }
+
+  function start() {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: isPhone, stencil: true, powerPreference: "high-performance" });
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    // Nothing that casts a shadow ever moves, so shadows are drawn only once.
+    // Shadows are drawn again only when something moves.
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(60, 1, 0.05, 30);
     camera.rotation.order = "YXZ";
-    room = Room3D.build(scene);
-    pointer = new THREE.Raycaster();
-    spot = new THREE.Vector3();
-    PLACES.forEach((thing) => {
-      thing.spot = new THREE.Vector3(...thing.at);
-      thing.box = new THREE.Mesh(new THREE.BoxGeometry(...thing.tap));
-      thing.box.position.set(...thing.middle);
-      thing.box.updateMatrixWorld();
-      thing.box.thing = thing;
-    });
-    warmUp();
+    look3d = Look3D.make(renderer, isPhone);
     // If a phone takes the 3D away to save memory, use the drawn sala.
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
@@ -110,36 +119,110 @@ const Sala3D = (() => {
     });
   }
 
+  async function buildYard() {
+    // Nothing moves on the loading screen, so this can go as fast as possible.
+    let parts = 0;
+    const made = await Yard3D.build(isPhone, () => {
+      showLoaded(0.4 + Math.min(0.45, ++parts * 0.05));
+      return new Promise((done) => setTimeout(done));
+    });
+    made.setDoor("none");
+    showLoaded(0.9);
+    await look3d.compile(made.scene, camera);
+    showLoaded(1);
+    yard = made;
+    Entrance.redraw();
+  }
+
+  async function build() {
+    room = await Room3D.build(scene, renderer, isPhone, breathe);
+    await breathe();
+    play = Play3D.makeThings(scene, room);
+    insects = Play3D.makeInsects(scene, isPhone);
+    title = Play3D.makeName(scene);
+    pointer = new THREE.Raycaster();
+    spot = new THREE.Vector3();
+    PLACES.forEach((thing) => {
+      thing.spot = new THREE.Vector3(...thing.at);
+      thing.box = new THREE.Mesh(new THREE.BoxGeometry(...thing.tap));
+      thing.box.position.set(...thing.middle);
+      thing.box.updateMatrixWorld();
+      thing.box.thing = thing;
+    });
+    // Let the graphics chip get ready in the background before anything is drawn.
+    room.setScene(data.house.scene);
+    placeCamera(0);
+    await look3d.compile(scene, camera);
+    // Hand the pictures to the graphics chip a few at a time.
+    const pictures = new Set();
+    scene.traverse(({ material }) => { if (material?.map) pictures.add(material.map); });
+    for (const picture of pictures) {
+      renderer.initTexture(picture);
+      await breathe();
+    }
+    await warmUp();
+  }
+
   // Draws everything once, even what is behind you. Otherwise the first look
   // at each part of the room makes a short pause while you walk.
-  function warmUp() {
-    const changed = [];
+  // It draws a few things at a time, so this does not make a pause either.
+  async function warmUp() {
+    const changed = [], drawn = [];
     scene.traverse((item) => {
-      changed.push([item, item.visible, item.frustumCulled]);
+      changed.push([item, item.visible, item.frustumCulled, item.layers.mask]);
       item.visible = true;
       item.frustumCulled = false;
+      if (!item.geometry) return;
+      drawn.push(item);
+      item.layers.disableAll();
     });
     room.drawScreen(0, t("thingVideoke"));
-    renderer.render(scene, camera);
-    changed.forEach(([item, visible, culled]) => Object.assign(item, { visible, frustumCulled: culled }));
+    while (drawn.length) {
+      drawn.splice(0, 6).forEach((item) => item.layers.enable(0));
+      renderer.shadowMap.needsUpdate = true;
+      placeCamera(0);
+      look3d.draw([scene], camera);
+      if (isYardSeen()) drawYard();  // before anyone sees the unfinished sala
+      await breathe();
+    }
+    changed.forEach(([item, visible, culled, mask]) => {
+      Object.assign(item, { visible, frustumCulled: culled });
+      item.layers.mask = mask;
+    });
+    renderer.shadowMap.needsUpdate = true;
   }
 
   // How many dots to draw. Phones have very sharp screens, and drawing
   // every dot makes walking jumpy, so they get fewer from the start.
   const isPhone = matchMedia("(pointer: coarse)").matches;
-  let sharpness = Math.min(devicePixelRatio, isPhone ? 1.5 : 2);
-  let size = [0, 0];
+  let sharpness = Math.min(devicePixelRatio, isPhone ? 1.35 : 2);
+  let size = [0, 0, 0];
+  const isOutside = () => canvas.parentElement === get("walk-3d");
   function fit() {
-    const width = canvas.parentElement?.clientWidth, height = canvas.parentElement?.clientHeight;
+    const home = canvas.parentElement;
+    const width = home?.clientWidth, height = home?.clientHeight;
     if (!width || !height) return;
-    size = [width, height];
-    renderer.setPixelRatio(sharpness);
-    renderer.setSize(width, height, false);
+    // Big computer screens have millions of dots, so there each one counts less.
+    const sharp = Math.min(sharpness, Math.max(1, Math.sqrt(2600000 / (width * height))));
+    if (size[0] !== width || size[1] !== height || size[2] !== sharp) {
+      size = [width, height, sharp];
+      renderer.setPixelRatio(sharp);
+      renderer.setSize(width, height, false);
+      look3d.fit(canvas.width, canvas.height);
+    }
+    if (isOutside()) return;  // poseOutside sets the camera there
+    camera.clearViewOffset();
     camera.aspect = width / height;
-    // Tall phone screens need a taller view to see enough of the room.
-    const wide = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(27)) / camera.aspect));
-    camera.fov = Math.min(78, Math.max(56, wide));
+    camera.fov = roomView(camera.aspect);
+    camera.near = 0.05;
+    camera.far = 30;
     camera.updateProjectionMatrix();
+  }
+
+  // Tall phone screens need a taller view to see enough of the room.
+  function roomView(aspect) {
+    const wide = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(27)) / aspect));
+    return Math.min(78, Math.max(56, wide));
   }
 
   function putCanvas(home) {
@@ -162,25 +245,17 @@ const Sala3D = (() => {
     letGo();
 
     if (wanted && state === "waiting") {
-      if (isOpen) load();
-      // On the first page, wait until everything else has been shown.
-      else if (screen === "welcome") whenQuiet(load);
+      if (isOpen || screen === "welcome") load();
     }
     if (state !== "ready") return;
-    get("room").classList.toggle("is-3d", wanted);
     room.setScene(data.house.scene);
-    if (screen === "welcome" && wanted) putCanvas(get("walk-3d"));
+    if (screen === "welcome" && wanted && !yard) buildYard();
     if (!isOpen) return;
     putCanvas(get("sala-3d"));
+    room.showBeam(1);
     showWords();
     last = performance.now();
     if (!frame) frame = requestAnimationFrame(draw);
-  }
-
-  function whenQuiet(action) {
-    const wait = () => (window.requestIdleCallback ? requestIdleCallback(action, { timeout: 2500 }) : setTimeout(action, 900));
-    if (document.readyState === "complete") wait();
-    else addEventListener("load", wait, { once: true });
   }
 
   function choose(simple) {
@@ -197,28 +272,97 @@ const Sala3D = (() => {
 
   function showWords() {
     get("how").textContent = t(matchMedia("(pointer: coarse)").matches ? "walkTouch" : "walkKeys");
-    get("spots").replaceChildren(...PLACES.map((thing) => {
-      thing.label = make("a", "spot");
-      thing.label.href = `#${thing.name}`;
-      thing.label.draggable = false;
-      thing.label.append(make("b", "", thingLabel(thing.name)));
-      return thing.label;
-    }));
-    nearest = null;
-    get("near").hidden = true;
+    nearest = hovered = null;
+    title.show("");
   }
 
   // ---------- Where you are ----------
   const me = { x: 0, z: ARRIVE, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0 };
   const turning = { x: 0, y: 0 };  // how much of your last drag is still to come
 
-  // The scroll on the first page moves you in from the door. inside goes from 0 to 1.
-  function walkIn(inside, isSeen) {
-    if (state !== "ready" || !isWanted()) return;
-    Object.assign(me, { x: 0, z: DOOR + (ARRIVE - DOOR) * inside, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0 });
-    if (!isSeen) return;
-    placeCamera(0);
-    renderer.render(scene, camera);
+  // ---------- The walk in from the yard ----------
+  // js/entrance.js says where you are, each time you scroll:
+  // z is how far away you stand, and "view" has the sizes of the page.
+  let view = null, yardFrame = 0, yardTime = 0, isMoved = false, yardShade = true;
+  const isYardSeen = () => Boolean(yard && view && isOutside() && isWanted());
+  const between = (x, from, to) => {
+    const part = Math.min(1, Math.max(0, (x - from) / (to - from)));
+    return part * part * (3 - 2 * part);
+  };
+
+  // Returns false while there is no 3D yard to show.
+  function approach(next) {
+    if (!yard || !isWanted()) return false;
+    view = next;
+    isMoved = true;
+    putCanvas(get("walk-3d"));
+    Object.assign(me, { x: 0, z: ARRIVE, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0 });
+    if (!yardFrame) {
+      smooth.since = 0;
+      yardFrame = requestAnimationFrame(yardLoop);
+    }
+    return true;
+  }
+
+  function poseOutside() {
+    const { z, width, height, full, x, y, fly } = view;
+    const near = between(z, 8, ARRIVE);  // 0 in the yard, 1 inside
+    camera.aspect = width / height;
+    camera.fov = Entrance.VIEW + (roomView(camera.aspect) - Entrance.VIEW) * near;
+    camera.near = z > 12 ? 0.5 : 0.05;
+    camera.far = 420;
+    camera.setViewOffset(width, height, x, y, width, full);  // also updates the camera
+    // "fly" goes from 1, high up and to the side, to 0 while you fly in.
+    // The camera keeps looking at the house all the way.
+    const up = 30 * fly ** 1.4, aside = 26 * Math.sin(fly * 2.4) * fly;
+    camera.position.set(aside, Entrance.EYES + (EYES - Entrance.EYES) * near + up, z);
+    camera.rotation.set(-0.1 * near - Math.atan2(up, z), Math.atan2(aside, z), 0);
+    camera.rotateZ(-0.16 * Math.sin(fly * Math.PI));
+    yard.sky.position.copy(camera.position);
+    yard.way.visible = fly > 0;
+    camera.updateMatrixWorld();
+  }
+
+  function drawYard() {
+    poseOutside();
+    const { z } = view;
+    const isRoomSeen = state === "ready" && z < 8.5;
+    const isYardLeft = z > 3.4;
+    if (isRoomSeen) {
+      room.glow.quaternion.copy(camera.quaternion);
+      room.showBeam(between(z, 3.6, 2.7));
+      insects.show(false);
+    }
+    yard.open(isRoomSeen ? between(z, 7.9, 4.9) : 0);
+    yard.setDoor(isRoomSeen ? (look3d.isOn ? "joined" : "over") : "none");
+    // Each scene has shadows of its own, drawn again only when something moved.
+    const roomShade = renderer.shadowMap.needsUpdate;
+    look3d.draw([isYardLeft && yard.scene, isRoomSeen && scene].filter(Boolean), camera, (one) => {
+      renderer.shadowMap.needsUpdate = one === scene ? roomShade : yardShade;
+      if (one !== scene) yardShade = false;
+    }, z > 4 ? doorway() : null);
+    renderer.shadowMap.needsUpdate = roomShade && !isRoomSeen;
+  }
+
+  // Where the door is on the screen, from 0 to 1: left, bottom, right, top
+  function doorway() {
+    const corners = [[-0.8, -0.05], [0.8, 2.35]].map(([x, y]) => new THREE.Vector3(x, y, 3.72).project(camera));
+    return corners.flatMap(({ x, y }) => [x, y].map((n) => Math.min(1, Math.max(0, n / 2 + 0.5))));
+  }
+
+  function yardLoop(now) {
+    yardFrame = 0;
+    if (currentPlace().screen !== "welcome" || !isYardSeen()) return;
+    yardFrame = requestAnimationFrame(yardLoop);
+    // While nobody scrolls, 30 times a second is enough, and saves the battery.
+    if (isMoved || now - yardTime > 30) {
+      isMoved = false;
+      yardTime = now;
+      yard.lively.forEach((move) => move(now / 1000));
+      drawYard();
+      get("stage").classList.add("is-3d");
+    }
+    if (state === "ready") countFrames(now);
   }
 
   function isBlocked(x, z) {
@@ -315,12 +459,23 @@ const Sala3D = (() => {
     canvas.classList.remove("is-looking");
     if (isOpen && name === "pointerup" && eye.moved <= 6 && performance.now() - eye.since < 500) tap(event.clientX, event.clientY);
   }));
-  function tap(x, y) {
+  // What is at this point of the screen: a thing, or null
+  function thingAt(x, y) {
     pointer.setFromCamera(new THREE.Vector2(x / size[0] * 2 - 1, 1 - y / size[1] * 2), camera);
+    if (nearest && title.mesh.visible && pointer.intersectObject(title.mesh, false).length) return nearest;
     const hit = pointer.intersectObjects(PLACES.map((thing) => thing.box), false)
       .find((one) => !isHidden(one.point, one.object.thing.name));
-    if (hit) location.hash = `#${hit.object.thing.name}`;
+    return hit?.object.thing ?? null;
   }
+  function tap(x, y) {
+    const thing = thingAt(x, y);
+    if (thing) location.hash = `#${thing.name}`;
+    else play.tap(pointer);  // a chair, the ball or the lamp
+  }
+  // With a mouse, pointing at a thing also lights it up.
+  let mouse = null;
+  canvas.addEventListener("pointermove", (event) => { if (event.pointerType === "mouse") mouse = [event.clientX, event.clientY]; });
+  canvas.addEventListener("pointerleave", () => { mouse = null; });
 
   // True if something big stands between you and this point.
   function isHidden(point, name) {
@@ -344,36 +499,39 @@ const Sala3D = (() => {
     howTimer ??= setTimeout(() => get("how").classList.add("is-done"), 2500);
   }
 
-  get("near").addEventListener("click", () => { if (nearest) location.hash = `#${nearest.name}`; });
   get("open-menu").addEventListener("click", () => { letGo(); get("house-menu").showModal(); });
   get("house-menu").addEventListener("click", (event) => {
     if (event.target.closest("a")) get("house-menu").close();
   });
 
   // ---------- Every frame ----------
-  function placeLabels() {
+  // Finds what you are near and looking at, and lights it up.
+  function showNearest(seconds, time) {
     let best = null, bestAim = Infinity;
     PLACES.forEach((thing) => {
-      const { label } = thing;
       const far = Math.hypot(thing.spot.x - me.x, thing.spot.z - me.z);
+      if (far > REACH) return;
       spot.copy(thing.spot).project(camera);
-      const isSeen = spot.z < 1 && Math.abs(spot.x) < 1.05 && Math.abs(spot.y) < 1.05 && !isHidden(thing.spot, thing.name);
-      label.style.visibility = isSeen ? "" : "hidden";
-      if (!isSeen) return;
-      const x = (spot.x + 1) / 2 * size[0], y = (1 - spot.y) / 2 * size[1];
-      label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
-      label.style.zIndex = Math.round(100 - far * 10);
-      label.classList.toggle("is-far", far > LABEL_FROM);
-      // The thing nearest to you, and roughly in front of you
-      const aim = far + Math.abs(spot.x) * 0.5;
-      if (far < REACH && aim < bestAim) { best = thing; bestAim = aim; }
+      if (spot.z > 1 || Math.abs(spot.x) > 1.05 || Math.abs(spot.y) > 1.25 || isHidden(thing.spot, thing.name)) return;
+      const aim = far * 0.5 + Math.hypot(spot.x, spot.y);  // near, and in the middle of what you see
+      if (aim < bestAim) { best = thing; bestAim = aim; }
     });
-    if (best === nearest) return;
-    nearest = best;
-    PLACES.forEach((thing) => thing.label.classList.toggle("is-nearest", thing === nearest));
-    get("near").hidden = !nearest;
-    if (nearest) get("near").textContent = t("openThing", { thing: thingLabel(nearest.name) });
+    hovered = mouse && eye.finger === null ? thingAt(...mouse) : null;
+    canvas.classList.toggle("is-over", Boolean(hovered));
+    best = hovered ?? best;
+    if (best !== nearest) {
+      nearest = best ?? null;
+      title.show(nearest ? thingLabel(nearest.name) : "");
+      if (nearest) lastNear = nearest;
+    }
+    PLACES.forEach((thing) => {
+      const goal = thing === nearest ? 1 : 0;
+      thing.light = isCalm() ? goal : (thing.light ?? 0) + (goal - (thing.light ?? 0)) * (1 - Math.exp(-seconds * 10));
+      room.lightUp(thing.name, thing.light);
+    });
+    title.step(seconds, time, camera, lastNear?.spot, isCalm());
   }
+  let lastNear = null;
 
   function walk(seconds) {
     const on = (name) => (held.has(name) ? 1 : 0);
@@ -400,19 +558,23 @@ const Sala3D = (() => {
     if (!isBlocked(me.x, me.z + z)) me.z += z;
 
     const pace = Math.hypot(me.goForward, me.goSide);
+    const before = [me.x, me.z];
+    play.push(me, BODY, pace);
+    if (isBlocked(me.x, me.z)) [me.x, me.z] = before;
     me.steps += pace * seconds * 4.4;
+    if (play.step(seconds, me, pace)) shadowsLate = true;
     placeCamera(isCalm() ? 0 : Math.sin(me.steps) * 0.008 * Math.min(1, pace / SPEED));
   }
 
-  let frame = 0, last = 0, nextScreen = 0;
-  const smooth = { frames: 0, since: 0, slow: 0, before: 0, isDone: false };
+  let frame = 0, last = 0, nextScreen = 0, shadowsLate = false, moonLate = false;
+  const smooth = { frames: 0, since: 0, last: 0, slow: 0, before: 0, isDone: false };
 
   // If the device struggles for two seconds, draw the room a little less sharply.
   // If that does not help, something else is slow, so bring the sharpness back.
   function keepSmooth(speed) {
     if (smooth.isDone) return;
     if (speed >= 50) { smooth.slow = smooth.before = 0; return; }
-    if (++smooth.slow < 2) return;
+    if (++smooth.slow < 2 && speed > 35) return;
     smooth.slow = 0;
     if (smooth.before && speed < smooth.before * 1.08) {
       sharpness += 0.25;
@@ -420,6 +582,9 @@ const Sala3D = (() => {
     } else if (sharpness > 0.75) {
       smooth.before = speed;
       sharpness -= 0.25;
+    } else {
+      look3d.isOn = false;  // the last resort: no glow
+      smooth.isDone = true;
     }
     fit();
   }
@@ -429,20 +594,40 @@ const Sala3D = (() => {
     if (!isOpen || state !== "ready") { smooth.since = 0; return; }  // stops until the sala opens again
     frame = requestAnimationFrame(draw);
     const seconds = Math.min(0.1, Math.max(0, (now - last) / 1000));
-    if (now - last > 1000) smooth.since = 0;  // the page was asleep
     last = now;
     if (size[0] !== canvas.parentElement.clientWidth || size[1] !== canvas.parentElement.clientHeight) fit();
     walk(seconds);
-    if (!isCalm()) room.lively.forEach((move) => move(now / 1000));
+    if (!isCalm()) {
+      room.lively.forEach((move) => move(now / 1000));
+      insects.step(seconds, now / 1000, camera.position, camera.getWorldDirection(spot), canvas.height);
+    }
+    insects.show(!isCalm());
+    // Phones draw moving shadows every third time.
+    if (shadowsLate && (!isPhone || smooth.frames % 3 === 0)) {
+      renderer.shadowMap.needsUpdate = true;
+      // On phones only the lamp's shadows follow at once. Moonlight catches up at the end.
+      room.outside.shadow.autoUpdate = !isPhone;
+      moonLate = isPhone;
+      shadowsLate = false;
+    } else if (moonLate && !shadowsLate) {
+      moonLate = false;
+      room.outside.shadow.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = true;
+    }
     // Sending a new picture to the videoke takes a moment, so not while you move.
     const isStill = Math.hypot(me.goForward, me.goSide) < 0.05 && eye.finger === null;
     if (now > nextScreen && (isStill || !nextScreen)) {
       room.drawScreen(isCalm() ? 0 : now / 1000, t("thingVideoke"));
       nextScreen = now + (isCalm() ? 2000 : 180);
     }
-    placeLabels();
-    renderer.render(scene, camera);
+    showNearest(seconds, now / 1000);
+    look3d.draw([scene], camera);
+    countFrames(now);
+  }
 
+  function countFrames(now) {
+    if (now - smooth.last > 1000) smooth.since = 0;  // the page was asleep
+    smooth.last = now;
     if (!smooth.since) Object.assign(smooth, { frames: 0, since: now });
     smooth.frames++;
     if (now - smooth.since < 1000) return;
@@ -450,5 +635,5 @@ const Sala3D = (() => {
     Object.assign(smooth, { frames: 0, since: now });
   }
 
-  return { refresh, walkIn, me, get state() { return state; }, get renderer() { return renderer; } };
+  return { refresh, approach, isWanted, me, get state() { return state; }, get renderer() { return renderer; }, get play() { return play; }, get look() { return look3d; }, get yard() { return yard; }, get view() { return view; }, get nearest() { return nearest?.name; } };
 })();

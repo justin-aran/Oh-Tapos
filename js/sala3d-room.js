@@ -8,26 +8,98 @@ const Room3D = (() => {
   const WOOD = "#A5673D", DARK = "#7A4529", CREAM = "#FFF3DC";
   const CORAL = "#F57F66", MANGO = "#FFC247", TEAL = "#4F9AA8", LEAF = "#7DBB4C";
 
-  // Three clear steps of light, like a drawing
-  const steps = new T.DataTexture(new Uint8Array([150, 212, 255]), 3, 1, T.RedFormat);
-  steps.minFilter = steps.magFilter = T.NearestFilter;
-  steps.needsUpdate = true;
-  const solid = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
+  // Corners and the bottoms of things get less light, as in a real room.
+  function grounded(material) {
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 roomAt; varying vec3 roomFace;")
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+          roomAt = (modelMatrix * vec4(position, 1.0)).xyz;
+          roomFace = mat3(modelMatrix) * normal;`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>
+          varying vec3 roomAt; varying vec3 roomFace;
+          float corner(float far, float facing) { return mix(1.0, mix(0.42, 1.0, smoothstep(-0.05, 0.75, far)), 1.0 - facing); }`)
+        .replace("#include <aomap_fragment>", `
+          vec3 facing = abs(normalize(roomFace));
+          float dim = corner(4.0 - abs(roomAt.x), facing.x) * corner(min(roomAt.z + 3.4, 3.6 - roomAt.z), facing.z)
+            * corner(roomAt.y, facing.y) * corner(3.0 - roomAt.y, facing.y);
+          reflectedLight.indirectDiffuse *= dim;
+          reflectedLight.indirectSpecular *= dim;
+          reflectedLight.directDiffuse *= mix(1.0, dim, 0.3);`);
+    };
+    material.customProgramCacheKey = () => "grounded";
+    return material;
+  }
 
-  // The brown outline: the same shape, slightly bigger, seen from inside
-  const outline = new T.ShaderMaterial({
+  // Phones get a simpler material: the same light and shadows, but no reflections.
+  let solid, isLight = false;
+
+  // An outline: the same shape, slightly bigger. "wide" is how much bigger.
+  const outline = (color, wide, more) => new T.ShaderMaterial({
     side: T.BackSide,
-    uniforms: { color: { value: new T.Color(LINE) } },
-    vertexShader: `void main() {
+    uniforms: { color: { value: new T.Color(color) }, wide: { value: wide } },
+    vertexShader: `uniform float wide;
+    void main() {
       vec4 seen = modelViewMatrix * vec4(position, 1.0);
-      float width = 0.0036 * clamp(-seen.z, 1.2, 5.0);
-      seen.xyz += normalize(normalMatrix * normal) * width;
+      seen.xyz += normalize(normalMatrix * normal) * wide * clamp(-seen.z, 0.7, 6.0);
       gl_Position = projectionMatrix * seen;
     }`,
-    fragmentShader: `uniform vec3 color;
-    void main() { gl_FragColor = vec4(color, 1.0); #include <colorspace_fragment>
-    }`.replace("#include", "\n#include")
+    fragmentShader: "uniform vec3 color;\nvoid main() { gl_FragColor = vec4(color, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
+    ...more
   });
+  const thinLine = outline(LINE, 0.0022);
+
+  // ---------- Things you can open ----------
+  // Each has a green outline that turns yellow when you come near. The outline
+  // is drawn only around the thing and not on it, using the "stencil": while a
+  // thing is drawn, its number is written down for every dot that it covers.
+  const things = {};  // name: { number, material (of its outline) }
+  function thingNamed(name) {
+    if (!things[name]) {
+      const number = Object.keys(things).length + 1;
+      things[name] = {
+        number,
+        material: outline("#3DFF6E", 0.0052, {
+          side: T.DoubleSide, stencilWrite: true, stencilRef: number, stencilFunc: T.NotEqualStencilFunc,
+          stencilFail: T.KeepStencilOp, stencilZFail: T.KeepStencilOp, stencilZPass: T.KeepStencilOp
+        })
+      };
+    }
+    return things[name];
+  }
+  // Makes a mesh part of a thing.
+  function belongs(mesh, name) {
+    const own = (material) => {
+      const copy = material.clone();
+      copy.onBeforeCompile = material.onBeforeCompile;  // clone() leaves these out
+      copy.customProgramCacheKey = material.customProgramCacheKey;
+      return Object.assign(copy, { stencilWrite: true, stencilRef: thingNamed(name).number, stencilFunc: T.AlwaysStencilFunc, stencilZPass: T.ReplaceStencilOp });
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(own) : own(mesh.material);
+    mesh.renderOrder = 1;
+    return mesh;
+  }
+
+  // Which way each corner moves to make the outline. Every side of a corner
+  // counts the same, or thin things like paper would get no outline.
+  function pointOutward(shape) {
+    const spots = shape.attributes.position, index = shape.index.array;
+    const sides = Array.from({ length: spots.count }, () => []);
+    const [a, b, c] = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+    for (let i = 0; i < index.length; i += 3) {
+      const corners = [index[i], index[i + 1], index[i + 2]];
+      a.fromBufferAttribute(spots, corners[0]);
+      b.fromBufferAttribute(spots, corners[1]).sub(a);
+      c.fromBufferAttribute(spots, corners[2]).sub(a);
+      const side = b.cross(c).normalize();
+      if (side.lengthSq() < 0.5) continue;
+      corners.forEach((n) => { if (!sides[n].some((one) => one.dot(side) > 0.98)) sides[n].push(side.clone()); });
+    }
+    const normals = new Float32Array(spots.count * 3);
+    sides.forEach((all, n) => all.reduce((sum, one) => sum.add(one), new T.Vector3()).normalize().toArray(normals, n * 3));
+    shape.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
+  }
 
   // Sorts shapes by where they are in the room: 3 columns and 3 rows
   function areas(pieces) {
@@ -46,40 +118,65 @@ const Room3D = (() => {
   // Small balls need fewer sides to look round.
   const roundness = (r) => (r < 0.018 ? [6, 4] : r < 0.05 ? [8, 6] : r < 0.08 ? [12, 8] : [18, 12]);
 
+  // Shapes of the same size are made once and then copied, outline included.
+  // Working out an outline takes long, so this saves most of the loading time.
+  const ready = new Map();
+  function once(make, ...sizes) {
+    const key = make.name + sizes.map((n) => n.toFixed(4)).join();
+    if (!ready.has(key)) ready.set(key, make(...sizes));
+    return ready.get(key);
+  }
+  const boxShape = (w, h, d, round) => new T.RoundedBoxGeometry(w, h, d, 1, round);
+  const poleShape = (top, bottom, h) => new T.CylinderGeometry(top, bottom, h, Math.max(top, bottom) > 0.06 ? 20 : 10);
+  const ballShape = (around, down) => new T.SphereGeometry(1, around, down);
+  const ringShape = (r, thick) => new T.TorusGeometry(r, thick, thick > 0.015 ? 6 : 4, r > 0.15 ? 26 : 16);
+  function edgeOf(shape) {
+    if (shape.userData.edge) return shape.userData.edge;
+    let edge = shape.clone();
+    edge.deleteAttribute("uv");
+    edge.deleteAttribute("normal");
+    if (!edge.index) edge.setIndex([...Array(edge.attributes.position.count).keys()]);
+    edge = T.mergeVertices(edge, 0.0005);
+    pointOutward(edge);
+    shape.userData.edge = edge;
+    return edge;
+  }
+
   // Collects shapes and joins them, so phones have less to draw.
-  function builder() {
+  // "light" leaves out the thin brown lines, for phones.
+  function builder(light = isLight) {
     const shapes = [], edges = [];
+    let owner = null;  // the thing being made now, if any
     let place = new T.Matrix4();
 
-    function add(shape, color, x = 0, y = 0, z = 0, { turn = [0, 0, 0], size = [1, 1, 1], line = true } = {}) {
+    function add(shape, color, x = 0, y = 0, z = 0, { turn = [0, 0, 0], size = [1, 1, 1], line = true, body = true } = {}) {
       const move = new T.Matrix4().compose(new T.Vector3(x, y, z),
         new T.Quaternion().setFromEuler(new T.Euler(...turn)), new T.Vector3(...size)).premultiply(place);
       let piece = shape.clone();
       piece.deleteAttribute("uv");
-      piece = T.mergeVertices(piece, 0.0001);  // corners shared by triangles are worked out once
+      if (!piece.index) piece.setIndex([...Array(piece.attributes.position.count).keys()]);
       piece.applyMatrix4(move);
       const tint = new T.Color(color);
       const count = piece.attributes.position.count;
       const colors = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) tint.toArray(colors, i * 3);
       piece.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-      shapes.push(piece);
-      if (!line) return;
-      let edge = piece.clone();
-      edge.deleteAttribute("color");
-      edge.deleteAttribute("normal");
-      edge = T.mergeVertices(edge, 0.0005);
-      edge.computeVertexNormals();
+      piece.owner = owner;
+      if (body) shapes.push(piece);
+      if (!line || (light && !owner)) return;  // phones skip the thin brown lines
+      const edge = edgeOf(shape).clone();
+      edge.applyMatrix4(move);
+      edge.owner = owner;
       edges.push(edge);
     }
 
     return {
       add,
       box: (color, w, h, d, x, y, z, options = {}) =>
-        add(new T.RoundedBoxGeometry(w, h, d, 1, Math.min(options.round ?? 0.02, w / 2.1, h / 2.1, d / 2.1)), color, x, y, z, options),
-      pole: (color, top, bottom, h, x, y, z, options) => add(new T.CylinderGeometry(top, bottom, h, Math.max(top, bottom) > 0.06 ? 20 : 10), color, x, y, z, options),
-      ball: (color, r, x, y, z, options) => add(new T.SphereGeometry(r, ...roundness(r)), color, x, y, z, options),
-      ring: (color, r, thick, x, y, z, options) => add(new T.TorusGeometry(r, thick, thick > 0.015 ? 6 : 4, r > 0.15 ? 26 : 16), color, x, y, z, options),
+        add(once(boxShape, w, h, d, Math.min(options.round ?? 0.02, w / 2.1, h / 2.1, d / 2.1)), color, x, y, z, options),
+      pole: (color, top, bottom, h, x, y, z, options) => add(once(poleShape, top, bottom, h), color, x, y, z, options),
+      ball: (color, r, x, y, z, options) => add(once(ballShape, ...roundness(r)), color, x, y, z, { ...options, size: (options?.size ?? [1, 1, 1]).map((n) => n * r) }),
+      ring: (color, r, thick, x, y, z, options) => add(once(ringShape, r, thick), color, x, y, z, options),
       // Everything added inside "make" is moved and turned together.
       at(x, y, z, turnY, make) {
         const before = place;
@@ -87,19 +184,35 @@ const Room3D = (() => {
         make();
         place = before;
       },
-      finish({ shadows = true } = {}) {
+      // Everything added inside "make" is part of something you can open.
+      thing(name, make) {
+        owner = name;
+        make();
+        owner = null;
+      },
+      finish({ shadows = true, material = solid } = {}) {
         const group = new T.Group();
         const join = (pieces, material) => {
           const mesh = new T.Mesh(T.mergeGeometries(pieces), material);
           group.add(mesh);
           return mesh;
         };
+        const plain = (pieces) => pieces.filter((piece) => !piece.owner);
         // Joined area by area, so the parts of the room behind you are skipped.
-        areas(shapes).forEach((pieces) => {
-          const body = join(pieces, solid);
-          body.castShadow = body.receiveShadow = shadows;
+        areas(plain(shapes)).forEach((pieces) => {
+          const mesh = join(pieces, material);
+          mesh.castShadow = mesh.receiveShadow = shadows;
         });
-        areas(edges).forEach((pieces) => join(pieces, outline));
+        areas(plain(edges)).forEach((pieces) => join(pieces, thinLine));
+        // Each thing is separate, with its own outline.
+        new Set([...shapes, ...edges].map((piece) => piece.owner).filter(Boolean)).forEach((name) => {
+          const mine = (pieces) => pieces.filter((piece) => piece.owner === name);
+          if (mine(shapes).length) {
+            const mesh = belongs(join(mine(shapes), solid), name);
+            mesh.castShadow = mesh.receiveShadow = shadows;
+          }
+          join(mine(edges), thingNamed(name).material).renderOrder = 2;
+        });
         return group;
       }
     };
@@ -125,14 +238,15 @@ const Room3D = (() => {
   let seed = 7;
   const random = (from, to) => { seed = seed * 16807 % 2147483647; return from + seed / 2147483647 * (to - from); };
 
-  // What each season looks like outside, and the light it brings in
+  // What each season looks like outside, and its light:
+  // beam is the sun or moon through the window, air is the light everywhere, lamp is the lamp
   const SEASONS = {
-    salubong: { sky: ["#1D2B57", "#4A5596", "#C77A86"], light: "#FFF0D6", power: 1.9 },
-    simbang: { sky: ["#2B2F6B", "#7E5BA0", "#F2A07B"], light: "#F3E2E4", power: 1.9 },
-    semana: { sky: ["#E9A35B", "#F6CF8D", "#FBE6BC"], light: "#FFF1D2", power: 2.2, isDay: true },
-    tagaraw: { sky: ["#5FC1E6", "#A9E0EE", "#D9F3F3"], light: "#FFFBEF", power: 2.4, isDay: true },
-    tagulan: { sky: ["#6E828F", "#93A6AE", "#B4C2C4"], light: "#E4ECEC", power: 1.9, isDay: true },
-    undas: { sky: ["#171B38", "#3C3560", "#7A4A5C"], light: "#F1DDCB", power: 1.65 }
+    salubong: { sky: ["#1D2B57", "#4A5596", "#C77A86"], beam: "#8FB4FF", power: 2.6, air: "#C9AFC0", airPower: 1.1, lamp: 1 },
+    simbang: { sky: ["#2B2F6B", "#7E5BA0", "#F2A07B"], beam: "#FFB59A", power: 2.6, air: "#D0B2C0", airPower: 1.15, lamp: 1 },
+    semana: { sky: ["#E9A35B", "#F6CF8D", "#FBE6BC"], beam: "#FFC36B", power: 6.5, air: "#FFE2B4", airPower: 1.7, lamp: 0.6, isDay: true },
+    tagaraw: { sky: ["#5FC1E6", "#A9E0EE", "#D9F3F3"], beam: "#FFF1C9", power: 7.5, air: "#E4F0F2", airPower: 2, lamp: 0.5, isDay: true },
+    tagulan: { sky: ["#6E828F", "#93A6AE", "#B4C2C4"], beam: "#C4D8E2", power: 1.7, air: "#BCCBD2", airPower: 1.4, lamp: 0.95, isDay: true },
+    undas: { sky: ["#171B38", "#3C3560", "#7A4A5C"], beam: "#7C93E0", power: 1.9, air: "#A890B0", airPower: 0.85, lamp: 0.8 }
   };
 
   const pictures = {
@@ -279,7 +393,18 @@ const Room3D = (() => {
     })
   };
 
-  function build(scene) {
+  // Soft dark shapes where furniture meets the floor
+  const smudge = (w, h, draw) => paint(w, h, (c) => {
+    // The shapes are drawn outside the picture, and only their soft shadows land in it.
+    c.shadowColor = "rgb(30 12 8 / 0.75)";
+    c.shadowOffsetX = 4000;
+    c.translate(-4000, 0);
+    draw(c);
+  });
+
+  async function build(scene, renderer, isPhone, breathe) {
+    isLight = isPhone;
+    solid = grounded(isPhone ? new T.MeshLambertMaterial({ vertexColors: true }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
     const lively = [];  // functions that move something a little: (seconds) => {}
     const walls = [];   // floor areas you cannot walk through: [left, back, right, front]
     const stops = (x, z, w, d) => walls.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
@@ -292,26 +417,45 @@ const Room3D = (() => {
       scene.add(mesh);
       return mesh;
     }
-    const matte = (map, more) => new T.MeshLambertMaterial({ map, ...more });
+    // The picture's light and dark parts also look raised and sunken.
+    const matte = (map, more) => grounded(new T.MeshLambertMaterial({ map, ...(isPhone ? {} : { bumpMap: map, bumpScale: 1.4 }), ...more }));
+    const shiny = (map, roughness) => (isPhone ? matte(map) : grounded(new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1, roughness })));
     const bright = (map, more) => new T.MeshBasicMaterial({ map, ...more });
 
     // ---------- Light ----------
-    const daylight = new T.HemisphereLight("#FFF0D6", "#B98A62", 1.9);
-    scene.add(daylight);
-    const sun = new T.DirectionalLight("#FFE3B0", 1.35);
-    sun.position.set(1.6, 6, 2.4);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -4.6, right: 4.6, top: 4.6, bottom: -4.6, near: 1, far: 12 });
-    sun.shadow.normalBias = 0.04;
-    scene.add(sun);
-    const bulb = new T.PointLight("#FFC56B", 2.6, 7, 1.1);
-    bulb.position.set(0, 1.95, -0.4);
-    scene.add(bulb);
-    const screenLight = new T.PointLight("#FF8FA8", 1.4, 3, 1.5);
-    screenLight.position.set(-2.6, 1.5, -0.6);
-    scene.add(screenLight);
+    // Three kinds of light: a little from everywhere, the lamp over the table,
+    // and the sun or moon coming in through the back window.
+    const air = new T.HemisphereLight("#FFFFFF", "#7A4A30", 1);
+    scene.add(air);
 
+    const LAMP = 5;
+    const bulb = new T.SpotLight("#FFC88A", LAMP, 11, 1.22, 0.55, 1.25);
+    bulb.castShadow = true;
+    bulb.shadow.mapSize.setScalar(isPhone ? 1024 : 2048);
+    Object.assign(bulb.shadow.camera, { near: 0.3, far: 8 });
+    Object.assign(bulb.shadow, { bias: -0.002, normalBias: 0.02, radius: 3 });
+    scene.add(bulb, bulb.target);
+    // Some light also passes through the lamp's shell shade, onto the walls and ceiling.
+    const shadeLight = new T.PointLight("#FFB469", 5, 9, 1.0);
+    shadeLight.position.set(0, 2.2, -0.4);
+    scene.add(shadeLight);
+
+    // For every meter into the room, the light goes this far right and down.
+    const SLANT = [0.3, -0.42];
+    const outside = new T.DirectionalLight("#8FB4FF", 2);
+    outside.position.set(-SLANT[0] * 6, 1.4 - SLANT[1] * 6, -7);
+    outside.target.position.set(0, 1.4, -1);
+    outside.castShadow = true;
+    outside.shadow.mapSize.setScalar(isPhone ? 1024 : 2048);
+    Object.assign(outside.shadow.camera, { left: -5.4, right: 5.4, top: 4.6, bottom: -4.6, near: 0.5, far: 14 });
+    Object.assign(outside.shadow, { bias: -0.001, normalBias: 0.03, radius: 2 });
+    scene.add(outside, outside.target);
+
+    const screenLight = new T.PointLight("#FF7FA6", 1.5, 2.8, 1.6);
+    screenLight.position.set(-2.55, 1.4, -0.6);
+    if (!isPhone) scene.add(screenLight);  // one light less for phones to work out
+
+    await breathe();
     // ---------- Floor, walls and ceiling ----------
     const wall = (width, height, holes) => {
       const shape = new T.Shape([[0, 0], [width, 0], [width, height], [0, height]].map((p) => new T.Vector2(p[0] - width / 2, p[1])));
@@ -319,14 +463,61 @@ const Room3D = (() => {
       return new T.ShapeGeometry(shape);
     };
     const sawali = matte(pictures.sawali());
-    surface(new T.PlaneGeometry(8, 7), matte(pictures.planks("#B4774A", "#75402A", [3.2, 2.4])), 0, 0, 0.1, [-Math.PI / 2, 0, 0]);
-    surface(new T.PlaneGeometry(4.6, 3.4), matte(pictures.banig()), 0, 0.012, -0.3, [-Math.PI / 2, 0, 0]);
-    surface(wall(8, 3, [[-0.8, 1.05, 0.8, 2.35]]), sawali, 0, 0, -3.4);
-    surface(wall(7, 3, [[-2.1, 1.1, -0.9, 2.2]]), sawali, -4, 0, 0.1, [0, Math.PI / 2, 0]);
+    // Walls keep the light out, except through the windows.
+    const blocks = (mesh) => {
+      mesh.castShadow = true;
+      mesh.material.shadowSide = T.DoubleSide;
+    };
+    surface(new T.PlaneGeometry(8, 7), shiny(pictures.planks("#B4774A", "#75402A", [3.2, 2.4]), 0.34), 0, 0, 0.1, [-Math.PI / 2, 0, 0]);
+    surface(new T.PlaneGeometry(4.6, 3.4), shiny(pictures.banig(), 0.55), 0, 0.012, -0.3, [-Math.PI / 2, 0, 0]);
+    blocks(surface(wall(8, 3, [[-0.8, 1.05, 0.8, 2.35]]), sawali, 0, 0, -3.4));
+    blocks(surface(wall(7, 3, [[-2.1, 1.1, -0.9, 2.2]]), sawali, -4, 0, 0.1, [0, Math.PI / 2, 0]));
     const planks = pictures.planks("#A8683E", "#6E3C24", [1, 0.5]);
-    surface(wall(7, 3, []), matte(planks), 4, 0, 0.1, [0, -Math.PI / 2, 0]);
-    surface(wall(8, 3, [[-0.75, 0.001, 0.75, 2.3]]), sawali, 0, 0, 3.6, [0, Math.PI, 0]);
-    surface(new T.PlaneGeometry(8, 7), new T.MeshLambertMaterial({ color: "#EAD0A0" }), 0, 3, 0.1, [Math.PI / 2, 0, 0], false);
+    blocks(surface(wall(7, 3, []), matte(planks), 4, 0, 0.1, [0, -Math.PI / 2, 0]));
+    blocks(surface(wall(8, 3, [[-0.75, 0.001, 0.75, 2.3]]), sawali, 0, 0, 3.6, [0, Math.PI, 0]));
+    blocks(surface(new T.PlaneGeometry(8, 7), grounded(new T.MeshLambertMaterial({ color: "#D9B888" })), 0, 3, 0.1, [Math.PI / 2, 0, 0], false));
+
+    // The beam of light you can see in the air. It is worked out exactly from how
+    // much of the beam each line of sight passes through, so it needs one shape only.
+    const beam = new T.ShaderMaterial({
+      side: T.BackSide, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
+      uniforms: { color: { value: new T.Color() }, time: { value: 0 }, much: { value: 1 } },
+      vertexShader: "varying vec3 seen; void main() { seen = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform vec3 color; uniform float time, much; varying vec3 seen;
+      const vec2 slant = vec2(${SLANT[0].toFixed(3)}, ${SLANT[1].toFixed(3)});
+      void main() {
+        vec3 way = normalize(seen - cameraPosition), from = cameraPosition;
+        // Pushed straight, the slanted beam is a simple box.
+        vec3 a = vec3(from.xy - slant * (from.z + 3.3), from.z), b = vec3(way.xy - slant * way.z, way.z);
+        vec3 one = (vec3(-0.8, 1.05, -3.3) - a) / b, two = (vec3(0.8, 2.35, 2.4) - a) / b;
+        vec3 low = min(one, two), high = max(one, two);
+        float enter = max(0.0, max(low.x, max(low.y, low.z))), leave = min(high.x, min(high.y, high.z));
+        if (way.y < 0.0) leave = min(leave, -from.y / way.y);
+        float through = max(0.0, leave - enter);
+        vec3 middle = a + b * (enter + leave) * 0.5;
+        float rays = 0.72 + 0.28 * sin(middle.x * 17.0 + sin(middle.y * 3.0 + time * 0.2) * 1.4);
+        float fade = 1.0 - smoothstep(-2.6, 2.4, middle.z);
+        gl_FragColor = vec4(color * through * rays * fade * much, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+    });
+    const beamShape = new T.BoxGeometry(1.6, 1.3, 5.7);
+    const corners = beamShape.attributes.position;
+    for (let i = 0; i < corners.count; i++) {
+      const deep = corners.getZ(i) + 2.85;
+      corners.setXYZ(i, corners.getX(i) + SLANT[0] * deep, corners.getY(i) + 1.7 + SLANT[1] * deep, deep - 3.3);
+    }
+    const beamMesh = new T.Mesh(beamShape, beam);
+    beamMesh.frustumCulled = false;
+    beamMesh.renderOrder = 5;
+    scene.add(beamMesh);
+    lively.push((time) => { beam.uniforms.time.value = time; });
+    // How strong the beam is: it starts at 0 while you walk in from the yard.
+    function showBeam(much) {
+      beam.uniforms.much.value = much;
+      beamMesh.visible = much > 0;
+    }
 
     const street = bright(pictures.street("salubong"));
     surface(new T.PlaneGeometry(14, 7), street, 0, 1.9, -7, undefined, false);
@@ -350,6 +541,7 @@ const Room3D = (() => {
       });
     });
 
+    await breathe();
     // Rain, falling in front of the street
     const rain = new T.Group();
     const drops = bright(pictures.rain(), { transparent: true, depthWrite: false });
@@ -368,6 +560,8 @@ const Room3D = (() => {
     const candles = wax.finish({ shadows: false });
     scene.add(candles);
 
+    const softSpot = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: smudge(64, 64, (c) => { c.shadowBlur = 16; c.fillRect(17, 17, 30, 30); }) });
+    await breathe();
     const b = builder();
 
     // Posts, beams and rails
@@ -380,13 +574,16 @@ const Room3D = (() => {
     [-2.2, 0.1, 2.2].forEach((z) => b.box(DARK, 7.95, 0.16, 0.14, 0, 2.9, z));
 
     // Windows
-    b.box(WOOD, 2.6, 0.1, 0.16, 0, 2.4, -3.35);
-    b.box(WOOD, 2.6, 0.09, 0.24, 0, 1.02, -3.31);
-    [-0.78, 0.78].forEach((x) => b.box(DARK, 0.06, 1.3, 0.1, x, 1.7, -3.36));
+    b.thing("window", () => {
+      b.box(WOOD, 2.6, 0.1, 0.16, 0, 2.4, -3.35);
+      b.box(WOOD, 2.6, 0.09, 0.24, 0, 1.02, -3.31);
+      [-0.78, 0.78].forEach((x) => b.box(DARK, 0.06, 1.3, 0.1, x, 1.7, -3.36));
+      [-1.03, 1.03].forEach((x) => b.box(WOOD, 0.46, 1.28, 0.04, x, 1.7, -3.33, { body: false }));
+    });
     b.box(WOOD, 0.16, 0.1, 2.3, -3.95, 2.25, 1.6);
     b.box(WOOD, 0.22, 0.09, 2.3, -3.92, 1.06, 1.6);
-    const capiz = matte(pictures.capiz(3, 7), { emissive: "#6B4A22" });
-    [-1.03, 1.03].forEach((x) => surface(new T.BoxGeometry(0.46, 1.28, 0.04), capiz, x, 1.7, -3.33));
+    const capiz = matte(pictures.capiz(3, 7), { emissive: "#5A3C1C" });
+    [-1.03, 1.03].forEach((x) => belongs(surface(new T.BoxGeometry(0.46, 1.28, 0.04), capiz, x, 1.7, -3.33), "window"));
     [0.76, 2.44].forEach((z) => surface(new T.BoxGeometry(0.04, 1.1, 0.46), capiz, -3.93, 1.65, z));
 
     // The way out, with its curtains
@@ -399,7 +596,7 @@ const Room3D = (() => {
     // ---------- Table ----------
     b.at(0, 0, -0.4, 0, () => {
       [[-0.95, -0.42], [0.95, -0.42], [-0.95, 0.42], [0.95, 0.42]].forEach(([x, z]) => b.pole(DARK, 0.05, 0.04, 0.76, x, 0.38, z));
-      b.box("#FFF6E0", 2.3, 0.05, 1.2, 0, 0.79, 0, { round: 0.024 });
+      b.box("#EADCBE", 2.3, 0.05, 1.2, 0, 0.79, 0, { round: 0.024 });
       // Scalloped edge of the tablecloth
       const edge = (length, count) => {
         const shape = new T.Shape();
@@ -425,6 +622,7 @@ const Room3D = (() => {
         }));
 
       // The bilao and its round fruits
+      b.thing("bilao", () => {
       b.pole("#C9874F", 0.5, 0.46, 0.05, 0, 0.845, 0);
       b.ring("#DDB05C", 0.49, 0.028, 0, 0.875, 0, { turn: [Math.PI / 2, 0, 0] });
       const fruits = [["#FB9D2A", 0.1, -0.33, 0.1], ["#DD3B34", 0.1, -0.13, 0.25], ["#B4D45C", 0.1, 0.1, 0.27], ["#FB9D2A", 0.1, 0.31, 0.15],
@@ -440,34 +638,45 @@ const Room3D = (() => {
         b.ball("#3F8F45", 0.15, 0, 0.02, 0);
         for (let i = 0; i < 5; i++) b.ring("#24592E", 0.146, 0.011, 0, 0.02, 0, { turn: [0, i * Math.PI / 5, 0], line: false });
       });
+      });
     });
     stops(0, -0.4, 2.3, 1.2);
 
+    await breathe();
     // The 12 grapes, waiting under the table
-    b.at(0, 0, 0.02, 0, () => {
+    b.thing("grapes", () => b.at(0, 0, 0.02, 0, () => {
       b.pole(CREAM, 0.23, 0.17, 0.03, 0, 0.03, 0);
       [[-0.1, 0.09, 0.05], [0, 0.09, 0.08], [0.1, 0.09, 0.05], [-0.1, 0.09, -0.06], [0, 0.09, -0.05], [0.1, 0.09, -0.06], [-0.055, 0.18, 0.03], [0.055, 0.18, 0.03],
         [-0.055, 0.18, -0.06], [0.055, 0.18, -0.06], [0, 0.25, 0.01], [0, 0.17, 0.09]].forEach(([x, y, z], i) => b.ball(i % 3 ? "#7B4FC0" : "#9468D6", 0.062, x, y, z));
       b.pole("#5E3522", 0.009, 0.012, 0.09, 0, 0.34, 0.01);
       b.ball(LEAF, 0.07, 0.06, 0.34, 0.01, { size: [1, 0.2, 0.7], turn: [0, 0.4, 0.2] });
-    });
+    }));
 
-    // Chairs face the table
+    // Chairs face the table. Each is separate, because you can push them.
+    const chairs = [];
     const chair = (x, z, turn) => {
-      b.at(x, 0, z, turn, () => {
-        b.box("#B4713F", 0.46, 0.05, 0.44, 0, 0.45, 0);
-        [[-0.19, 0.18], [0.19, 0.18]].forEach(([a, c]) => b.pole(DARK, 0.024, 0.02, 0.44, a, 0.22, c));
-        [-0.2, 0.2].forEach((a) => b.pole(DARK, 0.022, 0.024, 1, a, 0.5, -0.2));
-        [0.68, 0.95].forEach((y) => b.box(WOOD, 0.46, 0.07, 0.035, 0, y, -0.2));
-        [-0.1, 0, 0.1].forEach((a) => b.pole(WOOD, 0.012, 0.012, 0.24, a, 0.81, -0.2));
-      });
-      stops(x, z, 0.46, 0.46);
+      const own = builder();
+      own.box("#B4713F", 0.46, 0.05, 0.44, 0, 0.45, 0);
+      [[-0.19, 0.18], [0.19, 0.18]].forEach(([a, c]) => own.pole(DARK, 0.024, 0.02, 0.44, a, 0.22, c));
+      [-0.2, 0.2].forEach((a) => own.pole(DARK, 0.022, 0.024, 1, a, 0.5, -0.2));
+      [0.68, 0.95].forEach((y) => own.box(WOOD, 0.46, 0.07, 0.035, 0, y, -0.2));
+      [-0.1, 0, 0.1].forEach((a) => own.pole(WOOD, 0.012, 0.012, 0.24, a, 0.81, -0.2));
+      const group = own.finish();
+      const under = new T.Mesh(new T.PlaneGeometry(0.8, 0.8), softSpot);
+      under.rotation.x = -Math.PI / 2;
+      under.position.y = 0.016;
+      group.add(under);
+      group.position.set(x, 0, z);
+      group.rotation.y = turn;
+      scene.add(group);
+      chairs.push({ group, x, z, turn });
     };
     chair(-0.55, -1.3, 0);
     chair(0.55, -1.3, 0);
     chair(-1.62, -0.4, Math.PI / 2);
     chair(1.62, -0.4, -Math.PI / 2);
 
+    await breathe();
     // ---------- Videoke ----------
     const screen = document.createElement("canvas");
     screen.width = 320;
@@ -477,7 +686,7 @@ const Room3D = (() => {
     screenPicture.generateMipmaps = false;  // quicker to send to the screen
     screenPicture.minFilter = T.LinearFilter;
     const videoke = new T.Vector3(-3.5, 0, -0.6);
-    b.at(videoke.x, 0, videoke.z, Math.PI / 2, () => {
+    b.thing("videoke", () => b.at(videoke.x, 0, videoke.z, Math.PI / 2, () => {
       const teal = "#3F7480", deep = "#234650";
       b.box(teal, 1.02, 0.86, 0.72, 0, 0.45, 0, { round: 0.05 });
       b.box(deep, 0.88, 0.62, 0.03, 0, 0.42, 0.36);
@@ -503,11 +712,12 @@ const Room3D = (() => {
         b.pole("#2F3A44", 0.026, 0.02, 0.2, 0, 1.2, 0.04, { turn: [0.6, 0, 0] });
         b.ball("#B9C3C9", 0.052, 0, 1.29, 0.105);
       });
-    });
-    surface(new T.PlaneGeometry(0.74, 0.55), bright(screenPicture), videoke.x + 0.285, 1.42, videoke.z, [0, Math.PI / 2, 0], false);
+    }));
+    belongs(surface(new T.PlaneGeometry(0.74, 0.55), bright(screenPicture), videoke.x + 0.285, 1.42, videoke.z, [0, Math.PI / 2, 0], false), "videoke");
     stops(-3.45, -0.6, 0.95, 1.08);
     stops(-3.2, -1.42, 0.3, 0.3);
 
+    await breathe();
     // ---------- Along the back wall ----------
     b.at(-2.5, 0, -3.08, 0, () => {
       b.box(WOOD, 1.7, 0.07, 0.52, 0, 0.8, 0);
@@ -515,14 +725,14 @@ const Room3D = (() => {
       [-0.4, 0.4].forEach((x) => { b.box("#B4713F", 0.72, 0.46, 0.03, x, 0.46, 0.24); b.ball(MANGO, 0.022, x + (x < 0 ? 0.28 : -0.28), 0.5, 0.265); });
       [-0.72, 0.72].forEach((x) => [-0.17, 0.17].forEach((z) => b.pole(DARK, 0.03, 0.025, 0.18, x, 0.09, z)));
       // Radio
-      b.at(-0.38, 0.84, 0.02, 0.12, () => {
+      b.thing("sounds", () => b.at(-0.38, 0.84, 0.02, 0.12, () => {
         b.box("#C9503C", 0.66, 0.34, 0.2, 0, 0.18, 0, { round: 0.045 });
         b.box("#F3EBD9", 0.58, 0.06, 0.02, 0, 0.3, 0.1);
         [-0.2, 0.2].forEach((x) => { b.pole("#3B2A24", 0.092, 0.092, 0.03, x, 0.15, 0.1, { turn: [Math.PI / 2, 0, 0] }); b.ring("#B9C3C9", 0.092, 0.01, x, 0.15, 0.115); b.ball("#8B97A0", 0.03, x, 0.15, 0.115, { size: [1, 1, 0.5] }); });
         b.box("#F3EBD9", 0.13, 0.13, 0.02, 0, 0.15, 0.1);
         [-0.24, 0.24].forEach((x) => b.box(DARK, 0.025, 0.12, 0.025, x, 0.4, 0));
         b.box(DARK, 0.52, 0.03, 0.035, 0, 0.46, 0);
-      });
+      }));
       // The stand of the electric fan
       b.at(0.45, 0.84, 0, 0, () => {
         b.pole(TEAL, 0.11, 0.14, 0.05, 0, 0.025, 0);
@@ -542,6 +752,7 @@ const Room3D = (() => {
     scene.add(fan);
     lively.push((time) => { fan.rotation.z = -time * 7; });
 
+    await breathe();
     // The aparador, with the cookie tin
     b.at(2.35, 0, -3.1, 0, () => {
       b.box("#8A4F2D", 1.35, 0.86, 0.5, 0, 0.45, 0);
@@ -550,23 +761,26 @@ const Room3D = (() => {
       [-0.64, 0.64].forEach((x) => b.box("#8A4F2D", 0.07, 1.2, 0.44, x, 1.47, -0.02));
       [0.9, 1.44].forEach((y) => b.box(WOOD, 1.3, 0.04, 0.42, 0, y, -0.02));
       b.box("#8A4F2D", 1.45, 0.12, 0.54, 0, 2.1, 0);
-      b.pole("#2F6FA8", 0.17, 0.17, 0.15, -0.28, 1.0, 0.04);
-      b.pole("#4F93C9", 0.18, 0.18, 0.045, -0.28, 1.09, 0.04);
-      b.ring(MANGO, 0.171, 0.008, -0.28, 1.0, 0.04, { turn: [Math.PI / 2, 0, 0], line: false });
+      b.thing("jar", () => {
+        b.pole("#2F6FA8", 0.17, 0.17, 0.15, -0.28, 1.0, 0.04);
+        b.pole("#4F93C9", 0.18, 0.18, 0.045, -0.28, 1.09, 0.04);
+        b.ring(MANGO, 0.171, 0.008, -0.28, 1.0, 0.04, { turn: [Math.PI / 2, 0, 0], line: false });
+      });
       [0.12, 0.38].forEach((x) => { b.pole(CREAM, 0.12, 0.12, 0.015, x, 1.06, -0.12, { turn: [Math.PI / 2 - 0.15, 0, 0] }); b.ring(CORAL, 0.085, 0.006, x, 1.06, -0.11, { turn: [-0.15, 0, 0], line: false }); });
       [[-0.4, CORAL], [-0.15, "#FFF6E0"], [0.1, TEAL], [0.38, MANGO]].forEach(([x, color]) => { b.pole(color, 0.06, 0.045, 0.13, x, 1.53, 0.02); b.ring(color, 0.033, 0.01, x + 0.065, 1.53, 0.02); });
     });
     stops(2.35, -3.1, 1.4, 0.6);
 
+    await breathe();
     // Rice bin
-    b.at(3.55, 0, -2.95, -0.35, () => {
+    b.thing("rice", () => b.at(3.55, 0, -2.95, -0.35, () => {
       b.box("#F3EBD9", 0.46, 0.86, 0.44, 0, 0.45, 0, { round: 0.05 });
       b.box("#C9503C", 0.5, 0.11, 0.48, 0, 0.92, 0, { round: 0.04 });
       b.box("#6B4430", 0.32, 0.3, 0.02, 0, 0.66, 0.22);
       b.box("#FFFDF4", 0.28, 0.17, 0.02, 0, 0.6, 0.23, { line: false });
       [CORAL, MANGO, TEAL].forEach((color, i) => b.ball(color, 0.034, (i - 1) * 0.1, 0.4, 0.225, { size: [1, 1, 0.5] }));
       b.box(WOOD, 0.3, 0.14, 0.03, 0, 0.2, 0.22);
-    });
+    }));
     stops(3.55, -2.95, 0.6, 0.6);
 
     // ---------- Along the right wall ----------
@@ -575,26 +789,30 @@ const Room3D = (() => {
       [-0.4, 0.4].forEach((x) => { b.box("#9C5F38", 0.74, 0.16, 0.6, x, 0.66, 0); b.box(WOOD, 0.66, 0.1, 0.02, x, 0.66, 0.31); b.ball(MANGO, 0.018, x, 0.66, 0.33); });
       [-0.77, 0.77].forEach((x) => [-0.27, 0.27].forEach((z) => b.pole(DARK, 0.032, 0.026, 0.74, x, 0.37, z)));
       // Letter, envelope and pencil
-      b.box("#FFFDF4", 0.3, 0.008, 0.38, -0.2, 0.806, 0.08, { round: 0.003, turn: [0, 0.2, 0] });
-      for (let i = 0; i < 5; i++) b.box("#7FA9C9", 0.22, 0.002, 0.006, -0.2 + i * 0.008, 0.812, -0.03 + i * 0.055, { round: 0.001, turn: [0, 0.2, 0], line: false });
-      b.box("#F4DDB3", 0.32, 0.014, 0.21, -0.54, 0.81, 0.03, { round: 0.005, turn: [0, -0.25, 0] });
-      b.pole("#C93D33", 0.032, 0.032, 0.012, -0.54, 0.822, 0.03);
-      b.pole(TEAL, 0.01, 0.01, 0.24, 0.1, 0.815, 0.14, { turn: [Math.PI / 2, 0, 0.5] });
+      b.thing("letter", () => {
+        b.box("#FFFDF4", 0.3, 0.008, 0.38, -0.2, 0.806, 0.08, { round: 0.003, turn: [0, 0.2, 0] });
+        for (let i = 0; i < 5; i++) b.box("#7FA9C9", 0.22, 0.002, 0.006, -0.2 + i * 0.008, 0.812, -0.03 + i * 0.055, { round: 0.001, turn: [0, 0.2, 0], line: false });
+        b.box("#F4DDB3", 0.32, 0.014, 0.21, -0.54, 0.81, 0.03, { round: 0.005, turn: [0, -0.25, 0] });
+        b.pole("#C93D33", 0.032, 0.032, 0.012, -0.54, 0.822, 0.03);
+        b.pole(TEAL, 0.01, 0.01, 0.24, 0.1, 0.815, 0.14, { turn: [Math.PI / 2, 0, 0.5] });
+      });
       // The clay pig
-      b.at(0.52, 0.8, 0, 0.95, () => {
+      b.thing("coins", () => b.at(0.52, 0.8, 0, 0.95, () => {
         b.ball("#DE8658", 0.15, 0, 0.17, 0, { size: [1.25, 0.95, 0.95] });
         [[-0.09, 0.07], [0.09, 0.07], [-0.09, -0.07], [0.09, -0.07]].forEach(([x, z]) => b.pole("#B5552F", 0.028, 0.026, 0.08, x, 0.04, z));
         b.pole("#F4B593", 0.045, 0.048, 0.04, -0.2, 0.17, 0, { turn: [0, 0, Math.PI / 2] });
         [-0.05, 0.05].forEach((z) => { b.add(new T.ConeGeometry(0.035, 0.07, 10), "#B5552F", -0.09, 0.32, z); b.ball(LINE, 0.012, -0.165, 0.215, z * 1.1, { line: false }); });
         b.box(LINE, 0.08, 0.008, 0.015, 0.02, 0.312, 0, { round: 0.003, line: false });
-      });
+      }));
     });
     stops(3.6, -0.5, 0.75, 1.7);
     b.box(DARK, 0.03, 0.05, 0.56, 3.96, 2.12, -0.5);
     const calendar = bright(pictures.calendar(), { color: "#F6E6C8" });
     const paper = new T.MeshLambertMaterial({ color: "#FFFDF4" });
-    surface(new T.BoxGeometry(0.02, 0.72, 0.52), [paper, calendar, paper, paper, paper, paper], 3.95, 1.74, -0.5);
+    belongs(surface(new T.BoxGeometry(0.02, 0.72, 0.52), [paper, calendar, paper, paper, paper, paper], 3.95, 1.74, -0.5), "calendar");
+    b.thing("calendar", () => b.add(new T.BoxGeometry(0.02, 0.72, 0.52), CREAM, 3.95, 1.74, -0.5, { body: false }));
 
+    await breathe();
     // Wall pictures and plants
     const frame = (x, y, z, turn) => b.at(x, y, z, turn, () => {
       b.box(DARK, 0.46, 0.56, 0.04, 0, 0, 0);
@@ -618,22 +836,25 @@ const Room3D = (() => {
     plant(3.4, 2.9, 1.05);
     plant(-3.5, -2.6, 0.75);
 
+    await breathe();
     // Wires of the string lights
     const wires = [-1, 1].map((side) => new T.CatmullRomCurve3([-3.2, -1.6, 0, 1.6, 3.3].flatMap((z, i, all) =>
       i === all.length - 1 ? [new T.Vector3(side * 3.88, 2.78, z)] : [new T.Vector3(side * 3.88, 2.78, z), new T.Vector3(side * 3.82, 2.58, z + 0.8)])));
     wires.forEach((wire) => b.add(new T.TubeGeometry(wire, 60, 0.008, 5), "#3F5B35", 0, 0, 0, { line: false }));
     scene.add(b.finish());
 
+    await breathe();
     const small = new T.SphereGeometry(0.035, 7, 5);
     [["#FFE08A", 0], ["#FFB07A", 1]].forEach(([color, odd]) => {
-      const lights = new T.InstancedMesh(small, new T.MeshBasicMaterial({ color }), 20);
+      const lights = new T.InstancedMesh(small, new T.MeshBasicMaterial(), 20);
       const move = new T.Matrix4();
       for (let i = 0; i < 20; i++) {
         const spot = wires[i % 2].getPointAt((Math.floor(i / 2) * 2 + odd + 0.5) / 20);
         lights.setMatrixAt(i, move.makeTranslation(spot.x, spot.y - 0.035, spot.z));
       }
       scene.add(lights);
-      const full = new T.Color(color);
+      const full = new T.Color(color).multiplyScalar(2.6);  // brighter than white, so they glow
+      lights.material.color.copy(full);
       lively.push((time) => lights.material.color.copy(full).multiplyScalar(0.78 + 0.22 * Math.sin(time * 1.8 + odd * Math.PI)));
     });
 
@@ -647,7 +868,7 @@ const Room3D = (() => {
       bright(pictures.capiz(16, 4), { color: "#FFE3B0", side: T.DoubleSide }));
     shade.scale.y = 0.8;
     shade.position.y = -0.9;
-    const light = new T.Mesh(new T.SphereGeometry(0.08, 14, 10), new T.MeshBasicMaterial({ color: "#FFF3C4" }));
+    const light = new T.Mesh(new T.SphereGeometry(0.08, 14, 10), new T.MeshBasicMaterial({ color: new T.Color("#FFE3A0").multiplyScalar(5) }));
     light.position.y = -0.92;
     lamp.add(shade, light);
     lamp.position.set(0, 3, -0.4);
@@ -655,8 +876,8 @@ const Room3D = (() => {
     const glow = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), bright(pictures.glow(), { transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
     glow.position.set(0, 2.05, -0.4);
     scene.add(glow);
-    lively.push((time) => { lamp.rotation.z = Math.sin(time * 0.9) * 0.02; });
 
+    await breathe();
     // ---------- Parol ----------
     const star = builder();
     const colors = [CORAL, MANGO, LEAF, TEAL, "#F6A5B4"];
@@ -671,7 +892,6 @@ const Room3D = (() => {
     const parol = star.finish({ shadows: false });
     parol.position.set(-1.85, 2.08, -3.22);
     scene.add(parol);
-    lively.push((time) => { parol.rotation.z = Math.sin(time * 1.1) * 0.05; });
 
     // The videoke screen, redrawn a few times a second
     function drawScreen(time, title) {
@@ -692,22 +912,60 @@ const Room3D = (() => {
       screenPicture.needsUpdate = true;
     }
 
+    await breathe();
+    // Dark smudges under the furniture, drawn on the floor
+    const ground = smudge(1024, 896, (g) => {
+      g.shadowBlur = 34;
+      g.scale(128, 128);
+      g.translate(4, 3.4);
+      walls.forEach(([left, back, right, front]) => {
+        if (left === -1.15) g.globalAlpha = 0.45;  // the table stands on thin legs
+        g.fillRect(left, back, right - left, front - back);
+        g.globalAlpha = 1;
+      });
+      [[-0.95, -0.82], [0.95, -0.82], [-0.95, 0.02], [0.95, 0.02], [0, 0.02]].forEach(([x, z]) => g.fillRect(x - 0.1, z - 0.1, 0.2, 0.2));
+    });
+    const dirt = surface(new T.PlaneGeometry(8, 7), new T.MeshBasicMaterial({ map: ground, transparent: true, depthWrite: false }), 0, 0.014, 0.1, [-Math.PI / 2, 0, 0], false);
+    dirt.renderOrder = -1;
+
     // Changes the season outside. The names are in storage.js.
     let season = null;
     function setScene(name) {
       if (name === season) return;
       season = name;
+      outside.shadow.needsUpdate = true;
+      const now = SEASONS[name];
       street.map.dispose();
       street.map = pictures.street(name);
-      daylight.color.set(SEASONS[name].light);
-      daylight.intensity = SEASONS[name].power;
+      street.color.setScalar(now.isDay ? 1.2 : 1);
+      air.color.set(now.air);
+      air.intensity = now.airPower * 1.35;
+      outside.color.set(now.beam);
+      outside.intensity = now.power;
+      bulb.intensity = LAMP * now.lamp;
+      shadeLight.intensity = 3.6 * now.lamp;
+      beam.uniforms.color.value.set(now.beam).multiplyScalar(0.045 * now.power ** 0.25);
       fireworks.visible = name === "salubong";
       rain.visible = name === "tagulan";
       candles.visible = name === "undas";
+      renderer.shadowMap.needsUpdate = true;
     }
 
-    return { walls, lively, glow, drawScreen, setScene };
+    // Colors the outline of a thing: 0 is green, 1 is yellow.
+    const far = new T.Color("#35E065").multiplyScalar(0.9), close = new T.Color("#FFD23A").multiplyScalar(2.2);
+    function lightUp(name, amount) {
+      const { color, wide } = things[name].material.uniforms;
+      color.value.copy(far).lerp(close, amount);
+      wide.value = 0.0045 + 0.0025 * amount;
+    }
+    Object.keys(things).forEach((name) => lightUp(name, 0));
+
+    // Where a rolling ball bounces: under the table, only its legs are in the way.
+    const low = walls.filter(([left]) => left !== -1.15).concat(
+      [[-0.95, -0.82], [0.95, -0.82], [-0.95, 0.02], [0.95, 0.02]].map(([x, z]) => [x - 0.05, z - 0.05, x + 0.05, z + 0.05]), [[-0.2, -0.18, 0.2, 0.22]]);
+
+    return { outside, walls, low, chairs, lamp, parol, bulb, softSpot, grounded, paint, lively, glow, drawScreen, setScene, lightUp, showBeam };
   }
 
-  return { build };
+  return { build, builder, paint, pictures };
 })();

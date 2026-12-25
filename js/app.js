@@ -150,7 +150,7 @@ function currentPlace() {
   if (name === "resolution" && resolution) return { screen: "resolution", name, resolution };
   if (HOUSE_SCREENS.includes(name)) return { screen: name, name };
   if (name === "home" || name === "bilao") return { screen: "home", name };
-  if (hasStarted() && name !== "welcome") return { screen: "sala", name: "sala" };
+  if (name && name !== "welcome" && hasStarted()) return { screen: "sala", name: "sala" };
   return { screen: "welcome", name: "welcome" };
 }
 

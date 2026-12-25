@@ -344,7 +344,11 @@ button:focus-visible {
   min-height: 100vh;
   padding-bottom: var(--bar);
   overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(#62BFE0, #A9E1EF 42%, #E3F6F3 68%);
 }
+
+.stage > .clouds { --px: 2px; z-index: -1; top: 21%; }
 
 /* Room for a phone's address bar, which hides as you scroll */
 @supports (height: 100lvh) {
@@ -353,7 +357,7 @@ button:focus-visible {
 
 .has-walk .stage { position: sticky; top: 0; }
 .walk { display: none; }
-.has-walk .walk { display: block; height: 300vh; }  /* how long the walk is */
+.has-walk .walk { display: block; height: 130vh; }  /* how long the walk is */
 
 /* The words and decorations move out of the way */
 .welcome-words, .welcome-start { opacity: calc(1 - var(--aside)); }
@@ -364,7 +368,10 @@ button:focus-visible {
 .stage .parol-right { translate: calc(var(--aside) * 160%) calc(var(--aside) * -90%); }
 .corner-leaves { translate: calc(var(--aside) * -70%) calc(var(--aside) * 60%); }
 .corner-leaves-right { translate: calc(var(--aside) * 70%) calc(var(--aside) * 60%); }
-.is-cleared :is(.welcome-words, .welcome-start, .petals) { visibility: hidden; }
+/* While you scroll, the scenery holds still so the walk stays smooth. */
+.is-walking :is(.clouds, .banderitas, .parol, .corner-leaves, .petals i) { animation-play-state: paused; }
+.has-walk :is(.welcome-words, .welcome-start, .yard, .curtain, .room-inside) { will-change: transform; }
+.is-cleared :is(.welcome-words, .welcome-start, .petals, .parol, .banderitas) { visibility: hidden; }
 
 .banderitas {
   position: absolute;
@@ -466,86 +473,47 @@ button:focus-visible {
 .word span:nth-child(3) { animation-delay: 0.14s; }
 .word span:nth-child(4) { animation-delay: 0.21s; }
 
-.frame { position: relative; z-index: 1; }
-
-.frame::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border: 35px solid transparent;
-  border-image: url("../assets/frame-bamboo.svg") 70 / 35px round;
-  pointer-events: none;
-}
+/* The house stands in the middle, and the grass goes on to every edge. */
+.lawn { position: relative; display: flex; flex: 1; flex-direction: column; margin-top: 1rem; }
 
 .yard {
+  position: relative;
   flex: 1;
-  width: min(calc(100% - 1.5rem), 30rem);
-  min-height: 268px;
-  max-height: 25rem;
-  margin: 1.5rem auto 0;
+  width: min(100%, 30rem);
+  min-height: 250px;
+  max-height: 27rem;
+  margin: auto auto 0;
 }
-
-.yard .view { inset: 17px; }
 
 .hill {
   position: absolute;
-  inset: auto -20% 0;
-  height: 42%;
+  top: calc(100% - 118px);
+  right: -12%;
+  left: -12%;
+  height: 100vh;
   border-top: var(--outline);
-  border-radius: 50% 50% 0 0 / 26% 26% 0 0;
-  background: url("../assets/grass.svg") center / 240px auto, linear-gradient(#B9DB8B, #93C468);
+  border-radius: 50% 50% 0 0 / 60px 60px 0 0;
+  background: url("../assets/grass.svg") center top / 240px auto, linear-gradient(#B4DB84, #8CC463 340px);
 }
+
+.hill-far { top: calc(100% - 176px); right: -60%; left: 22%; border-color: #6FA558; background: #A6D893; }
+
+/* A large copy of the house, used while it comes closer (see js/entrance.js) */
+.house-copy { position: absolute; z-index: 2; visibility: hidden; transform-origin: 0 0; will-change: transform; }
+.is-walking .house-copy { visibility: inherit; }
+.is-walking .has-copy .yard-house { visibility: hidden; }
 
 .yard-house {
   position: absolute;
   z-index: 2;
-  bottom: 40px;
+  bottom: 16px;
   left: 50%;
-  width: min(310px, 82%);
+  width: min(440px, 100%);
   height: auto;
-  max-height: calc(100% - 26px);
-  aspect-ratio: 504 / 430;
+  max-height: calc(100% - 16px);
+  aspect-ratio: 1500 / 1178;
   object-fit: contain;
   object-position: center bottom;
-  transform: translateX(-56%);
-}
-
-.yard-dog {
-  position: absolute;
-  z-index: 3;
-  right: 7%;
-  bottom: 24px;
-  width: 92px;
-  scale: calc(1 + var(--near, 0) * 0.6);  /* nearer than the house, so it grows faster */
-  transform-origin: 50% 100%;
-  animation: breathe 2.8s ease-in-out infinite;
-}
-
-.dog { position: relative; width: 100%; height: auto; }
-
-.dog-tail {
-  position: absolute;
-  right: -13%;
-  bottom: 9%;
-  width: 40%;
-  height: auto;
-  transform-origin: 12% 85%;
-  animation: tail 4s ease-in-out infinite;
-}
-
-.plaque {
-  position: absolute;
-  z-index: 4;
-  bottom: -9px;
-  left: 50%;
-  border: solid transparent;
-  border-width: 9px 20px 14px;
-  border-image: url("../assets/sign.svg") 24 48 36 fill / 11px 22px 17px stretch;
-  color: var(--cream);
-  font: 600 1.25rem/1.1 var(--heading-font);
-  letter-spacing: 0.02em;
-  text-shadow: 0 2px 0 var(--brown), 0 0 3px var(--brown);
   transform: translateX(-50%);
 }
 
@@ -616,7 +584,7 @@ button:focus-visible {
 .curtain { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 
 /* Short phones: shrink things so the hint to scroll stays in view */
-@media (max-width: 899px) and (max-height: 760px) {
+@media (max-height: 760px) {
   .banderitas { background-size: 280px auto; }
   .parol { top: 3.6rem; width: 66px; }
   .stage::before { left: calc(0.3rem + 32px); height: 3.8rem; }
@@ -626,13 +594,22 @@ button:focus-visible {
   .word::before { -webkit-text-stroke-width: 14px; }
   .ribbon { font-size: 1.25rem; }
   .yard { min-height: 218px; margin-top: 0.9rem; }
-  .yard-house { bottom: 30px; }
-  .yard-dog { bottom: 21px; width: 74px; }
   .welcome-start { padding: 1.1rem 1rem 0.3rem; }
   .welcome-start p { margin-top: 0.15rem; font-size: 1rem; line-height: 1.35; }
   .come-in { padding: 0.1rem 1rem 1.9rem; font-size: 1.5rem; }
   .come-in::before { bottom: 1rem; }
   .come-in::after { bottom: 0.4rem; }
+}
+
+/* A phone held sideways: the name on one line, so the house fits below */
+@media (max-height: 480px) and (min-width: 560px) {
+  .logo { display: flex; justify-content: center; gap: 1rem; font-size: 2.9rem; }
+  .word { margin: 0; }
+  .welcome-words { padding-top: 2.5rem; }
+  .ribbon { font-size: 1rem; }
+  .lawn { margin-top: 0; }
+  .yard { min-height: 175px; margin-top: 0; }
+  .welcome-start { padding-top: 0.2rem; }
 }
 
 /* ---------- Every screen after Welcome ---------- */
@@ -1304,9 +1281,7 @@ dialog p { overflow-wrap: anywhere; }
 @keyframes sway-little { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 2deg; } }
 @keyframes flutter { 0%, 100% { transform: skewX(-1.5deg); } 50% { transform: skewX(1.5deg) scaleY(1.04); } }
 @keyframes plant-sway { 0%, 100% { transform: skewX(-1.6deg); } 50% { transform: skewX(1.6deg); } }
-@keyframes breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.012, 0.982); } }
 @keyframes float { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
-@keyframes tail { 0%, 40%, 100% { rotate: 0deg; } 46%, 58%, 70% { rotate: 16deg; } 52%, 64%, 76% { rotate: -8deg; } }
 @keyframes nod { 0%, 100% { translate: 0 -3px; opacity: 0.55; } 50% { translate: 0 4px; opacity: 1; } }
 
 @keyframes fall {
@@ -1391,26 +1366,21 @@ dialog p { overflow-wrap: anywhere; }
 
 /* Wide screens: words on the left, the yard on the right */
 @media (min-width: 900px) {
-  .stage {
-    display: grid;
-    grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1.1fr);
-    column-gap: 3rem;
-    padding: 5rem max(3rem, 50% - 34rem) calc(2rem + var(--bar));
-  }
-
-  .corner-leaves { bottom: 8px; }
-  .welcome-words { grid-area: 2 / 1; padding: 0; }
-  .logo { font-size: 7.25rem; margin-bottom: 1rem; }
-  .word::before { -webkit-text-stroke-width: 24px; }
-  .ribbon { font-size: 1.65rem; }
-  .welcome-start { grid-area: 3 / 1; }
-  .yard { grid-area: 1 / 2 / 5; align-self: center; width: 100%; height: min(66vh, 34rem); min-height: 330px; max-height: none; }
-  .yard-house { width: min(480px, 86%); }
-  .yard-dog { width: 130px; }
+  .stage > .clouds { --px: 3px; top: 12%; }
+  .welcome-words { padding-top: 4rem; }
+  .lawn { margin-top: 0; }
+  .logo { display: flex; justify-content: center; gap: 1.6rem; margin-bottom: 0.9rem; font-size: min(6.6rem, 13vh); }
+  .word { margin: 0; }
+  .word::before { -webkit-text-stroke-width: 22px; }
+  .ribbon { font-size: 1.5rem; }
+  .yard { width: 44rem; max-height: 32rem; }
+  .yard-house { width: 100%; }
   .parol { top: 2.6rem; width: 104px; }
   .stage::before, .stage::after { display: none; }
-  .stage .parol-left { left: max(1rem, 50% - 37rem); }
-  .stage .parol-right { right: auto; left: calc(50% - 8.5rem); }
+  .stage .parol-left { left: max(2rem, 50% - 34rem); }
+  .stage .parol-right { right: max(2rem, 50% - 34rem); }
+  .welcome-start { padding-top: 1rem; }
+  .welcome-start p { max-width: none; }
 }
 
 /* ---------- For people who turn off animations ---------- */

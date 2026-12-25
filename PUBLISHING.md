@@ -53,10 +53,12 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The EN and FIL buttons work on every page.
 - [ ] You can write, seal and delete a test letter.
 - [ ] The font licenses for Burbank, SF Pro Display and Transcity allow use on a public website. If one does not, change its name in the "Colors and fonts" part at the top of `css/style.css` and leave its files out.
-- [ ] On the first page, scrolling takes you into the house and lands you in the sala. Try this on a real phone.
+- [ ] On the first page, scrolling takes you into the house and lands you in the 3D sala, without showing the drawn one. Try this on a real phone.
 - [ ] The 3D sala: the joystick walks, dragging looks around, and it feels smooth on an older phone too.
+- [ ] Walking up to a thing turns its green outline yellow and shows its name. Tapping the thing opens it.
+- [ ] Refreshing the page goes back to the front of the house.
 - [ ] In the 3D sala, **Menu** then **Simple version** shows the drawn sala, and **Walk around in 3D** goes back.
-- [ ] In the sala, every label opens its page, and **Back to the sala** brings you back.
+- [ ] In the sala, every thing opens its page, and **Back to the sala** brings you back.
 - [ ] Videoke: a song plays, and **Open on YouTube** works. Song owners can remove a video or stop it from playing on other sites, so check the songbook now and then. The list is at the top of `js/games.js`.
 - [ ] Sounds: listen to all 12 on a real phone. Check that an iPhone in silent mode behaves the way you expect.
 - [ ] Story card: **Save picture** and **Share** both work on a phone.
@@ -69,6 +71,8 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - Do not change `"tiny-year"` at the top of `js/storage.js`. People would lose sight of their saved data.
 - Do not rename `sampaguita`, `kalamansi` or `gumamela` in `js/storage.js`. Saved resolutions use those names. You can change the words people see in `js/translations.js`.
 - Do not change the order of the grape questions (`grape1` to `grape12`) in `js/translations.js`. Saved answers and wishes use those numbers.
+- To change the light of each season, edit `SEASONS` in `js/sala3d-room.js`. The glow and colors are in `js/sala3d-shader.js`. The chairs, ball and fireflies are in `js/sala3d-play.js`.
+- The 3D house, dog and yard are in `js/sala3d-yard.js`. The length of the flight to the house is `FLIGHT` in `js/entrance.js` (2600 = 2.6 seconds). People without 3D, or with animations off, see a picture instead, `assets/house-3d.webp`. If you change the house, that picture needs to be made again.
 - To change how fast people walk in the 3D sala, change `SPEED` at the top of `js/sala3d.js`. The furniture is in `js/sala3d-room.js`.
 - Do not edit `js/lib/three.min.js`. It is Three.js, the free 3D engine (MIT license). Keep its license note.
 - To replace a drawing, save the new one with the same file name in `assets`.
