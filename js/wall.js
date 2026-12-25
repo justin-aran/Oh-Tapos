@@ -23,7 +23,7 @@ const PAGE_SIZE = 24;
 // ---------- One list of posts: used by the walls and by the yard ----------
 
 // Shows a place's posts, first the ones we have and then the newest.
-function makeList({ box, status, more, makeItem }) {
+function makeList({ box, status, more, makeItem, onDraw }) {
   let place = "", shown = PAGE_SIZE, turn = 0, newest = null;
 
   function draw(list, state = "") {
@@ -33,6 +33,7 @@ function makeList({ box, status, more, makeItem }) {
       item.classList.toggle("is-new", post.id === newest);
       return item;
     }));
+    onDraw?.(posts);
     more.hidden = posts.length <= shown;
     const words = { loading: posts.length ? "" : t("postsLoading"), failed: t("postsFailed") }[state] ?? (posts.length ? "" : t("postsEmpty"));
     status.replaceChildren(...(words ? [make("p", "", words)] : []));
@@ -201,6 +202,7 @@ const yardList = makeList({
   box: find("plots"),
   status: find("yard-status"),
   more: find("yard-more"),
+  onDraw: (posts) => Sala3D.showPosts(posts),  // the same plants, in the 3D yard
   makeItem(post, i) {
     const plot = makeButton("plot", "", () => showPost("yard", post));
     plot.style.setProperty("--wait", `${-(i * 1.37) % 5}s`);  // so they do not all sway together
@@ -255,6 +257,7 @@ find("plant-form").addEventListener("submit", async (event) => {
   Sound.once("pop");
   if (currentPlace().screen !== "home") return;
   yardList.showNew(post);
+  Sala3D.showPosts(Share.known("yard").posts.filter(isSeen), post.id);
   petWags();
   showMessage(t(Share.isOn() ? "planted" : "postedTest"));
 });

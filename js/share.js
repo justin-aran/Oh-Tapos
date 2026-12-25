@@ -6,9 +6,7 @@
 const SHARE_ADDRESS = "";
 
 const Share = (() => {
-  const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
-  // Only for testing on your own computer: ?share=http://127.0.0.1:1234/exec
-  const address = (isLocal && new URLSearchParams(location.search).get("share")) || SHARE_ADDRESS.trim();
+  const address = SHARE_ADDRESS.trim();
   const isOn = () => address !== "";
 
   const TEST_KEY = "oh-tapos-test-posts";  // posts made before Google is connected

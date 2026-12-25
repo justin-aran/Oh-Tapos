@@ -2,16 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- What this page may load: only its own files, the owner's Google script, and YouTube videos.
+       Even if someone sneaks in a script from elsewhere, the browser refuses to run it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFF3DC">
-  <meta name="description" content="Oh, tapos? So, what’s next? Mix a Tita with a Tupperware and see what happens. A small Filipino home for the New Year, where everyone shares their little wins, blessings and resolutions, and plays Handaan Alchemy.">
-  <title>Oh, tapos?</title>
-  <!-- Dark mode from the first moment, so the page never flashes white -->
-  <script>
-    try {
-      if (JSON.parse(localStorage.getItem("tiny-year")).dark === true) document.documentElement.classList.add("dark");
-    } catch (error) { /* nothing saved yet */ }
-  </script>
+  <meta name="description" content="Oh, Tapos? So, what’s next? Mix a Tita with a Tupperware and see what happens. A small Filipino home for the New Year, where everyone shares their little wins, blessings and resolutions, and plays Handaang Any-any.">
+  <title>Oh, Tapos?</title>
+  <script src="js/first.js"></script>
   <link rel="icon" href="assets/parol.svg" type="image/svg+xml">
   <link rel="preload" href="js/lib/three.min.js" as="script">
   <link rel="stylesheet" href="css/style.css">
@@ -29,6 +27,7 @@
 
   <div class="corner-switch">
     <button class="light-switch" type="button" id="light-switch" data-label="darkMode"></button>
+    <button class="light-switch music-switch" type="button" id="music-switch" data-label="music"></button>
   </div>
 
   <p class="notice" id="notice" role="status" hidden></p>
@@ -48,7 +47,7 @@
 
       <div class="welcome-words">
         <!-- One letter at a time, so each can drop in -->
-        <h1 class="logo" tabindex="-1" aria-label="Oh, tapos?"><span class="word" data-word="Oh,"><span>O</span><span>h</span><span>,</span></span> <span class="word" data-word="tapos?"><span>t</span><span>a</span><span>p</span><span>o</span><span>s</span><span>?</span></span></h1>
+        <h1 class="logo" tabindex="-1" aria-label="Oh, Tapos?"><span class="word" data-word="Oh,"><span>O</span><span>h</span><span>,</span></span> <span class="word" data-word="Tapos?"><span>T</span><span>a</span><span>p</span><span>o</span><span>s</span><span>?</span></span></h1>
         <p class="ribbon" data-text="welcomeQuestion"></p>
       </div>
 
@@ -83,12 +82,20 @@
 
     <!-- The sala: the 3D room you land in (js/sala3d.js) -->
     <section class="screen sala" data-screen="sala" hidden>
-      <h1 class="sign site-name" tabindex="-1">Oh, tapos?</h1>
+      <!-- Point at the name, or tap it, and the dog looks out from behind -->
+      <div class="site-sign" id="site-sign">
+        <img src="assets/dog.svg" alt="">
+        <h1 class="sign site-name" tabindex="-1">Oh, Tapos?</h1>
+      </div>
       <div class="sala-3d" id="sala-3d">
-        <p class="sala-loading" id="sala-loading" data-text="salaLoading"></p>
-        <p class="how" id="how"></p>
-        <div class="stick" id="stick" aria-hidden="true"><i id="knob"></i></div>
-        <button class="chip open-menu" type="button" id="open-menu" data-text="houseMenu"></button>
+        <p class="sala-loading" data-text="salaLoading"></p>
+        <!-- For walking. It moves to the yard when you do. -->
+        <div class="walk-ui" id="walk-ui">
+          <p class="how" id="how"></p>
+          <div class="stick" id="stick" aria-hidden="true"><i id="knob"></i></div>
+          <button class="chip carry" type="button" id="carry" hidden></button>
+          <button class="chip open-menu" type="button" id="open-menu" data-text="houseMenu"></button>
+        </div>
       </div>
 
       <!-- Shown only if a device cannot show the 3D room -->
@@ -307,13 +314,14 @@
       </div>
     </section>
 
-    <!-- Handaan Alchemy: the main game, on the bilao in the middle of the table (js/handaan.js) -->
+    <!-- Handaang Any-any: the main game, on the bilao in the middle of the table (js/handaan.js) -->
     <section class="screen handaan" data-screen="bilao" hidden>
       <a class="back" href="#sala" data-label="backToSala"></a>
-      <h1 tabindex="-1">Handaan Alchemy</h1>
+      <h1 tabindex="-1">Handaang <span>Any-any</span></h1>
       <a class="handaan-count" id="handaan-count" href="#book" hidden></a>
       <div class="handaan-game" id="handaan-game" hidden>
         <div class="handaan-table">
+          <button class="clue-open" type="button" id="clue-open" aria-haspopup="dialog"><img src="assets/icons/lola.png" alt=""><span data-text="clueOpen"></span></button>
           <div class="handaan-bilao" id="handaan-bilao">
             <button class="slot slot-first" type="button" id="slot-1"></button>
             <span class="handaan-plus" aria-hidden="true">+</span>
@@ -334,7 +342,7 @@
 
     <!-- Everything you can discover -->
     <section class="screen page wide" data-screen="book" hidden>
-      <a class="back" href="#bilao">Handaan Alchemy</a>
+      <a class="back" href="#bilao">Handaang Any-any</a>
       <h1 class="sign" tabindex="-1" data-text="bookTitle"></h1>
       <div class="sheet">
         <p class="tag" id="book-count"></p>
@@ -344,8 +352,10 @@
       </div>
     </section>
 
-    <!-- The yard, where everyone plants a resolution (js/wall.js) -->
+    <!-- The yard, where everyone plants a resolution (js/wall.js and js/sala3d-garden.js).
+         Devices without 3D get the list of plants instead. -->
     <section class="screen shared-yard" data-screen="home" hidden>
+      <div class="sala-3d" id="yard-3d"><p class="sala-loading" data-text="yardOpening"></p></div>
       <div class="yard-head">
         <div class="yard-sky" aria-hidden="true">
           <div class="clouds"></div>
@@ -356,7 +366,10 @@
         <a class="back" href="#sala" data-text="backToSala"></a>
         <h1 class="sign" tabindex="-1" data-text="yardTitle"></h1>
         <p class="yard-intro" data-text="yardIntro"></p>
-        <button class="button" type="button" id="plant-open" data-text="plantYours"></button>
+        <div class="yard-buttons">
+          <button class="chip" type="button" id="garden-more" data-text="gardenMore" hidden></button>
+          <button class="button" type="button" id="plant-open" data-text="plantYours"></button>
+        </div>
       </div>
       <div class="yard-grass">
         <div class="pet" id="pet">
@@ -481,6 +494,11 @@
 
       <h2 data-text="aboutOutsideTitle"></h2>
       <p data-text="aboutOutside"></p>
+
+      <h2 data-text="aboutRightsTitle"></h2>
+      <p data-text="aboutRights"></p>
+      <p data-text="aboutPosts"></p>
+      <p data-text="aboutCredits"></p>
       </div>
     </section>
   </main>
@@ -495,7 +513,7 @@
     </form>
   </dialog>
 
-  <!-- What you discovered in Handaan Alchemy -->
+  <!-- What you discovered in Handaang Any-any -->
   <dialog class="reveal" id="reveal" aria-labelledby="reveal-name">
     <p class="reveal-rarity" id="reveal-rarity"></p>
     <div class="reveal-stage"><span id="reveal-icon"></span></div>
@@ -503,11 +521,26 @@
     <p class="reveal-line" id="reveal-line"></p>
     <p class="reveal-mix" id="reveal-mix"></p>
     <div class="reveal-extra" id="reveal-extra"></div>
+    <p class="reveal-near" id="reveal-near"></p>
     <form method="dialog" class="actions">
       <button class="button button-quiet button-small" type="button" id="reveal-share" data-text="storyShare"></button>
       <button class="button button-small" autofocus data-text="keepMixing"></button>
     </form>
     <p class="reveal-note" id="reveal-note" role="status"></p>
+  </dialog>
+
+  <!-- Clues to a secret recipe, from Lola -->
+  <dialog class="clue" id="clue" aria-labelledby="clue-title">
+    <img class="clue-lola" src="assets/icons/lola.png" alt="">
+    <h2 id="clue-title" data-text="clueTitle"></h2>
+    <p id="clue-count"></p>
+    <div class="clue-secret"><span id="clue-icon"></span><p id="clue-line"></p></div>
+    <ul class="clue-list" id="clue-list" role="status"></ul>
+    <div class="actions">
+      <button class="button button-quiet button-small" type="button" id="clue-other" data-text="clueOther"></button>
+      <button class="button button-quiet button-small" type="button" id="clue-more" data-text="clueMore"></button>
+      <button class="button button-small" type="button" id="clue-try" data-text="clueTry"></button>
+    </div>
   </dialog>
   <canvas class="party" id="party" popover="manual" aria-hidden="true"></canvas>
 
@@ -573,7 +606,7 @@
   <p class="message" id="message" role="status"></p>
 
   <noscript>
-    <p class="notice">“Oh, tapos?” needs JavaScript to work.</p>
+    <p class="notice">“Oh, Tapos?” needs JavaScript to work.</p>
   </noscript>
 
   <script src="js/words.js"></script>
@@ -583,6 +616,7 @@
   <script src="js/app.js"></script>
   <script src="js/house.js"></script>
   <script src="js/sounds.js"></script>
+  <script src="js/music.js"></script>
   <script src="js/games.js"></script>
   <script src="js/share.js"></script>
   <script src="js/wall.js"></script>

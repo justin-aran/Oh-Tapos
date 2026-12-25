@@ -210,7 +210,15 @@ const Play3D = (() => {
       swings.forEach(hang);
       return hasMoved;
     }
-    return { push, step, tap, ball, chairs, swings };
+    // The ball rolls back from something round at x, z.
+    function bounceOff(x, z, r) {
+      const dx = ball.position.x - x, dz = ball.position.z - z, far = Math.hypot(dx, dz) || 0.001;
+      if (!r || far > r + BALL || ball.position.y > 0.5) return;
+      const into = -(go.x * dx + go.z * dz) / far;
+      if (into > 0) { go.x += dx / far * into * 1.6; go.z += dz / far * into * 1.6; }
+      else if (go.lengthSq() < 0.01) go.set(dx / far * 0.5, 0, dz / far * 0.5);
+    }
+    return { push, step, tap, bounceOff, ball, chairs, swings };
   }
 
   // ---------- Fireflies and moths ----------
@@ -332,9 +340,9 @@ const Play3D = (() => {
       c.textAlign = "center";
       c.textBaseline = "middle";
       c.lineJoin = "round";
-      c.font = '700 170px Burbank, "Arial Narrow", sans-serif';
+      c.font = '700 170px "Londrina Solid", "Arial Narrow", sans-serif';
       const wide = c.measureText(text).width;
-      if (wide > 940) c.font = `700 ${Math.floor(170 * 940 / wide)}px Burbank, "Arial Narrow", sans-serif`;
+      if (wide > 940) c.font = `700 ${Math.floor(170 * 940 / wide)}px "Londrina Solid", "Arial Narrow", sans-serif`;
       long = Math.min(940, wide) / 256 + 0.15;
       [[128, "#FFD84A", "#4B2A1C"], [384, "#C9652B", "#4B2A1C"]].forEach(([y, fill, line]) => {
         c.lineWidth = 26;

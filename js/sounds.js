@@ -30,6 +30,7 @@ const Sound = (() => {
       const Kind = window.AudioContext ?? window.webkitAudioContext;
       if (!Kind) return false;
       context = new Kind();
+      context.onstatechange = () => Music.refresh();  // some phones need a moment to start
       const limit = context.createDynamicsCompressor();
       main = context.createGain();
       main.gain.value = volume;
@@ -88,7 +89,7 @@ const Sound = (() => {
   }
 
   // A cartoon voice: a buzz pushed through the three hums that make a vowel.
-  const VOWELS = { a: [800, 1250, 2600], o: [480, 850, 2500], u: [330, 750, 2300] };
+  const VOWELS = { a: [800, 1250, 2600], o: [480, 850, 2500], u: [330, 750, 2300], i: [340, 2100, 3000], e: [560, 1750, 2600] };
   function voice(c, out, at, { pitch, loud, vowels }) {
     [1, 0.6, 0.18].forEach((strength, hum) => {
       tone(c, out, at, {
@@ -210,6 +211,46 @@ const Sound = (() => {
       tone(c, out, at, { pitch: [[0, 320], [0.07, 900]], loud: [[0, 0.5], [0.09, 0]] });
       hiss(c, out, at, { loud: [[0.05, 0.12], [0.16, 0]], filter: { type: "bandpass", pitch: [[0, 1800]] } });
     },
+    // The wind in your ears while you fly to the house: a gust, then it settles.
+    // As long as the flight in js/entrance.js.
+    swoosh(c, out, at) {
+      hiss(c, out, at, { loud: [[0, 0], [0.28, 0.95], [0.8, 0.5], [1.7, 0.2], [2.7, 0]], filter: { type: "bandpass", q: 0.8, pitch: [[0, 260], [0.35, 1250], [1.1, 620], [2.7, 220]] } });
+      hiss(c, out, at, { loud: [[0, 0], [0.4, 0.55], [1.4, 0.3], [2.8, 0]], filter: { type: "lowpass", pitch: [[0, 160], [0.4, 420], [2.8, 130]] } });
+      // Thin whistling air, rising and falling
+      hiss(c, out, at, { loud: [[0.05, 0], [0.45, 0.16], [0.9, 0.06], [1.3, 0.1], [2.2, 0]], filter: { type: "bandpass", q: 7, pitch: [[0, 900], [0.45, 2300], [0.95, 1500], [1.35, 1800], [2.2, 800]] } });
+    },
+    // The cat. Never quite the same twice.
+    meow(c, out, at) {
+      const high = 0.88 + Math.random() * 0.3, long = 0.55 + Math.random() * 0.4;
+      voice(c, out, at, {
+        pitch: [[0, 430 * high], [0.12, 640 * high], [long * 0.55, 700 * high], [long, 420 * high]],
+        loud: [[0, 0], [0.07, 0.5], [long * 0.5, 0.75], [long * 0.8, 0.35], [long, 0]],
+        vowels: [[0, "i"], [0.14, "e"], [long * 0.5, "a"], [long, "u"]]
+      });
+    },
+    // A short "mrrp?" when it is lifted or bumped
+    mrrp(c, out, at) {
+      voice(c, out, at, {
+        pitch: Array.from({ length: 13 }, (x, i) => [i * 0.025, (330 + i * 24) * (i % 2 ? 1.07 : 0.95)]),
+        loud: [[0, 0], [0.03, 0.55], [0.2, 0.5], [0.32, 0]],
+        vowels: [[0, "u"], [0.16, "e"], [0.32, "i"]]
+      });
+    },
+    purr(c, out, at) {
+      [0, 0.95, 1.9].forEach((from, breath) => {
+        const beats = 22, long = 0.85;
+        const loud = Array.from({ length: beats * 2 + 1 }, (x, i) => [from + i * long / beats / 2, (i % 2 ? 0.75 : 0.06) * Math.sin(Math.PI * i / beats / 2)]);
+        hiss(c, out, at, { loud, filter: { type: "lowpass", q: 2, pitch: [[0, breath % 2 ? 330 : 240]] } });
+        tone(c, out, at, { type: "sawtooth", pitch: [[from, breath % 2 ? 58 : 50]], loud: loud.map(([time, value]) => [time, value * 0.45]), filter: { type: "lowpass", pitch: [[0, 260]] } });
+      });
+    },
+    // The dog in the yard
+    arf(c, out, at) {
+      [0, 0.24].forEach((from) => {
+        voice(c, out, at + from, { pitch: [[0, 260], [0.04, 420], [0.15, 190]], loud: [[0, 0], [0.015, 0.9], [0.07, 0.7], [0.16, 0]], vowels: [[0, "a"], [0.15, "u"]] });
+        hiss(c, out, at + from, { loud: [[0, 0.25], [0.06, 0]], filter: { type: "bandpass", pitch: [[0, 1100]] } });
+      });
+    },
     clink(c, out, at) {
       clang(c, out, at, 2100, 0.24, 0.5, [1, 1.48, 2.3]);
       clang(c, out, at + 0.13, 2500, 0.18, 0.4, [1, 1.48, 2.3]);
@@ -239,9 +280,14 @@ const Sound = (() => {
     speechSynthesis.speak(words);
   }
 
-  function once(name, output = main) {
+  // "loud" is 1 or less, for things that are further away.
+  function once(name, loud = 1) {
     if (!start()) return;
-    recipes[name](context, output ?? main, context.currentTime + 0.03);
+    const output = context.createGain();
+    output.gain.value = loud;
+    output.connect(main);
+    recipes[name](context, output, context.currentTime + 0.03);
+    setTimeout(() => output.disconnect(), 8000);
     if (name === "pinggan") speak();
   }
 
@@ -281,6 +327,26 @@ const Sound = (() => {
   return {
     once, repeat, stop, recipes,
     stopAll: () => [...playing.keys()].forEach(stop),
+    context: () => context,
+    // Gives true if sound can play now.
+    async wake() {
+      const nap = (time) => new Promise((done) => setTimeout(done, time));
+      // Before the first tap, most browsers allow no sound. Try with a spare one,
+      // because one that is refused stays slow to wake up later.
+      if (!context && navigator.userActivation?.hasBeenActive === false) {
+        const Kind = window.AudioContext ?? window.webkitAudioContext;
+        if (!Kind) return false;
+        const spare = new Kind();
+        await Promise.race([spare.resume(), nap(300)]);
+        const isAllowed = spare.state === "running";
+        spare.close();
+        if (!isAllowed) return false;
+      }
+      if (!start()) return false;
+      await Promise.race([context.resume(), nap(500)]);
+      return context.state === "running";
+    },
+    isAwake: () => context?.state === "running",
     isPlaying: (name) => playing.has(name),
     count: () => playing.size,
     setVolume(value) {
@@ -325,6 +391,7 @@ function showSounds() {
   find("sound-stop").disabled = Sound.count() === 0;
   find("radio").classList.toggle("is-on", Sound.count() > 0);
   find("hush").hidden = Sound.count() === 0 || ["sounds", "welcome"].includes(currentPlace().screen);
+  Music.refresh();
 }
 
 find("sound-repeat").addEventListener("click", () => {

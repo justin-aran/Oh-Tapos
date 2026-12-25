@@ -2,19 +2,26 @@
 
 /* ---------- The sala ---------- */
 .sala { position: relative; }
-/* The name of the site, in the corner of the room */
-.site-name {
+/* The name of the site, in the corner of the room, with a dog behind it */
+.site-sign { position: absolute; z-index: 3; top: 12px; left: 12px; }
+.site-name { position: relative; margin: 0; padding: 2px 4px 4px; font: 400 min(2.1rem, 9.4vw)/1.25 var(--title-font); letter-spacing: 0; white-space: nowrap; }
+.site-sign img {
   position: absolute;
-  z-index: 3;
-  top: 12px;
-  left: 12px;
-  margin: 0;
-  padding: 2px 4px 4px;
-  font: 400 min(2.5rem, 11vw)/1.05 var(--title-font);
-  letter-spacing: 0;
-  white-space: nowrap;
-  pointer-events: none;
+  top: -8px;
+  right: 0;
+  width: 92px;
+  height: 80px;
+  object-fit: cover;
+  object-position: 50% 0;
+  border-radius: 0 0 46px 46px;
+  opacity: 0;
+  transform: translateX(-12px);
+  transition: transform 0.3s, opacity 0s 0.3s;
 }
+.site-name { transition: transform 0.3s var(--bouncy); }
+/* The dog leans out from behind the right side. The sign stays, and only pops a little. */
+.site-sign:is(:hover, .is-peeking) img { opacity: 1; transform: translateX(min(68px, 17vw)) rotate(14deg); transition: transform 0.45s var(--bouncy); }
+.site-sign:is(:hover, .is-peeking) .site-name { transform: scale(1.04); }
 
 @keyframes ring { to { rotate: 360deg; } }
 

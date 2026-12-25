@@ -397,8 +397,8 @@ const Room3D = (() => {
     calendar: () => paint(256, 352, (c) => {
       c.fillStyle = "#FFFDF4"; c.fillRect(0, 0, 256, 352);
       c.fillStyle = "#C93D33"; c.fillRect(0, 0, 256, 84);
-      c.fillStyle = "#fff"; c.font = '700 60px Burbank, sans-serif'; c.textAlign = "center"; c.fillText("2027", 128, 64);
-      c.font = '700 28px Burbank, sans-serif';
+      c.fillStyle = "#fff"; c.font = '700 60px "Londrina Solid", sans-serif'; c.textAlign = "center"; c.fillText("2027", 128, 64);
+      c.font = '700 28px "Londrina Solid", sans-serif';
       for (let day = 1; day <= 31; day++) {
         const spot = day + 4;
         c.fillStyle = spot % 7 === 0 ? "#B5281F" : LINE;
@@ -671,11 +671,11 @@ const Room3D = (() => {
           }
         }));
 
-      // The bilao, where Handaan Alchemy is played
+      // The bilao, where Handaang Any-any is played
       b.thing("bilao", () => {
       b.pole("#C9874F", 0.5, 0.46, 0.05, 0, 0.845, 0);
       b.ring("#DDB05C", 0.49, 0.028, 0, 0.875, 0, { turn: [Math.PI / 2, 0, 0] });
-      // What you mix in Handaan Alchemy, on a banana leaf
+      // What you mix in Handaang Any-any, on a banana leaf
       [-0.5, 0.2, 0.9].forEach((turn) => b.ball("#5FA64A", 0.42, 0, 0.872, 0, { size: [1, 0.03, 0.42], turn: [0, turn, 0] }));
       // Shanghai
       [[0, 0.21], [0, 0.135], [0, 0.06], [0, -0.015], [1, 0.172], [1, 0.097], [1, 0.022], [2, 0.135], [2, 0.06]].forEach(([floor, z], i) => {
@@ -951,37 +951,6 @@ const Room3D = (() => {
     plant(3.4, 2.9, 1.05);
     plant(-3.7, -2.15, 0.75);
 
-    // A cat, asleep on the mat
-    const fur = builder();
-    fur.ball("#E8954A", 0.2, 0, 0, 0, { size: [1.15, 0.72, 0.9] });
-    [-0.09, 0, 0.09].forEach((x) => fur.ball("#C9742F", 0.05, x, 0.12 - Math.abs(x) * 0.22, 0, { size: [0.5, 0.62, 2.1], line: false }));
-    const head = builder();
-    head.ball("#E8954A", 0.105, 0, 0, 0, { size: [1.05, 0.9, 0.95] });
-    head.ball("#FFF3DC", 0.045, 0, -0.03, 0.075, { size: [1.2, 0.8, 0.8], line: false });
-    head.ball("#D9604A", 0.012, 0, -0.012, 0.108, { line: false });
-    [-1, 1].forEach((side) => {
-      head.add(new T.ConeGeometry(0.035, 0.07, 8), "#C9742F", side * 0.062, 0.095, 0);
-      head.box(LINE, 0.032, 0.007, 0.008, side * 0.043, 0.012, 0.092, { round: 0.003, line: false });
-    });
-    const curl = builder();
-    for (let i = 0; i < 16; i++) curl.ball(i > 12 ? "#FFF3DC" : i % 5 > 2 ? "#C9742F" : "#E8954A", 0.036, Math.cos(1.2 + i * 0.1) * 0.25, 0, Math.sin(1.2 + i * 0.1) * 0.22, { line: false });
-    const [belly, face, tail] = [fur, head, curl].map((part) => part.finish());
-    const cat = new T.Group();
-    belly.position.y = 0.13;
-    face.position.set(0.17, 0.1, 0.13);
-    face.rotation.set(0.15, 0.5, -0.2);
-    tail.position.set(-0.03, 0.045, 0.02);
-    cat.add(belly, face, tail);
-    cat.position.set(-1.95, 0.012, 1.0);
-    cat.rotation.y = 0.5;
-    scene.add(cat);
-    stops(-1.95, 1.0, 0.42, 0.36);
-    lively.push((time) => {
-      belly.scale.y = 1 + Math.sin(time * 1.7) * 0.035;
-      face.position.y = 0.1 + Math.sin(time * 1.7 - 0.5) * 0.004;
-      tail.rotation.y = Math.max(0, Math.sin(time * 0.7)) ** 6 * Math.sin(time * 6) * 0.22;
-    });
-
     await breathe();
     // Wires of the string lights
     const wires = [-1, 1].map((side) => new T.CatmullRomCurve3([-3.2, -1.6, 0, 1.6, 3.3].flatMap((z, i, all) =>
@@ -1091,7 +1060,7 @@ const Room3D = (() => {
       c.strokeStyle = "#2A1B3D"; c.lineWidth = 9; c.lineCap = "round";
       c.beginPath(); c.moveTo(52, 190); c.quadraticCurveTo(58, 130, 82, 92); c.stroke();
       for (let i = 0; i < 6; i++) { const a = i * 1.05 + Math.sin(time) * 0.05; c.lineWidth = 7; c.beginPath(); c.moveTo(82, 92); c.quadraticCurveTo(82 + Math.cos(a) * 30, 78 + Math.sin(a) * 16, 82 + Math.cos(a) * 46, 96 + Math.sin(a) * 26); c.stroke(); }
-      c.textAlign = "center"; c.font = '700 54px Burbank, "Arial Narrow", sans-serif';
+      c.textAlign = "center"; c.font = '700 54px "Londrina Solid", "Arial Narrow", sans-serif';
       c.lineWidth = 12; c.lineJoin = "round"; c.strokeText(title, 160, 62);
       c.fillStyle = "#FFF6E0"; c.fillText(title, 160, 62);
       screenPicture.needsUpdate = true;

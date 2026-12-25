@@ -6,3 +6,4 @@ if (performance.getEntriesByType("navigation")[0]?.type === "reload") history.re
 showScene();
 showWords();
 petWags();
+Music.refresh();

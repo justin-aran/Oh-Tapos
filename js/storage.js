@@ -30,8 +30,9 @@ const TinyStorage = (() => {
       letter: null,
       still: false,   // true if animations are turned off
       dark: false,    // true in dark mode, with the lights of the sala off
+      music: true,    // the quiet guitar and voices in the background
       house: emptyHouse(),
-      handaan: { found: [], sound: false }  // Handaan Alchemy: what was discovered, in order
+      handaan: { found: [], sound: false }  // Handaang Any-any: what was discovered, in order
     };
   }
 
@@ -153,6 +154,7 @@ const TinyStorage = (() => {
     };
     data.still = saved.still === true;
     data.dark = saved.dark === true;
+    data.music = saved.music !== false;
     delete data.simple;  // from when there was also a drawn sala
 
     const lostLetter = Boolean(saved.letter) && !data.letter && !data.draft;

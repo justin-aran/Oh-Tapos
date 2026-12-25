@@ -71,6 +71,7 @@
 .shared-yard { --px: 2px; min-height: 100vh; background: #9CCB6B; }
 .yard-head { position: relative; isolation: isolate; padding: 14px 1rem 92px; text-align: center; }
 .yard-head > .back { display: flex; width: fit-content; }
+.yard-buttons { display: grid; justify-items: center; }
 .yard-head > .sign { margin: 0 auto; }
 .yard-intro { max-width: 26rem; margin: 0.6rem auto 1rem; font-weight: 700; text-wrap: balance; }
 .yard-sky { --ground: 0px; position: absolute; z-index: -1; inset: 0; overflow: hidden; background: linear-gradient(#7FCFE4, #D6F2F5 80%); }

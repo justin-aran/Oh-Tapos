@@ -369,7 +369,14 @@ const Yard3D = (() => {
     scene.add(hole);
 
     return {
-      scene, lively, sky, field, land: garden, way: flight,
+      scene, lively, sky, field, land: garden, way: flight, dog, solid,
+      // The shadows follow you: in front of the house, or out in the garden
+      shineOn(isGarden) {
+        const z = isGarden ? 13 : 3;
+        sun.position.set(-9, 13, z + 14);
+        sun.target.position.set(0, isGarden ? 0 : 1, z);
+        sun.target.updateMatrixWorld();
+      },
       // How the sala shows through the door: "joined" (shader), "over" or "none"
       setDoor(way) {
         hole.visible = way === "joined";

@@ -162,7 +162,7 @@ function showScreen() {
   Entrance.refresh(place.screen === "welcome");
 
   const heading = currentHeading().textContent;
-  document.title = heading === "Oh, tapos?" ? heading : `${heading} | Oh, tapos?`;
+  document.title = heading === "Oh, Tapos?" ? heading : `${heading} | Oh, Tapos?`;
 }
 
 function currentHeading() {
@@ -226,7 +226,8 @@ find("backup-restore").addEventListener("click", () => find("backup-file").click
 find("backup-file").addEventListener("change", async () => {
   const file = find("backup-file").files[0];
   if (!file) return;
-  const copy = TinyStorage.readCopy(await file.text().catch(() => ""));
+  const isTooBig = file.size > 2000000;  // a real copy is much smaller
+  const copy = isTooBig ? null : TinyStorage.readCopy(await file.text().catch(() => ""));
   find("backup-file").value = "";  // so the same file can be picked again
 
   find("backup-error").textContent = copy ? "" : t("backupWrongFile");
@@ -252,5 +253,7 @@ function restoreCopy(copy) {
     return;
   }
   showScene();
+  showDark();
+  Music.refresh();
   goTo("#sala", t(copy.isComplete ? "restored" : "partlyRestored"));
 }

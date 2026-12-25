@@ -30,6 +30,7 @@ const Entrance = (() => {
   const FLIGHT = 2600;   // how long it takes, in milliseconds
   const FAR = 125;       // how far away it starts, in meters
   let flight = 1;
+  let isFlying = false;
   let hurry = 1;         // it goes faster when someone already scrolls or taps
   let tellArrived;
   const arrival = new Promise((done) => { tellArrived = done; });
@@ -130,6 +131,7 @@ const Entrance = (() => {
     stage.style.setProperty("--aside", aside);
     stage.classList.toggle("is-cleared", aside === 1);
     stage.classList.toggle("is-walking", p > 0.004);
+    if (p > 0.02 && !flight && Sound.isAwake()) swoosh();
     draw3d(p);
   }
 
@@ -144,6 +146,10 @@ const Entrance = (() => {
     if (!Sala3D.approach({ z, width, height, full: height + extra, x, y: y - extra, fly: flight })) return;
     get("stage").classList.remove("is-loading");
     if (!flight) return;
+    if (!isFlying) {
+      isFlying = true;
+      swoosh();
+    }
     // Whatever happens, nobody stays up in the air.
     if (!landing) landing = setTimeout(() => { if (flight) { land(); again(); } }, FLIGHT + 1500);
     wake();
@@ -158,6 +164,17 @@ const Entrance = (() => {
     if (flown > 0.84) get("stage").classList.remove("is-arriving");  // the title drops in
     if (flown === 1) land();
   }
+
+  // The sound of wind, once, during the first zoom where the browser allows it.
+  // Most browsers stay silent until the visitor taps or presses something.
+  let isHeard = false;
+  async function swoosh() {
+    if (isHeard || !data.music || !(await Sound.wake()) || isHeard) return;
+    if (flight ? flown > 0.5 : !sizes) return;  // too late, the zoom is almost over
+    isHeard = true;
+    Sound.once("swoosh");
+  }
+  ["pointerup", "click", "keydown"].forEach((kind) => window.addEventListener(kind, () => { if (isFlying && flight) swoosh(); }));
 
   function land() {
     flight = 0;
@@ -175,7 +192,7 @@ const Entrance = (() => {
     const passed = Math.max(0, Math.min(100, time - lastTime)) || 0;
     lastTime = time;
 
-    if (flight !== 0 && Sala3D.yard) fly(passed);
+    if (flight !== 0 && isFlying) fly(passed);
     if (autoWalk && scrolled() < 1) window.scrollBy(0, sizes.walk * passed / 2600);
 
     const next = goal();
@@ -186,7 +203,7 @@ const Entrance = (() => {
     draw(place);
 
     if (place > 0.99) enter();
-    else if (autoWalk || flight || place !== goal()) wake();
+    else if (autoWalk || (flight && isFlying) || place !== goal()) wake();
   }
 
   function wake() {
@@ -216,11 +233,12 @@ const Entrance = (() => {
   get("come-in").addEventListener("click", (event) => {
     if (!sizes) return;  // no animations: just follow the link
     event.preventDefault();
+    swoosh();
     autoWalk = true;
     wake();
   });
   ["wheel", "touchstart", "keydown"].forEach((kind) =>
-    window.addEventListener(kind, () => { autoWalk = false; if (Sala3D.yard) hurry = 3; }, { passive: true }));
+    window.addEventListener(kind, () => { autoWalk = false; if (isFlying && flown > 0.1) hurry = 3; }, { passive: true }));
 
   function again() {
     if (sizes) {

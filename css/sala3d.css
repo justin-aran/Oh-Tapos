@@ -6,8 +6,20 @@
 
 /* The room, or the list for devices without 3D */
 .in-3d .sala .home-below { display: none; }
+/* In the 3D yard, only the signs and the buttons lie over the garden. */
+.in-3d :is(.yard-sky, .yard-intro, .plots, .yard-grass > :is(.pet, .test-note, .show-more)) { display: none; }
+.in-3d .yard-grass { display: contents; }
+.in-3d .yard-head { position: static; padding: 0; }
+.in-3d .yard-head > :is(.sign, .back) { position: fixed; z-index: 3; left: 12px; margin: 0; }
+.in-3d .yard-head > .sign { top: 12px; padding-inline: 0; }
+.in-3d .yard-head > .back { top: 84px; }
+.in-3d .yard-buttons { position: fixed; z-index: 3; right: 14px; bottom: calc(80px + env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 0.6rem; }
+.in-3d .shared-yard .post-status { position: fixed; z-index: 3; top: 40%; right: 1rem; left: 1rem; pointer-events: none; }
+.in-3d .shared-yard .post-status p { width: fit-content; margin: 0 auto 0.75rem; padding: 0.5rem 1rem; border-radius: 14px; background: var(--paper); }
+.in-3d .shared-yard .post-status .chip { pointer-events: auto; }
+.in-3d .shared-yard .how { top: 9.5rem; }
 :root:not(.in-3d) .sala-3d { display: none; }
-.in-3d .site-name { position: fixed; }
+.in-3d .site-sign { position: fixed; }
 
 .sala-3d { position: fixed; inset: 0; overflow: hidden; contain: strict; background: #8F5533; }
 .view-3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -74,7 +86,7 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 
 .sala-loading { position: absolute; inset: 45% 1rem auto; margin: 0; color: #FFF6E0; font: 600 1.5rem/1.3 var(--heading-font); letter-spacing: 0.02em; text-align: center; }
 /* No joystick until there is a room to walk in */
-.sala-loading:not([hidden]) ~ :is(.how, .stick) { display: none; }
+.sala-loading:not([hidden]) ~ .walk-ui { visibility: hidden; }
 
 /* The joystick. The space around the circle also counts as the joystick. */
 .stick {
@@ -117,12 +129,13 @@ html:has(.loader p:empty) nav { visibility: hidden; }
   75% { transform: rotate(-1deg) scale(0.97, 1.035); }
 }
 
+.carry { position: fixed; z-index: 2; right: 14px; bottom: calc(76px + env(safe-area-inset-bottom)); }
 .open-menu { position: fixed; z-index: 2; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); }
 
 .how {
   position: fixed;
   z-index: 2;
-  top: 5.5rem;
+  top: 8.75rem;
   left: 50%;
   width: max-content;
   max-width: min(26rem, calc(100% - 1.5rem));
@@ -139,10 +152,10 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 .how.is-done { opacity: 0; }
 
 /* The joystick is at the bottom left, so "Stop sounds" moves up. */
-.in-3d .hush { top: 5.5rem; bottom: auto; }
+.in-3d .hush { top: 9.6rem; bottom: auto; }
 
 .house-menu { width: min(44rem, calc(100% - 1rem)); }
 .house-menu form { float: right; }
 .house-menu .sala-list { clear: both; margin-block: 0.5rem 1rem; }
-.sala .home-below { padding-top: 5.5rem; }
+.sala .home-below { padding-top: 8.6rem; }
 .sala #retry-3d { margin-block: 1rem 1.75rem; }

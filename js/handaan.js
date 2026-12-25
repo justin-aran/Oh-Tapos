@@ -1,4 +1,4 @@
-// Handaan Alchemy: mix two things on the bilao and see what comes out.
+// Handaang Any-any: mix two things on the bilao and see what comes out.
 //
 // The things and the combos are in assets/data/elements.json and recipes.json.
 // The pictures are in assets/icons/, with the same names as the "id" there.
@@ -79,8 +79,14 @@ const Handaan = (() => {
       state = "failed";
     }
     if (["bilao", "book"].includes(currentPlace().screen)) showScreen();
-    // Get the other pictures ready, so a discovery never pops out empty.
-    if (state === "ready") [...elements, ...recipes].forEach(({ id }) => { new Image().src = iconOf(id); });
+    if (state === "ready") getPictures();
+  }
+
+  // Gets the other pictures ready, so a discovery never pops out empty.
+  // One after the other, so that they never keep the page itself waiting.
+  async function getPictures() {
+    await loadPicture("assets/paper.svg").catch(() => null);
+    for (const { id } of [...elements, ...recipes]) await loadPicture(iconOf(id)).catch(() => null);
   }
 
   function showState() {
@@ -100,6 +106,7 @@ const Handaan = (() => {
     if (state !== "ready") return;
     const count = found().length;
     find("handaan-count").textContent = t("handaanFound", { n: count, all: recipes.length });
+    find("clue-open").hidden = !secrets().length;
     drawSlots();
     drawTray();
     if (!isMixing) say();
@@ -267,6 +274,61 @@ const Handaan = (() => {
   window.addEventListener("pointerup", drop);
   window.addEventListener("pointercancel", drop);
 
+  // ---------- Lola's clues ----------
+
+  // Special recipes you did not find yet, but already have both parts of
+  function secrets() {
+    const have = new Set([...unlocked().map((item) => item.id), ...found()]);
+    return recipes.filter(({ id, mix }) => !isFound(id) && mix.every((part) => have.has(part)));
+  }
+
+  let clue = null;  // { id, known }: which secret, and how many of its parts Lola told you about
+  function drawClue() {
+    const list = secrets();
+    if (!list.some(({ id }) => id === clue?.id)) clue = { id: list[0].id, known: 0 };
+    const recipe = itemOf(clue.id), [first, second] = recipe.mix.map(itemOf);
+    find("clue-count").textContent = t("clueCount", { n: found().length, all: recipes.length });
+    find("clue-icon").replaceChildren(makeIcon(recipe.id));
+    find("clue-line").textContent = recipe.line.startsWith("'") ? recipe.line : `“${recipe.line}”`;
+    const told = [
+      [makeIcon(first.id), t("clueFirst", { name: first.name })],
+      [make("b", "", "?"), t(`clueSecond_${second.group ?? "found"}`, { letter: second.name.replace(/^The /, "")[0] })]
+    ];
+    find("clue-list").replaceChildren(...told.slice(0, clue.known).map(([picture, words]) => {
+      const item = make("li");
+      item.append(picture, make("span", "", words));
+      return item;
+    }));
+    find("clue-more").hidden = clue.known === told.length;
+    find("clue-other").hidden = list.length < 2;
+  }
+
+  find("clue-open").addEventListener("click", () => {
+    if (isMixing || !secrets().length) return;
+    drawClue();
+    find("clue").showModal();
+    find("clue-try").focus();
+  });
+  find("clue-more").addEventListener("click", () => {
+    clue.known++;
+    drawClue();
+    if (find("clue-more").hidden) find("clue-try").focus();
+  });
+  find("clue-other").addEventListener("click", () => {
+    const list = secrets();
+    clue = { id: list[(list.findIndex(({ id }) => id === clue.id) + 1) % list.length].id, known: 0 };
+    drawClue();
+  });
+  find("clue-try").addEventListener("click", () => find("clue").close());
+  // The part Lola told you about jumps in the tray.
+  find("clue").addEventListener("close", () => { if (clue?.known) showInTray(itemOf(clue.id).mix[0], true); });
+
+  // After an ordinary mix: was one of the two part of a secret?
+  function nearWords(mixed) {
+    const best = mixed.map((id) => ({ id, n: secrets().filter(({ mix }) => mix.includes(id)).length })).sort((a, b) => b.n - a.n)[0];
+    return best.n ? t(best.n === 1 ? "nearSecret" : "nearSecrets", { name: itemOf(best.id).name, n: best.n }) : "";
+  }
+
   // ---------- The card ----------
 
   function showCard(recipe, { isNew = false, extra = null, mixed = null } = {}) {
@@ -291,6 +353,7 @@ const Handaan = (() => {
     find("reveal-mix").textContent = (mixed ?? recipe.mix ?? Inventions.partsOf(recipe.id))
       .map((id) => itemOf(id)?.name ?? Inventions.nameOf(id)).join(" + ");
     find("reveal-note").textContent = "";
+    find("reveal-near").textContent = !isNew ? "" : recipe.isInvention ? nearWords(mixed) : t("secretFound", { n: found().length, all: recipes.length });
 
     find("reveal-extra").hidden = !extra;
     find("reveal-extra").replaceChildren(...(extra ? [makeIcon(extra.id), make("span", "", t("unlockedNow", { name: extra.name }))] : []));
@@ -325,7 +388,7 @@ const Handaan = (() => {
   async function paintPicture(recipe) {
     const parts = Inventions.pictures(recipe.id);
     const [icons, bilao] = await Promise.all([Promise.all(parts.map((part) => loadPicture(iconOf(part.id)))), loadPicture("assets/bilao.svg"),
-      ...['400 90px "Transcity"', '700 90px "Burbank"', '600 40px "Burbank"', '500 40px "SF Pro Display"'].map((font) => document.fonts?.load(font).catch(() => null))]);
+      ...['400 90px "Yeseva One"', '700 90px "Londrina Solid"', '600 40px "Londrina Solid"', '500 40px "Inter"'].map((font) => document.fonts?.load(font).catch(() => null))]);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1080;
     const c = canvas.getContext("2d");
@@ -359,7 +422,7 @@ const Handaan = (() => {
       c.fillStyle = color;
       c.fillText(text, 540, y);
     };
-    const HEAD = 'SIZE "Burbank", "SF Pro Display", sans-serif';
+    const HEAD = 'SIZE "Londrina Solid", "Inter", sans-serif';
     c.font = `600 ${HEAD.replace("SIZE", "44px")}`;
     const rarity = t(`rarity_${recipe.rarity}`);
     const wide = c.measureText(rarity).width + 70;
@@ -373,7 +436,7 @@ const Handaan = (() => {
     words(rarity, 678, 44, `600 ${HEAD}`, ink, 700);
     words(recipe.name, 782, 100, `700 ${HEAD}`, "#FFF6E0", 920, 22);
     // A long joke goes on two lines, split near the middle
-    const TEXT = '500 SIZE "SF Pro Display", system-ui, sans-serif';
+    const TEXT = '500 SIZE "Inter", system-ui, sans-serif';
     c.font = TEXT.replace("SIZE", "42px");
     if (c.measureText(recipe.line).width <= 900) words(recipe.line, 872, 42, TEXT, ink, 900);
     else {
@@ -383,7 +446,7 @@ const Handaan = (() => {
       words(recipe.line.slice(0, cut), 864, 35, TEXT, ink, 920);
       words(recipe.line.slice(cut + 1), 906, 35, TEXT, ink, 920);
     }
-    words("Oh, tapos?", 968, 74, '400 SIZE "Transcity", Georgia, serif', "#FFF6E0", 700, 20);
+    words("Oh, Tapos?", 968, 74, '400 SIZE "Yeseva One", Georgia, serif', "#FFF6E0", 700, 20);
 
     return new Promise((done) => canvas.toBlob((blob) =>
       done(blob && new File([blob], `handaan-${recipe.id.replaceAll("~", "-")}.png`, { type: "image/png" })), "image/png"));
@@ -564,6 +627,7 @@ const Handaan = (() => {
     if (["bilao", "book"].includes(currentPlace().screen)) drawCard();
     else find("reveal").close();
   }
+  window.addEventListener("hashchange", () => { if (find("clue").open) find("clue").close(); });
   window.addEventListener("hashchange", refreshCard);
 
   return { drawGame, drawBook, recipeOf, get recipes() { return recipes; }, get elements() { return elements; } };

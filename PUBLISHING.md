@@ -1,4 +1,4 @@
-# How to put "Oh, tapos?" online for free
+# How to put "Oh, Tapos?" online for free
 
 You need a free account on **GitHub** or **Netlify**. Pick one. You do not need both.
 
@@ -11,7 +11,7 @@ You need a free account on **GitHub** or **Netlify**. Pick one. You do not need 
 - the `js` folder
 - the `assets` folder
 
-Make a new folder called `OhTapos-publish` somewhere else, such as your Desktop, and copy those four things into it. This keeps your planning documents, `reference` images and `old-design` folder private. The `tools` folder is only for redrawing the game icons, so it can stay home too. So can the `google` folder: its code runs in your Google account, not on the site.
+Make a new folder called `OhTapos-publish` somewhere else, such as your Desktop, and copy those four things into it. This keeps your planning documents, `reference` images and `old-design` folder private. `README.md` and the `docs` folder are the front page of your project on GitHub, so add them if you use GitHub. The `tools` folder is only for redrawing the game icons, so it can stay home too. So can the `google` folder: its code runs in your Google account, not on the site.
 
 **2. Connect Google.** Follow `google/SETUP.md`, so people can share posts and email letters. Until then, every post stays in one browser, and the site says it is in test mode.
 
@@ -56,16 +56,22 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The site opens on a real Android phone and a real iPhone.
 - [ ] You can plant a resolution in the yard, with a name and without one.
 - [ ] You can write, seal and delete a letter that is kept in the browser.
-- [ ] The font licenses for Burbank, SF Pro Display and Transcity allow use on a public website. If one does not, change its name in the "Colors and fonts" part at the top of `css/style.css` and leave its files out.
+- [ ] The three fonts are free for websites. Keep their `LICENSE-...txt` files in `assets/fonts`, and upload those too. If you add another font later, check that its license allows websites.
 - [ ] On the first page, scrolling takes you into the house and lands you in the 3D sala. Try this on a real phone.
 - [ ] The 3D sala: the joystick walks, dragging looks around, and it feels smooth on an older phone too.
 - [ ] Walking up to a thing turns its green outline yellow and shows its name. Tapping the thing opens it.
+- [ ] The cat in the sala: tap to pet it, drag it onto the table, and use **Carry the cat**. You never get stuck on it.
+- [ ] The yard is in 3D. You can walk, tap a sign to read it, and see your own plant grow after you plant it.
+- [ ] After loading, the flight to the house starts by itself. The wind can be heard during that zoom, or during the walk through the door, whichever comes after the first tap.
+- [ ] The copyright words on the About page (in `js/words.js`) and in `LICENSE.md` say what you want. You can put your own name there.
+- [ ] The music starts softly after the flight. The note in the corner turns it off, and it stays off after refreshing.
+- [ ] Handaang Any-any: the **Clue** button gives a hint without giving away the whole answer.
 - [ ] The two cabinets and the drawer open, with something different inside each time. The window takes you to the yard.
 - [ ] Refreshing the page goes back to the front of the house.
 - [ ] The small lamp in the corner turns dark mode on and off. In the 3D sala, the lights go out. After refreshing the page, your choice is still there.
 - [ ] In the sala, every thing opens its page, and **Back to the sala** brings you back.
-- [ ] Handaan Alchemy: on a real phone, tap two things and drag two things. Tita + Inaanak should make The Interrogation. After closing and opening the browser, your discoveries are still there.
-- [ ] Handaan Alchemy: **Share** on a card works on a phone.
+- [ ] Handaang Any-any: on a real phone, tap two things and drag two things. Tita + Inaanak should make The Interrogation. After closing and opening the browser, your discoveries are still there.
+- [ ] Handaang Any-any: **Share** on a card works on a phone.
 - [ ] Videoke: a song plays, and **Open on YouTube** works. Song owners can remove a video or stop it from playing on other sites, so check the songbook now and then. The list is at the top of `js/games.js`.
 - [ ] Sounds: listen to all 12 on a real phone. Check that an iPhone in silent mode behaves the way you expect.
 - [ ] Story card: **Save picture** and **Share** both work on a phone.
@@ -73,19 +79,28 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] On the About page, **Save a copy** downloads a file, and **Restore a copy** brings it back. Try this on the iPhone too.
 - [ ] Adding `?today=2027-12-01` to the online address does **nothing**. It only works on your own computer.
 
+## Keeping it safe
+
+- Turn on two-step sign-in for GitHub (or Netlify) and for the Google account. Someone who gets into one of those can change your site or read waiting letters. This matters more than anything in the code.
+- Never put a password in any file of this project. Everything in a public repository can be read by everyone, and older versions stay readable after you delete something.
+- If the site ever looks wrong, open the repository on GitHub, click **Commits**, and look for a change you did not make. Older versions are all still there.
+- Read "Keeping it safe" in `google/SETUP.md` for the posts and letters.
+
 ## Rules for changing the site after launch
 
 - Do not change `"tiny-year"` at the top of `js/storage.js`, even though the site has a new name. People would lose sight of their saved data.
 - All the words on the site are in `js/words.js`.
 - Do not rename `sampaguita`, `kalamansi` or `gumamela` in the code. Planted resolutions use those names. You can change the words people see.
-- Handaan Alchemy: the things are in `assets/data/elements.json` and the combos are in `assets/data/recipes.json`. You can change a `name`, a `line` or a `rarity`. Do not change an `id` after launch, because saved discoveries use it.
+- Handaang Any-any: the things are in `assets/data/elements.json` and the combos are in `assets/data/recipes.json`. You can change a `name`, a `line` or a `rarity`. Do not change an `id` after launch, because saved discoveries use it.
 - Any mix that is not in `recipes.json` makes an invention from the words in `assets/data/parts.json`. You can change those words, but not the `id`s. If you add a new thing to the game, give it a line there too. The rules for inventions are in `js/inventions.js`.
 - The game icons are in `assets/icons`, and each file is named after its `id`. `node tools/draw-icons.js` draws them all again, and replaces any you changed by hand.
 - The game does not work if you open `index.html` by double-clicking it, because browsers block it from reading its lists that way. Use a preview address or the online site.
 - Do not change the order of the grape questions (`grape1` to `grape12`) in `js/words.js`. Saved answers and wishes use those numbers.
 - To change the light of each season, edit `SEASONS` in `js/sala3d-room.js`. To make the dark sala lighter or darker, edit `DARK_MODE` just below it. The dark colors of the other pages are in `css/dark.css`. The glow and colors are in `js/sala3d-shader.js`. The chairs, ball and fireflies are in `js/sala3d-play.js`. What you see through the windows is in `js/sala3d-outside.js`, and what is inside the cabinets is in `js/sala3d-cabinets.js`.
 - The 3D house, dog and yard are in `js/sala3d-yard.js`. The length of the flight to the house is `FLIGHT` in `js/entrance.js` (2600 = 2.6 seconds). People without 3D, or with animations off, see a picture of the house instead, `assets/house-3d.webp`. The sala is only in 3D, so a device without 3D gets a list of everything in the house. If you change the house, that picture needs to be made again.
-- To change how fast people walk in the 3D sala, change `SPEED` at the top of `js/sala3d.js`. The furniture is in `js/sala3d-room.js`.
+- The background music is made by `js/music.js`. `LOUD` near the top is how loud everything is, and `TALK` is how loud the people are.
+- The line with `Content-Security-Policy` at the top of `index.html` lists the only places the site may load things from. If you add something from another website later and it does not show up, that line is the reason.
+- To change how fast people walk, change `SPEED` (sala) or `SPEED_YARD` (yard) in `js/sala3d.js`. The cat is in `js/sala3d-cat.js`, and the plants and signs of the yard are in `js/sala3d-garden.js`. The furniture is in `js/sala3d-room.js`.
 - Do not edit `js/lib/three.min.js`. It is Three.js, the free 3D engine (MIT license). Keep its license note.
 - To replace a drawing, save the new one with the same file name in `assets`.
 - Test on your computer first, then upload.

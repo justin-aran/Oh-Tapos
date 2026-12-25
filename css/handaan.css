@@ -1,4 +1,4 @@
-/* Handaan Alchemy. Colors and fonts are set in style.css. */
+/* Handaang Any-any. Colors and fonts are set in style.css. */
 
 .icon { position: relative; display: block; width: 64px; height: 64px; }
 .icon img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
@@ -19,14 +19,14 @@
 }
 @supports (height: 100svh) { .handaan { height: 100svh; } }
 
-.handaan > .back { position: absolute; z-index: 1; top: 14px; left: 12px; margin: 0; }
-.handaan > h1 { margin: 20px 76px 0; font: 700 min(2rem, 8.4vw)/1.1 var(--heading-font); letter-spacing: 0.02em; text-align: center; }
+.handaan > .back { position: absolute; z-index: 1; top: 12px; left: 12px; margin: 0; }
+.handaan > h1 { margin: 20px 76px 0; font: 700 min(2rem, 7.4vw)/1.1 var(--heading-font); letter-spacing: 0.02em; text-align: center; }
 .handaan-count { display: grid; align-items: center; width: fit-content; min-height: 44px; margin: 0 auto; padding: 0 0.75rem; color: var(--ink); font-weight: 700; text-underline-offset: 4px; }
 
 .handaan-game { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 
 /* The bilao is as big as the space allows. */
-.handaan-table { display: grid; flex: 1; min-height: 0; container-type: size; place-items: center; }
+.handaan-table { position: relative; display: grid; flex: 1; min-height: 0; container-type: size; place-items: center; }
 .handaan-bilao {
   display: flex;
   align-items: center;
@@ -196,3 +196,47 @@ button.book-item:hover { transform: translateY(-3px); }
 .book-more { display: block; margin: -0.6rem auto 1.6rem; }
 .is-hidden .icon { filter: brightness(0) sepia(1); opacity: 0.55; }
 .menu img.icon { width: 32px; height: 32px; }
+
+/* Under the card: how close you were to a secret */
+.reveal-near { margin: 0.75rem auto 0; padding: 0.5rem 0.9rem; border-radius: 12px; background: var(--sand); font-weight: 700; text-wrap: balance; }
+.reveal-near:empty { display: none; }
+
+/* ---------- Lola's clues ---------- */
+.clue-open {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  width: 76px;
+  padding: 4px 0 6px;
+  border: var(--outline);
+  border-radius: 18px;
+  background: var(--mango);
+  box-shadow: inset 0 -4px 0 #DD9A2C, 0 4px 0 #5A3222;
+  color: #4F2B1B;
+  font: 700 1.05rem/1 var(--heading-font);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 0.2s var(--bouncy);
+}
+.clue-open img { width: 48px; height: 48px; image-rendering: pixelated; }
+.clue-open:hover { transform: translateY(-3px) rotate(-2deg); }
+.clue-open:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 #DD9A2C, 0 1px 0 #5A3222; }
+
+.clue { width: min(27rem, 100% - 1.5rem); max-height: calc(100% - 1.5rem); overflow: auto; text-align: center; }
+.clue > * { margin-inline: auto; }
+.clue-lola { display: block; width: 96px; height: 96px; image-rendering: pixelated; }
+.clue h2 { margin-block: 0.25rem 0.5rem; }
+.clue-secret { display: flex; align-items: center; gap: 0.9rem; margin-block: 1rem; padding: 0.75rem 0.9rem; border-radius: 16px; background: var(--sand); text-align: left; }
+.clue-secret p { margin: 0; font: 600 1.35rem/1.25 var(--heading-font); letter-spacing: 0.01em; }
+.clue-secret .icon { width: 72px; height: 72px; filter: brightness(0); opacity: 0.32; }
+.dark .clue-secret .icon { filter: brightness(0) invert(1); opacity: 0.35; }
+.clue-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; text-align: left; }
+.clue-list li { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; animation: slot-in 0.3s var(--bouncy); }
+.clue-list :is(.icon, b) { display: grid; flex: none; width: 48px; height: 48px; font: 700 2rem/1 var(--heading-font); place-items: center; }
+.clue .actions { flex-wrap: wrap; justify-content: center; }
+@media (max-height: 700px) { .clue-lola { width: 48px; height: 48px; } .clue-secret { margin-block: 0.6rem; } .clue-secret .icon { width: 56px; height: 56px; } }
+.handaan > h1 span { white-space: nowrap; }  /* "Any-any" never splits in two */
+@media (max-width: 480px) { .handaan > h1 { margin-inline: 81px 71px; font-size: min(2rem, 7.2vw); } }

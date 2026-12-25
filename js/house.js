@@ -39,4 +39,12 @@ function drawSala() {
   })));
 }
 
+// A finger cannot point without touching, so a tap also calls the dog.
+let peekTimer;
+find("site-sign").addEventListener("click", () => {
+  clearTimeout(peekTimer);
+  find("site-sign").classList.add("is-peeking");
+  peekTimer = setTimeout(() => find("site-sign").classList.remove("is-peeking"), 2200);
+});
+
 Object.assign(drawScreen, { sala: drawSala });

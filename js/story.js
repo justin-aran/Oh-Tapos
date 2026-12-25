@@ -54,7 +54,7 @@ async function paintStory() {
   canvas.setAttribute("aria-label", [t("storyTitle"), ...parts.map((part) => `${part.big} ${part.small}`)].join(". "));
   find("story-save").disabled = find("story-share").disabled = parts.length === 0;
 
-  const fonts = ['400 150px "Transcity"', '700 100px "Burbank"', '600 50px "Burbank"', '500 40px "SF Pro Display"'];
+  const fonts = ['400 150px "Yeseva One"', '700 100px "Londrina Solid"', '600 50px "Londrina Solid"', '500 40px "Inter"'];
   await Promise.all(fonts.map((font) => document.fonts?.load(font).catch(() => null)));
 
   const c = canvas.getContext("2d");
@@ -86,8 +86,8 @@ async function paintStory() {
     c.fillStyle = fill;
     c.fillText(text, 540, y);
   };
-  const HEAD = '700 SIZE "Burbank", "SF Pro Display", sans-serif';
-  const BODY = '500 SIZE "SF Pro Display", system-ui, sans-serif';
+  const HEAD = '700 SIZE "Londrina Solid", "Inter", sans-serif';
+  const BODY = '500 SIZE "Inter", system-ui, sans-serif';
 
   if (!isSticker) {
     // Night sky, stars and fireworks
@@ -116,14 +116,14 @@ async function paintStory() {
     box(136, 412, 808, 1220, 34, "#FFF8E8");
   }
 
-  c.font = '400 170px "Transcity", Georgia, serif';
+  c.font = '400 140px "Yeseva One", Georgia, serif';
   c.lineWidth = 46;
   c.strokeStyle = ink;
-  c.strokeText("Oh, tapos?", 540, 250);
+  c.strokeText("Oh, Tapos?", 540, 250);
   c.fillStyle = "#F57F66";
-  c.fillText("Oh, tapos?", 540, 257);
+  c.fillText("Oh, Tapos?", 540, 257);
   c.fillStyle = "#FFF6E0";
-  c.fillText("Oh, tapos?", 540, 250);
+  c.fillText("Oh, Tapos?", 540, 250);
 
   const color = isSticker ? "#FFF6E0" : ink;
   const edge = isSticker ? 16 : 0;

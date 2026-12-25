@@ -18,7 +18,7 @@ Until you do this, the site works in **test mode**: posts stay in one browser, a
 1. At the top, in the list beside **Debug**, choose **setUp**. Then click **Run**.
 2. Google asks for permission. Click **Review permissions** and choose your account.
 3. You will probably see **Google hasn't verified this app**. That is normal here, because the "app" is the code you just pasted. Click **Advanced**, then **Go to ... (unsafe)**, then allow it. It asks for your Sheets, sending email, and running on a timer.
-4. Go back to the Sheet. It now has two new pages: **Posts** and **Letters**.
+4. Go back to the Sheet. It now has three new pages: **Posts**, **Letters** and **Posts copy**.
 
 ## Part 3: Get your address
 
@@ -57,6 +57,18 @@ The address is not a password. It is normal that people can see it in the site's
 A post hides by itself after 3 different visitors report it. Changes you make can take a few minutes to show on the site. Please do not change the titles in the first row or the order of the columns.
 
 Bad words, links, email addresses and phone numbers are turned away. The list of words is at the top of `Code.gs`. No filter catches everything, so look at the Sheet often, above all in the first days.
+
+## Keeping it safe
+
+- **Protect the Google account.** Whoever gets into it can read every waiting letter. Use a long password that you use nowhere else, and turn on **2-Step Verification** at https://myaccount.google.com/security.
+- **Never share the Sheet**, not even "view only".
+- **The limits are at the top of `Code.gs`:** 120 posts an hour, 600 posts a day, 80 new letters a day, and 8,000 posts altogether. They stop a robot from filling your Sheet. If the site says it is busy and the posts look real, raise the numbers.
+- **Reports can hide at most 20 posts a day,** so nobody can empty the yard by pretending to be many people. If you get a lot of reports, look at the **Reports** column and decide yourself.
+- **If someone does not want letters,** add their address to `NO_LETTERS_TO` near the top of `Code.gs`.
+- **Once a week, all posts are copied** to the page **Posts copy**. If a day goes wrong, you can copy them back from there. For older versions, use **File**, then **Version history**.
+- **If the site is attacked,** archive the deployment (see "To stop everything" below). Everything you have stays in the Sheet.
+
+People do not sign in on this site, so nothing can keep out a determined person completely. The limits keep the damage small, and you can always undo it.
 
 ## If you change Code.gs later
 

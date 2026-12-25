@@ -1,10 +1,10 @@
-// The small helper behind "Oh, tapos?". It runs in your own Google account.
+// The small helper behind "Oh, Tapos?". It runs in your own Google account.
 // It keeps everyone's posts in your Google Sheet, and sends letters by Gmail.
 // How to set it up: read SETUP.md, in the same folder as this file.
 
 // ---------- You can change these ----------
 
-var SITE_NAME = "Oh, tapos?";
+var SITE_NAME = "Oh, Tapos?";
 var TIME_ZONE = "Asia/Manila";
 var SEND_FROM_HOUR = 7;      // letters leave after 7 in the morning
 var REPORTS_TO_HIDE = 3;     // a post hides by itself after this many reports
@@ -19,6 +19,16 @@ var BAD_WORDS = [
 // Any word that starts with one of these is turned away too.
 var BAD_STARTS = ["fuck", "motherfuck", "nigger", "nigga", "putangina", "tangina"];
 
+// Limits, so that nobody can fill your Sheet or use up your emails
+var MOST_POSTS_HOUR = 120;
+var MOST_POSTS_DAY = 600;
+var MOST_POSTS = 8000;         // altogether. After this, delete old ones to make room.
+var MOST_LETTERS_DAY = 80;     // new letters in one day
+var MOST_LETTERS = 3000;       // letters waiting
+var MOST_HIDDEN_DAY = 20;      // posts that reports can hide in one day. For more, you decide yourself.
+// People who asked not to get letters, like "name@example.com". Write them in small letters.
+var NO_LETTERS_TO = [];
+
 // ---------- Please leave the rest as it is ----------
 
 var PLACES = { jar: 200, rice: 200, coins: 200, yard: 140 };  // the longest post in each place
@@ -27,14 +37,16 @@ var MOST_SHOWN = 200;
 var POST_COLUMNS = ["When", "Place", "Text", "Name", "Plant", "Hidden", "Reports", "Reported by", "Id", "Visitor"];
 var LETTER_COLUMNS = ["Written", "Send on", "Email", "Dear", "Letter", "State", "Tries"];
 
-// Run this once, by hand. It makes the two pages of the Sheet and the timers.
+// Run this once, by hand. It makes the three pages of the Sheet and the timers.
 function setUp() {
   var book = SpreadsheetApp.getActiveSpreadsheet();
   PropertiesService.getScriptProperties().setProperty("book", book.getId());
   makePage(book, "Posts", POST_COLUMNS);
   makePage(book, "Letters", LETTER_COLUMNS);
+  makePage(book, "Posts copy", POST_COLUMNS);
   ScriptApp.getProjectTriggers().forEach(function (timer) { ScriptApp.deleteTrigger(timer); });
   ScriptApp.newTrigger("sendLetters").timeBased().everyHours(1).create();
+  ScriptApp.newTrigger("backUp").timeBased().everyWeeks(1).create();
   ScriptApp.newTrigger("forgetLists").forSpreadsheet(book).onChange().create();
   forgetLists();
 }
@@ -67,6 +79,16 @@ function answer(what) {
 function today() { return Utilities.formatDate(new Date(), TIME_ZONE, "yyyy-MM-dd"); }
 
 // ---------- Reading posts ----------
+
+// Counts how often something happens, and says when it is too often.
+// "seconds" is how long it counts before starting again from zero.
+function isTooMuch(what, seconds, most) {
+  var cache = CacheService.getScriptCache();
+  var key = what + "-" + seconds + "-" + Math.floor(Date.now() / 1000 / seconds);
+  var count = Number(cache.get(key) || 0) + 1;
+  cache.put(key, String(count), Math.min(21600, seconds));
+  return count > most;
+}
 
 function doGet(request) {
   try {
@@ -119,7 +141,8 @@ function doPost(request) {
 
 function clean(value) {
   return String(value === undefined || value === null ? "" : value)
-    .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim();
+    .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, " ").replace(/([\u0300-\u036f])[\u0300-\u036f]+/g, "$1")  // letters with a tower of marks on them
+    .replace(/\s+/g, " ").trim();
 }
 
 // Returns what is wrong with some words, or null if they are fine.
@@ -146,14 +169,6 @@ function isTooFast(visitor) {
   return false;
 }
 
-function isTooBusy() {
-  var cache = CacheService.getScriptCache();
-  var key = "hour-" + Math.floor(Date.now() / 3600000);
-  var count = Number(cache.get(key) || 0) + 1;
-  cache.put(key, String(count), 3700);
-  return count > 300;
-}
-
 function addPost(sent) {
   if (!Object.prototype.hasOwnProperty.call(PLACES, sent.place)) return { ok: false, error: "failed" };
   var text = clean(sent.text), name = clean(sent.name);
@@ -164,10 +179,13 @@ function addPost(sent) {
   var plant = sent.place !== "yard" ? "" : PLANTS.indexOf(sent.plant) >= 0 ? sent.plant : PLANTS[0];
 
   var page = pageOf("Posts");
-  var isSame = rowsOf(page).slice(-40).some(function (row) { return row[1] === sent.place && String(row[2]).toLowerCase() === text.toLowerCase(); });
+  var rows = rowsOf(page);
+  if (rows.length >= MOST_POSTS) return { ok: false, error: "busy" };
+  if (rows.filter(function (row) { return String(row[0]).slice(0, 10) === today(); }).length >= MOST_POSTS_DAY) return { ok: false, error: "busy" };
+  var isSame = rows.slice(-40).some(function (row) { return row[1] === sent.place && String(row[2]).toLowerCase() === text.toLowerCase(); });
   if (isSame) return { ok: false, error: "same" };
   if (isTooFast(sent.visitor)) return { ok: false, error: "tooFast" };
-  if (isTooBusy()) return { ok: false, error: "busy" };
+  if (isTooMuch("post", 3600, MOST_POSTS_HOUR)) return { ok: false, error: "busy" };
 
   var id = Utilities.getUuid();
   var when = Utilities.formatDate(new Date(), TIME_ZONE, "yyyy-MM-dd HH:mm");
@@ -185,6 +203,7 @@ function findPost(page, id) {
 
 // Only the person who posted it can take it back.
 function removePost(sent) {
+  if (isTooMuch("remove", 3600, 120)) return { ok: false, error: "busy" };
   var page = pageOf("Posts");
   var row = findPost(page, String(sent.id));
   if (row && String(page.getRange(row, 10).getValue()) !== sent.visitor) return { ok: false, error: "failed" };
@@ -194,6 +213,7 @@ function removePost(sent) {
 }
 
 function reportPost(sent) {
+  if (isTooMuch("report", 3600, 120)) return { ok: false, error: "busy" };
   var page = pageOf("Posts");
   var row = findPost(page, String(sent.id));
   if (!row) return { ok: true };
@@ -203,11 +223,35 @@ function reportPost(sent) {
   page.getRange(row, 7).setValue(asText(who.length));
   page.getRange(row, 8).setValue(asText(who.join(" ")));
   // If you type "keep" under Hidden, reports never hide that post.
-  if (who.length >= REPORTS_TO_HIDE && String(page.getRange(row, 6).getValue()).toLowerCase() !== "keep") {
+  if (who.length >= REPORTS_TO_HIDE && String(page.getRange(row, 6).getValue()).toLowerCase() !== "keep"
+      && !hidTooMany()) {
     page.getRange(row, 6).setValue(asText("yes"));
     forgetLists();
   }
   return { ok: true };
+}
+
+// One person can pretend to be several. So reports can only hide a few posts
+// a day, and the rest wait for you: sort the page by "Reports" to find them.
+function hidTooMany() {
+  var store = PropertiesService.getScriptProperties();
+  var kept = String(store.getProperty("hidden") || "").split(" ");
+  var count = kept[0] === today() ? Number(kept[1]) : 0;
+  if (count >= MOST_HIDDEN_DAY) return true;
+  store.setProperty("hidden", today() + " " + (count + 1));
+  return false;
+}
+
+// Runs every week. If the posts are ever lost or spoiled, the page "Posts copy" still has them.
+function backUp() {
+  var rows = rowsOf(pageOf("Posts"));
+  var copy = pageOf("Posts copy");
+  if (!copy) return;
+  // When half of the posts are suddenly gone, something is wrong: keep the old copy.
+  if (rows.length < rowsOf(copy).length / 2) return;
+  copy.clearContents();
+  copy.getRange(1, 1, 1, POST_COLUMNS.length).setValues([POST_COLUMNS]);
+  if (rows.length) copy.getRange(2, 1, rows.length, POST_COLUMNS.length).setValues(rows.map(function (row) { return row.map(asText); }));
 }
 
 // ---------- Letters ----------
@@ -228,8 +272,10 @@ function addLetter(sent) {
   var page = pageOf("Letters");
   var rows = rowsOf(page);
   var same = rows.filter(function (row) { return String(row[2]) === email; }).length;
+  if (NO_LETTERS_TO.indexOf(email) >= 0) return { ok: false, error: "badEmail" };
+  if (rows.length >= MOST_LETTERS) return { ok: false, error: "busy" };
   if (same >= 5) return { ok: false, error: "tooManyLetters" };
-  if (rows.filter(function (row) { return String(row[0]) === today(); }).length >= 200) return { ok: false, error: "busy" };
+  if (rows.filter(function (row) { return String(row[0]) === today(); }).length >= MOST_LETTERS_DAY) return { ok: false, error: "busy" };
   if (isTooFast(sent.visitor)) return { ok: false, error: "tooFast" };
   page.appendRow([today(), day, email, dear, text, "waiting", "0"].map(asText));
   return { ok: true };
