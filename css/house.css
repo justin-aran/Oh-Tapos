@@ -1,83 +1,25 @@
 /* The sala and everything in it. Colors and fonts are set in style.css. */
 
-/* ---------- The sala, drawn 1600 x 900 ---------- */
-.sala-scene {
-  --h: max(100vh, 56.25vw);
-  position: relative;
-  width: calc(var(--h) * 16 / 9);
-  height: var(--h);
-  margin-top: calc((100vh - var(--h)) * 0.6);  /* on very wide screens, less ceiling shows */
-  background: #8F5533;
-}
-
-@supports (height: 100svh) {
-  .sala-scene { --h: max(100svh, 56.25vw); margin-top: calc((100svh - var(--h)) * 0.6); }
-}
-
-.sala-scene > img, .sky, .weather, .things {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.sala-scene > .sky, .sala-scene > .weather { inset: 15% 38% 45% 5%; width: auto; height: auto; }
-
-/* During the walk in (js/entrance.js moves these) */
-.room .sala-scene { position: absolute; left: calc(50% - var(--h) * 8 / 9); }
-.room .near { transform-origin: 50% 37%; }
-
+/* ---------- The sala ---------- */
 .sala { position: relative; }
-.sala > .sign { position: absolute; z-index: 3; top: 12px; left: 12px; }
-.sala-view { height: 100vh; height: 100svh; overflow: auto hidden; background: #8F5533; scrollbar-width: none; }
-.sala-view::-webkit-scrollbar { display: none; }
-
-.thing {
+/* The name of the site, in the corner of the room */
+.site-name {
   position: absolute;
-  display: grid;
-  width: 92px;
-  height: 92px;
-  margin: -46px 0 0 -46px;
-  color: var(--ink);
-  text-decoration: none;
-  place-items: center;
-  animation: thing-in 0.45s var(--bouncy) calc(var(--turn) * 55ms + 0.1s) backwards;
-}
-
-.thing-ring {
-  width: 60px;
-  height: 60px;
-  border: 4px dashed #FFF8E8;
-  border-radius: 50%;
-  filter: drop-shadow(0 0 3px rgb(63 32 19 / 0.8));
-  transition: scale 0.25s var(--bouncy);
-  animation: ring 14s linear infinite;
-}
-
-.thing-name {
-  position: absolute;
-  z-index: 1;
-  bottom: calc(100% - 14px);
-  padding: 0.2rem 0.7rem 0.15rem;
-  border: 2.5px solid var(--brown);
-  border-radius: 12px;
-  background: var(--paper);
-  box-shadow: 0 3px 0 var(--brown);
-  font: 600 min(1.2rem, 26px)/1.2 var(--heading-font);
-  letter-spacing: 0.02em;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
+  margin: 0;
+  padding: 2px 4px 4px;
+  font: 400 min(2.5rem, 11vw)/1.05 var(--title-font);
+  letter-spacing: 0;
   white-space: nowrap;
-  transition: background 0.2s, translate 0.25s var(--bouncy);
+  pointer-events: none;
 }
-
-.thing:is(:hover, :focus-visible) .thing-name { background: var(--mango); translate: 0 -4px; }
-.thing:hover .thing-ring { scale: 1.15; }
-.thing:focus-visible { border-radius: 50%; outline: 4px solid var(--paper); outline-offset: -6px; }
 
 @keyframes ring { to { rotate: 360deg; } }
-@keyframes thing-in { from { opacity: 0; transform: scale(0.4); } }
 
-/* Buttons for looking around on narrow screens */
-.look, .turn {
+/* Arrows of the calendar */
+.turn {
   position: relative;
   width: 48px;
   height: 48px;
@@ -89,11 +31,7 @@
   cursor: pointer;
 }
 
-.look { position: absolute; z-index: 3; top: calc(50vh - 60px); }
-.look-left { left: 8px; }
-.look-right { right: 8px; }
-
-.look::before, .turn::before {
+.turn::before {
   content: "";
   position: absolute;
   inset: 12px 9px 12px 15px;
@@ -104,7 +42,7 @@
   height: 15px;
   transform: rotate(45deg);
 }
-.look-right::before, .turn-after::before { inset: 12px 15px 12px 9px; transform: rotate(-135deg); }
+.turn-after::before { inset: 12px 15px 12px 9px; transform: rotate(-135deg); }
 .turn:disabled { opacity: 0.4; cursor: default; }
 
 .sala .home-below { text-align: center; }
@@ -134,112 +72,6 @@
 }
 .sala-list a:hover { background: #FFE4A3; translate: 0 -3px; }
 .sala-list small { display: block; font: 500 1rem/1.4 var(--text-font); letter-spacing: 0; }
-
-/* ---------- The sky outside, by season ---------- */
-.sky { background: linear-gradient(#1D2B57, #4A5596 70%, #C77A86); }
-.weather { --x: 76%; --y: 24%; overflow: hidden; }  /* where the sun and fireworks are */
-.outside .weather { --x: 62%; --y: 8%; }
-.weather::before, .weather::after { content: ""; position: absolute; inset: 0; }
-
-/* Salubong and Simbang Gabi: stars, and fireworks at New Year */
-:root:is([data-scene="salubong"], [data-scene="simbang"], [data-scene="undas"]) .weather::before {
-  background:
-    radial-gradient(circle at 12% 18%, #FFF3DC 1.5px, transparent 2px),
-    radial-gradient(circle at 34% 9%, #FFF3DC 2px, transparent 2.5px),
-    radial-gradient(circle at 55% 24%, #FFF3DC 1.5px, transparent 2px),
-    radial-gradient(circle at 76% 10%, #FFF3DC 2px, transparent 2.5px),
-    radial-gradient(circle at 90% 28%, #FFF3DC 1.5px, transparent 2px);
-  background-size: 180px 150px;
-}
-
-:root[data-scene="salubong"] .weather::after {
-  --spark: repeating-conic-gradient(currentcolor 0 5deg, transparent 5deg 22.5deg);
-  inset: auto;
-  top: var(--y);
-  left: var(--x);
-  width: 90px;
-  height: 90px;
-  background: var(--spark);
-  color: #FFC247;
-  -webkit-mask: radial-gradient(circle, transparent 22%, #000 24% 66%, transparent 70%);
-  mask: radial-gradient(circle, transparent 22%, #000 24% 66%, transparent 70%);
-  animation: burst 3.4s ease-out infinite;
-}
-
-@keyframes burst {
-  0% { opacity: 0; scale: 0.1; }
-  12% { opacity: 1; }
-  45%, 100% { opacity: 0; scale: 1.25; }
-}
-
-:root[data-scene="simbang"] .sky { background: linear-gradient(#2B2F6B, #7E5BA0 55%, #F2A07B); }
-:root[data-scene="semana"] .sky { background: linear-gradient(#E9A35B, #F6CF8D 60%, #FBE6BC); }
-:root[data-scene="tagaraw"] .sky { background: linear-gradient(#5FC1E6, #C9EEF3); }
-:root[data-scene="tagulan"] .sky { background: linear-gradient(#6E828F, #A3B4B8); }
-:root[data-scene="undas"] .sky { background: linear-gradient(#171B38, #3C3560 70%, #7A4A5C); }
-:root:is([data-scene="semana"], [data-scene="tagaraw"], [data-scene="tagulan"]) img[src*="street"] { filter: brightness(1.7) saturate(1.1); }
-
-:root:is([data-scene="semana"], [data-scene="tagaraw"]) .weather::before {
-  inset: var(--y) auto auto var(--x);
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: #FFE08A;
-  box-shadow: 0 0 0 10px rgb(255 224 138 / 0.4), 0 0 0 24px rgb(255 224 138 / 0.2);
-}
-
-:root[data-scene="tagulan"] .weather::before {
-  inset: -80px 0 0;
-  background: repeating-linear-gradient(100deg, transparent 0 15px, rgb(225 243 248 / 0.75) 15px 17px);
-  -webkit-mask: repeating-linear-gradient(#000 0 22px, transparent 22px 40px);
-  mask: repeating-linear-gradient(#000 0 22px, transparent 22px 40px);
-  animation: rain 0.5s linear infinite;
-}
-@keyframes rain { to { transform: translateY(40px); } }
-
-/* Candles along the bottom for Undas */
-:root[data-scene="undas"] .weather::after {
-  inset: auto 0 0;
-  height: 46px;
-  background:
-    radial-gradient(ellipse 5px 9px at 50% 14px, #FFF3C4 40%, #FFB03A 70%, transparent 75%),
-    radial-gradient(circle at 50% 14px, rgb(255 190 80 / 0.55), transparent 22px),
-    linear-gradient(90deg, transparent 25px, #FFF8E8 25px 33px, transparent 33px);
-  background-size: 58px 46px, 58px 46px, 58px 24px;
-  background-repeat: repeat-x;
-  background-position: center bottom;
-  animation: flicker 2.6s ease-in-out infinite;
-}
-@keyframes flicker { 0%, 100% { opacity: 1; } 40% { opacity: 0.82; } 55% { opacity: 0.96; } 70% { opacity: 0.8; } }
-
-/* The street, up close, on the window screen */
-.outside .street { position: absolute; bottom: -275px; left: calc(50% - 550px); width: 1100px; max-width: none; height: auto; }
-
-.candles { display: grid; gap: 0.4rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
-.candles li { display: flex; gap: 0.8rem; align-items: center; }
-.candles span { flex: 1; min-width: 0; }
-.candle {
-  position: relative;
-  flex: none;
-  width: 14px;
-  height: 30px;
-  margin-top: 14px;
-  border: 2.5px solid var(--brown);
-  border-radius: 3px;
-  background: #FFFFFF;
-}
-.candle::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: calc(50% - 6px);
-  width: 12px;
-  height: 17px;
-  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
-  background: radial-gradient(ellipse at 50% 75%, #FFF3C4 25%, #FFB03A 60%, #F57F66);
-  transform-origin: 50% 100%;
-  animation: flicker 2.2s ease-in-out infinite;
-}
 
 /* ---------- Shared by the corners ---------- */
 .wide { max-width: 68rem; }
@@ -274,18 +106,7 @@
 .big-words:focus, .vibe:focus, .score-number:focus { outline: none; }
 .under-note { max-width: 40rem; margin: 1.25rem auto 0; text-align: center; }
 
-.field input:is([type="date"]) {
-  width: 100%;
-  margin-top: 0.5rem;
-  padding: 0.75rem 0.9rem;
-  border: var(--outline);
-  border-radius: 12px;
-  background: #FFFFFF;
-  color: var(--ink);
-  font: 500 1.125rem/1.4 var(--text-font);
-}
-.field input[type="date"]:focus-visible { outline: 4px solid #B9503F; outline-offset: 1px; }
-.sheet form .button { margin-top: 1rem; }
+:is(.sheet form, form.sheet) .button { margin-top: 1.25rem; }
 
 .hush {
   position: fixed;
@@ -585,10 +406,6 @@ summary { padding: 0.5rem 0; font-weight: 700; cursor: pointer; }
 .jar i { width: 34px; height: 22px; margin: -2px; border: 2px solid var(--brown); border-radius: 3px; rotate: var(--spin); }
 .jar i:last-child { animation: pop 0.6s var(--bouncy); }
 
-.wins { display: grid; gap: 0.6rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
-.wins li { padding: 0.6rem 0.9rem 0.2rem; border: 2px solid #C79B6B; border-radius: 4px 14px 4px 14px; background: #FFF1C9; }
-.wins small { margin-right: 1rem; font-size: 1rem; }
-
 .pig { position: relative; width: min(100%, 320px); margin: 3rem auto 0; }
 .pig img { width: 100%; height: auto; }
 .coin { position: absolute; top: -40px; left: calc(52% - 23px); width: 46px; height: 46px; border: 4px solid var(--brown); border-radius: 50%; background: radial-gradient(circle, #FFE08A 45%, #E9B23F 48%); opacity: 0; }
@@ -607,7 +424,3 @@ summary { padding: 0.5rem 0; font-weight: 700; cursor: pointer; }
 .ticks { display: grid; gap: 0.2rem; margin-top: 0.4rem; }
 .field .tick { display: flex; gap: 0.6rem; align-items: center; min-height: 44px; font: 500 1.0625rem/1.3 var(--text-font); letter-spacing: 0; cursor: pointer; }
 .tick input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: #B4513D; }
-
-#home-wishes { text-align: left; }
-[data-screen="home"] > .back { display: flex; width: min(100% - 1.5rem, 42.5rem); max-width: none; margin: 0.75rem auto 0; padding-right: 128px; }
-.home-head { padding-top: 0.5rem; }

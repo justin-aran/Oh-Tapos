@@ -32,16 +32,43 @@ const Room3D = (() => {
     return material;
   }
 
+  // ---------- Wind ----------
+  // Soft things carry a "wind" for every corner: which way it blows, and how far
+  // in meters. The graphics chip does the moving, so it costs almost nothing.
+  const windTime = { value: 0 };
+  const WIND = `vec3 blow(vec3 at, vec3 wind) {
+    float slow = sin(time * 0.95 + at.x * 0.9 + at.z * 0.7), quick = sin(time * 2.4 + at.y * 3.2 + at.x * 4.1 + at.z * 3.3);
+    return wind * (0.62 + 0.42 * slow + 0.2 * quick);
+  }`;
+  function windy(material) {
+    const before = material.onBeforeCompile, key = material.customProgramCacheKey();
+    material.onBeforeCompile = (shader, renderer) => {
+      before.call(material, shader, renderer);
+      shader.uniforms.time = windTime;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", `#include <common>\nattribute vec3 wind; uniform float time;\n${WIND}`)
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+          vec3 blown = blow(position, wind);
+          transformed += blown;`);
+      // Where the cloth swings toward you, it catches a little more light.
+      if (material.vertexColors) shader.vertexShader = shader.vertexShader
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvColor.rgb *= 1.0 + 1.1 * (length(blown) - 0.62 * length(wind));");
+    };
+    material.customProgramCacheKey = () => `windy ${key}`;
+    return material;
+  }
+
   // Phones get a simpler material: the same light and shadows, but no reflections.
   let solid, isLight = false;
 
   // An outline: the same shape, slightly bigger. "wide" is how much bigger.
   const outline = (color, wide, more) => new T.ShaderMaterial({
     side: T.BackSide,
-    uniforms: { color: { value: new T.Color(color) }, wide: { value: wide } },
-    vertexShader: `uniform float wide;
+    uniforms: { color: { value: new T.Color(color) }, wide: { value: wide }, time: windTime },
+    vertexShader: `uniform float wide, time; attribute vec3 wind;
+    ${WIND}
     void main() {
-      vec4 seen = modelViewMatrix * vec4(position, 1.0);
+      vec4 seen = modelViewMatrix * vec4(position + blow(position, wind), 1.0);
       seen.xyz += normalize(normalMatrix * normal) * wide * clamp(-seen.z, 0.7, 6.0);
       gl_Position = projectionMatrix * seen;
     }`,
@@ -144,12 +171,14 @@ const Room3D = (() => {
 
   // Collects shapes and joins them, so phones have less to draw.
   // "light" leaves out the thin brown lines, for phones.
-  function builder(light = isLight) {
+  // "soft" is for things that move in the wind: then every shape may have
+  // wind: (x, y, z) => [x, y, z], the way it blows at that spot of the room.
+  function builder(light = isLight, soft = false) {
     const shapes = [], edges = [];
     let owner = null;  // the thing being made now, if any
     let place = new T.Matrix4();
 
-    function add(shape, color, x = 0, y = 0, z = 0, { turn = [0, 0, 0], size = [1, 1, 1], line = true, body = true } = {}) {
+    function add(shape, color, x = 0, y = 0, z = 0, { turn = [0, 0, 0], size = [1, 1, 1], line = true, body = true, wind } = {}) {
       const move = new T.Matrix4().compose(new T.Vector3(x, y, z),
         new T.Quaternion().setFromEuler(new T.Euler(...turn)), new T.Vector3(...size)).premultiply(place);
       let piece = shape.clone();
@@ -162,10 +191,18 @@ const Room3D = (() => {
       for (let i = 0; i < count; i++) tint.toArray(colors, i * 3);
       piece.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
       piece.owner = owner;
+      const soften = (one) => {
+        if (!soft) return;
+        const at = one.attributes.position, blows = new Float32Array(at.count * 3);
+        if (wind) for (let i = 0; i < at.count; i++) blows.set(wind(at.getX(i), at.getY(i), at.getZ(i)), i * 3);
+        one.setAttribute("wind", new T.BufferAttribute(blows, 3));
+      };
+      soften(piece);
       if (body) shapes.push(piece);
       if (!line || (light && !owner)) return;  // phones skip the thin brown lines
       const edge = edgeOf(shape).clone();
       edge.applyMatrix4(move);
+      soften(edge);
       edge.owner = owner;
       edges.push(edge);
     }
@@ -190,7 +227,8 @@ const Room3D = (() => {
         make();
         owner = null;
       },
-      finish({ shadows = true, material = solid } = {}) {
+      // "whole" joins everything into one shape instead of area by area.
+      finish({ shadows = true, material = solid, whole = false } = {}) {
         const group = new T.Group();
         const join = (pieces, material) => {
           const mesh = new T.Mesh(T.mergeGeometries(pieces), material);
@@ -199,7 +237,8 @@ const Room3D = (() => {
         };
         const plain = (pieces) => pieces.filter((piece) => !piece.owner);
         // Joined area by area, so the parts of the room behind you are skipped.
-        areas(plain(shapes)).forEach((pieces) => {
+        (whole ? [plain(shapes)] : areas(plain(shapes))).forEach((pieces) => {
+          if (!pieces.length) return;
           const mesh = join(pieces, material);
           mesh.castShadow = mesh.receiveShadow = shadows;
         });
@@ -239,15 +278,19 @@ const Room3D = (() => {
   const random = (from, to) => { seed = seed * 16807 % 2147483647; return from + seed / 2147483647 * (to - from); };
 
   // What each season looks like outside, and its light:
-  // beam is the sun or moon through the window, air is the light everywhere, lamp is the lamp
+  // land is the color of the light on the neighborhood, beam is the sun or moon through the window, air is the light everywhere, lamp is the lamp
   const SEASONS = {
-    salubong: { sky: ["#1D2B57", "#4A5596", "#C77A86"], beam: "#8FB4FF", power: 2.6, air: "#C9AFC0", airPower: 1.1, lamp: 1 },
-    simbang: { sky: ["#2B2F6B", "#7E5BA0", "#F2A07B"], beam: "#FFB59A", power: 2.6, air: "#D0B2C0", airPower: 1.15, lamp: 1 },
-    semana: { sky: ["#E9A35B", "#F6CF8D", "#FBE6BC"], beam: "#FFC36B", power: 6.5, air: "#FFE2B4", airPower: 1.7, lamp: 0.6, isDay: true },
-    tagaraw: { sky: ["#5FC1E6", "#A9E0EE", "#D9F3F3"], beam: "#FFF1C9", power: 7.5, air: "#E4F0F2", airPower: 2, lamp: 0.5, isDay: true },
-    tagulan: { sky: ["#6E828F", "#93A6AE", "#B4C2C4"], beam: "#C4D8E2", power: 1.7, air: "#BCCBD2", airPower: 1.4, lamp: 0.95, isDay: true },
-    undas: { sky: ["#171B38", "#3C3560", "#7A4A5C"], beam: "#7C93E0", power: 1.9, air: "#A890B0", airPower: 0.85, lamp: 0.8 }
+    salubong: { land: "#6F7FBE", sky: ["#1D2B57", "#4A5596", "#C77A86"], beam: "#8FB4FF", power: 2.6, air: "#C9AFC0", airPower: 1.1, lamp: 1 },
+    simbang: { land: "#B596BC", sky: ["#2B2F6B", "#7E5BA0", "#F2A07B"], beam: "#FFB59A", power: 2.6, air: "#D0B2C0", airPower: 1.15, lamp: 1 },
+    semana: { land: "#FFE2B4", sky: ["#E9A35B", "#F6CF8D", "#FBE6BC"], beam: "#FFC36B", power: 6.5, air: "#FFE2B4", airPower: 1.7, lamp: 0.6, isDay: true },
+    tagaraw: { land: "#FFFFFF", sky: ["#5FC1E6", "#A9E0EE", "#D9F3F3"], beam: "#FFF1C9", power: 7.5, air: "#E4F0F2", airPower: 2, lamp: 0.5, isDay: true },
+    tagulan: { land: "#B4C2C6", isGray: true, sky: ["#6E828F", "#93A6AE", "#B4C2C4"], beam: "#C4D8E2", power: 1.7, air: "#BCCBD2", airPower: 1.4, lamp: 0.95, isDay: true },
+    undas: { land: "#666CA6", sky: ["#171B38", "#3C3560", "#7A4A5C"], beam: "#7C93E0", power: 1.9, air: "#A890B0", airPower: 0.85, lamp: 0.8 }
   };
+
+  // In dark mode the lights are off and it is night outside, whatever the season.
+  // To make the dark sala lighter or darker, change these two powers.
+  const DARK_MODE = { land: "#46558F", sky: ["#101A3C", "#26315F", "#4B4A78"], beam: "#8FB4FF", power: 2.4, air: "#A7A4D6", airPower: 1.5 };
 
   const pictures = {
     // Woven bamboo wall
@@ -324,35 +367,6 @@ const Room3D = (() => {
       c.strokeRect(20, 20, w - 40, h - 40);
     }),
 
-    // The neighborhood outside, in the season picked at the window
-    street: (name) => paint(1024, 512, (c, w, h) => {
-      const { sky: colors, isDay } = SEASONS[name];
-      seed = 7;
-      const sky = c.createLinearGradient(0, 0, 0, h);
-      colors.forEach((color, i) => sky.addColorStop([0, 0.55, 0.8][i], color));
-      c.fillStyle = sky;
-      c.fillRect(0, 0, w, h);
-      if (name === "tagaraw" || name === "semana") {
-        c.fillStyle = "rgb(255 224 138 / 0.35)"; c.beginPath(); c.arc(590, 190, 62, 0, 7); c.fill();
-        c.fillStyle = "#FFE08A"; c.beginPath(); c.arc(590, 190, 42, 0, 7); c.fill();
-      }
-      c.fillStyle = "#FFF3DC";
-      if (!isDay) for (let i = 0; i < 90; i++) { c.beginPath(); c.arc(random(0, w), random(0, h * 0.55), random(0.8, 2.4), 0, 7); c.fill(); }
-      for (let i = 0; i < 9; i++) {
-        const x = i * 120 - 30, top = random(290, 335);
-        c.fillStyle = isDay ? "#5E93B8" : "#2B4A6B";
-        c.fillRect(x + 14, top, 86, h);
-        c.fillStyle = isDay ? "#A9543F" : "#1E3350";
-        c.beginPath(); c.moveTo(x, top + 8); c.lineTo(x + 32, top - 42); c.lineTo(x + 82, top - 42); c.lineTo(x + 114, top + 8); c.fill();
-        c.fillStyle = isDay ? "#FFF6E0" : "#FFD98A";
-        c.fillRect(x + 28, top + 26, 22, 28);
-        c.fillRect(x + 64, top + 26, 22, 28);
-      }
-      c.fillStyle = isDay ? "#5F9A4B" : "#1F4A3B";
-      for (let i = 0; i < 26; i++) { c.beginPath(); c.arc(i * 42, 432 + random(-8, 8), random(24, 42), 0, 7); c.fill(); }
-      c.fillRect(0, 440, w, h);
-    }),
-
     rain: () => paint(256, 256, (c) => {
       c.strokeStyle = "rgb(225 243 248 / 0.75)";
       c.lineWidth = 2;
@@ -406,6 +420,7 @@ const Room3D = (() => {
     isLight = isPhone;
     solid = grounded(isPhone ? new T.MeshLambertMaterial({ vertexColors: true }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.58 }));
     const lively = [];  // functions that move something a little: (seconds) => {}
+    const lamps = [];   // functions that make a lamp less bright: 1 is on, 0 is off
     const walls = [];   // floor areas you cannot walk through: [left, back, right, front]
     const stops = (x, z, w, d) => walls.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
 
@@ -519,18 +534,16 @@ const Room3D = (() => {
       beamMesh.visible = much > 0;
     }
 
-    const street = bright(pictures.street("salubong"));
-    surface(new T.PlaneGeometry(14, 7), street, 0, 1.9, -7, undefined, false);
-    surface(new T.PlaneGeometry(14, 7), street, -7.5, 1.9, 0, [0, Math.PI / 2, 0], false);
-    surface(new T.PlaneGeometry(14, 7), street, 0, 1.9, 7.2, [0, Math.PI, 0], false);
+    await breathe();
+    const view = await Outside3D.build(scene, lively, breathe);
 
     // Fireworks behind the window
     const burst = pictures.burst();
     const fireworks = new T.Group();
     scene.add(fireworks);
-    [["#FFC247", -0.9, 3, 0], ["#FF8FA0", 1.1, 2.7, 1.7], ["#8FD8E8", 0.1, 3.4, 3.1]].forEach(([color, x, y, wait]) => {
-      const spark = surface(new T.PlaneGeometry(1.7, 1.7),
-        bright(burst, { color, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), x, y, -6.9, undefined, false);
+    [["#FFC247", -2.6, 6.2, 0], ["#FF8FA0", 3, 5.4, 1.7], ["#8FD8E8", 0.2, 7, 3.1]].forEach(([color, x, y, wait]) => {
+      const spark = surface(new T.PlaneGeometry(4.6, 4.6),
+        bright(burst, { color, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), x, y, -20, undefined, false);
       spark.material.opacity = 0.6;
       fireworks.add(spark);
       lively.push((time) => {
@@ -563,6 +576,40 @@ const Room3D = (() => {
     const softSpot = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: smudge(64, 64, (c) => { c.shadowBlur = 16; c.fillRect(17, 17, 30, 30); }) });
     await breathe();
     const b = builder();
+    const cloth = builder(undefined, true);  // everything that moves in the wind
+    lively.push((time) => { windTime.value = time; });
+
+    // A curtain in soft folds, from x = left to right. "blow" is how far the wind lifts it.
+    const curtain = (left, right, top, tall, color, hem, blow) => {
+      const wide = right - left, middle = (left + right) / 2;
+      // The cloth, and the colored hem below it
+      [[0, 0.93, 8, color], [0.93, 1, 1, hem]].forEach(([from, to, rows, paint]) => {
+        const shape = new T.PlaneGeometry(wide, (to - from) * tall, 24, rows);
+        const at = shape.attributes.position;
+        for (let i = 0; i < at.count; i++) {
+          const across = at.getX(i) / wide + 0.5, down = (from + to) / 2 - at.getY(i) / tall;
+          at.setZ(i, Math.sin(across * Math.PI * 8) * (0.016 + 0.012 * down));
+        }
+        shape.computeVertexNormals();
+        cloth.add(shape, paint, middle, top - tall * (from + to) / 2, 0, { wind: blow, line: false });
+      });
+    };
+    // How much of the wind each height gets: nothing at the rod, all of it at the hem
+    const hang = (top, tall, far) => (y) => far * Math.max(0, (top - y) / tall) ** 1.4;
+    const rod = (long, x, y, z, turn = 0) => b.at(x, y, z, turn, () => {
+      b.pole(DARK, 0.014, 0.014, long, 0, 0, 0, { turn: [0, 0, Math.PI / 2] });
+      [-1, 1].forEach((side) => b.ball(MANGO, 0.028, side * long / 2, 0, 0));
+    });
+    rod(2.1, 0, 2.47, -3.11);
+    [[-0.98, -0.52], [0.52, 0.98]].forEach(([left, right]) => cloth.at(0, 0, -3.11, 0, () => {
+      const push = hang(2.46, 1.5, 0.3);
+      curtain(left, right, 2.46, 1.5, "#FFF1D6", CORAL, (x, y) => [push(y) * 0.2 * Math.sign(-x), 0, push(y)]);
+    }));
+    rod(1.7, -3.72, 2.32, 1.6, Math.PI / 2);
+    [[-0.78, -0.36], [0.36, 0.78]].forEach(([left, right]) => cloth.at(-3.72, 0, 1.6, Math.PI / 2, () => {
+      const push = hang(2.31, 1.34, 0.26);
+      curtain(left, right, 2.31, 1.34, "#FFF1D6", TEAL, (x, y) => [push(y), 0, 0]);
+    }));
 
     // Posts, beams and rails
     [[-3.95, -3.35], [3.95, -3.35], [-3.95, 3.55], [3.95, 3.55], [-1.3, -3.38], [1.3, -3.38]].forEach(([x, z]) => b.box(WOOD, 0.14, 3, 0.14, x, 1.5, z));
@@ -589,9 +636,10 @@ const Room3D = (() => {
     // The way out, with its curtains
     [-0.8, 0.8].forEach((x) => b.box(DARK, 0.12, 2.36, 0.16, x, 1.18, 3.56));
     b.box(DARK, 1.84, 0.12, 0.16, 0, 2.36, 3.56);
-    [-1, 1].forEach((side) => {
-      for (let i = 0; i < 5; i++) b.pole(i % 2 ? "#F9947E" : CORAL, 0.05, 0.062, 2.1, side * (0.7 - i * 0.075), 1.24, 3.46);
-    });
+    [[-0.76, -0.42], [0.42, 0.76]].forEach(([left, right]) => cloth.at(0, 0, 3.42, 0, () => {
+      const push = hang(2.28, 2.1, 0.24);
+      curtain(left, right, 2.28, 2.1, CORAL, MANGO, (x, y) => [0, 0, -push(y)]);
+    }));
 
     // ---------- Table ----------
     b.at(0, 0, -0.4, 0, () => {
@@ -611,13 +659,15 @@ const Room3D = (() => {
         return new T.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: false, curveSegments: 6 });
       };
       [[2.3, 12, 0, 0.592, 0], [2.3, 12, 0, -0.592, Math.PI], [1.18, 6, 1.142, 0, Math.PI / 2], [1.18, 6, -1.142, 0, -Math.PI / 2]].forEach(([length, count, x, z, turn]) =>
-        b.at(x, 0.79, z, turn, () => {
-          b.add(edge(length, count), "#FFEFCF");
-          b.box("#D9604A", length - 0.02, 0.014, 0.01, 0, -0.045, 0.014, { line: false });
+        cloth.at(x, 0.79, z - 0.4, turn, () => {
+          // The edge waves outward, away from the table
+          const wind = (px, y) => { const far = 0.055 * Math.max(0, (0.77 - y) / 0.2); return [far * Math.sin(turn), 0, far * Math.cos(turn)]; };
+          cloth.add(edge(length, count), "#FFEFCF", 0, 0, 0, { wind });
+          cloth.box("#D9604A", length - 0.02, 0.014, 0.01, 0, -0.045, 0.014, { line: false, wind });
           for (let i = 0; i < count; i++) {
             const px = (i + 0.5 - count / 2) * length / count;
-            for (let k = 0; k < 5; k++) b.ball(i % 2 ? MANGO : CORAL, 0.013, px + Math.sin(k * 1.257) * 0.02, -0.11 + Math.cos(k * 1.257) * 0.02, 0.016, { size: [1, 1, 0.4], line: false });
-            b.ball("#FFF6E0", 0.01, px, -0.11, 0.021, { size: [1, 1, 0.5], line: false });
+            for (let k = 0; k < 5; k++) cloth.ball(i % 2 ? MANGO : CORAL, 0.013, px + Math.sin(k * 1.257) * 0.02, -0.11 + Math.cos(k * 1.257) * 0.02, 0.016, { size: [1, 1, 0.4], line: false, wind });
+            cloth.ball("#FFF6E0", 0.01, px, -0.11, 0.021, { size: [1, 1, 0.5], line: false, wind });
           }
         }));
 
@@ -735,10 +785,40 @@ const Room3D = (() => {
 
     await breathe();
     // ---------- Along the back wall ----------
+    // A cabinet you can look into: panels all around, and one in the middle
+    const cabinets = {};
+    const hollow = (color, wide, tall, deep, y) => {
+      const thick = 0.03, inside = "#7A4A30";
+      [-1, 1].forEach((side) => b.box(color, thick, tall, deep, side * (wide - thick) / 2, y, 0));
+      b.box(inside, wide - 0.02, tall - 0.02, 0.02, 0, y, -deep / 2 + 0.012);
+      b.box(inside, 0.03, tall - 0.04, deep - 0.03, 0, y, 0);
+      b.box(color, wide, thick, deep, 0, y - (tall - thick) / 2, 0);
+      b.box(color, wide, thick, deep, 0, y + (tall - thick) / 2, 0);
+    };
+    // Two doors that turn on their outer side. js/sala3d-cabinets.js opens them.
+    const doors = (name, color, x, z, wide, tall, y, front) => {
+      const group = new T.Group();
+      group.position.set(x, 0, z);
+      cabinets[name] = { group, doors: [-1, 1].map((side) => {
+        const own = builder();
+        const middle = -side * (wide / 4 - 0.005);
+        own.thing(name, () => {
+          own.box(color, wide / 2 - 0.012, tall, 0.03, middle, 0, 0);
+          own.box(WOOD, wide / 2 - 0.16, tall - 0.16, 0.014, middle, 0, 0.018);
+          own.ball(MANGO, 0.024, -side * (wide / 2 - 0.075), 0.04, 0.035);
+        });
+        const door = own.finish();
+        door.position.set(side * wide / 2, y, front);
+        group.add(door);
+        return { group: door, side };
+      }) };
+      scene.add(group);
+    };
+    doors("cabinet", "#B4713F", -2.5, -3.08, 1.56, 0.54, 0.46, 0.245);
+    doors("aparador", "#B4713F", 2.35, -3.1, 1.3, 0.78, 0.45, 0.265);
     b.at(-2.5, 0, -3.08, 0, () => {
       b.box(WOOD, 1.7, 0.07, 0.52, 0, 0.8, 0);
-      b.box("#9C5F38", 1.6, 0.6, 0.46, 0, 0.46, 0);
-      [-0.4, 0.4].forEach((x) => { b.box("#B4713F", 0.72, 0.46, 0.03, x, 0.46, 0.24); b.ball(MANGO, 0.022, x + (x < 0 ? 0.28 : -0.28), 0.5, 0.265); });
+      hollow("#9C5F38", 1.6, 0.6, 0.46, 0.46);
       [-0.72, 0.72].forEach((x) => [-0.17, 0.17].forEach((z) => b.pole(DARK, 0.03, 0.025, 0.18, x, 0.09, z)));
       // Radio
       b.thing("sounds", () => b.at(-0.38, 0.84, 0.02, 0.12, () => {
@@ -771,8 +851,8 @@ const Room3D = (() => {
     await breathe();
     // The aparador, with the cookie tin
     b.at(2.35, 0, -3.1, 0, () => {
-      b.box("#8A4F2D", 1.35, 0.86, 0.5, 0, 0.45, 0);
-      [-0.33, 0.33].forEach((x) => { b.box("#A5673D", 0.58, 0.66, 0.03, x, 0.45, 0.25); b.ball(MANGO, 0.022, x * 0.25, 0.5, 0.275); });
+      hollow("#8A4F2D", 1.35, 0.86, 0.5, 0.45);
+      b.box("#A5673D", 1.29, 0.025, 0.42, 0, 0.465, -0.02);
       b.box("#5E3522", 1.3, 1.2, 0.04, 0, 1.47, -0.22);
       [-0.64, 0.64].forEach((x) => b.box("#8A4F2D", 0.07, 1.2, 0.44, x, 1.47, -0.02));
       [0.9, 1.44].forEach((y) => b.box(WOOD, 1.3, 0.04, 0.42, 0, y, -0.02));
@@ -802,7 +882,8 @@ const Room3D = (() => {
     // ---------- Along the right wall ----------
     b.at(3.6, 0, -0.5, -Math.PI / 2, () => {
       b.box("#B4713F", 1.7, 0.06, 0.7, 0, 0.77, 0);
-      [-0.4, 0.4].forEach((x) => { b.box("#9C5F38", 0.74, 0.16, 0.6, x, 0.66, 0); b.box(WOOD, 0.66, 0.1, 0.02, x, 0.66, 0.31); b.ball(MANGO, 0.018, x, 0.66, 0.33); });
+      [-0.79, 0, 0.79].forEach((x) => b.box("#9C5F38", 0.03, 0.17, 0.6, x, 0.66, 0));
+      b.box("#9C5F38", 1.6, 0.17, 0.02, 0, 0.66, -0.29);
       [-0.77, 0.77].forEach((x) => [-0.27, 0.27].forEach((z) => b.pole(DARK, 0.032, 0.026, 0.74, x, 0.37, z)));
       // Letter, envelope and pencil
       b.thing("letter", () => {
@@ -822,6 +903,23 @@ const Room3D = (() => {
       }));
     });
     stops(3.6, -0.5, 0.75, 1.7);
+    // Its two drawers slide out together.
+    const tray = builder();
+    tray.thing("drawer", () => [-0.395, 0.395].forEach((x) => {
+      tray.box("#B4713F", 0.75, 0.15, 0.025, x, 0.66, 0.305);
+      tray.ball(MANGO, 0.022, x, 0.66, 0.33);
+    }));
+    [-0.395, 0.395].forEach((x) => {
+      tray.box("#C98F5A", 0.72, 0.014, 0.54, x, 0.592, 0.02);
+      [-0.355, 0.355].forEach((side) => tray.box("#9C5F38", 0.014, 0.1, 0.54, x + side, 0.64, 0.02));
+      tray.box("#9C5F38", 0.72, 0.1, 0.014, x, 0.64, -0.25);
+    });
+    const desk = new T.Group(), drawers = tray.finish();
+    desk.position.set(3.6, 0, -0.5);
+    desk.rotation.y = -Math.PI / 2;
+    desk.add(drawers);
+    scene.add(desk);
+    cabinets.drawer = { group: desk, tray: drawers };
     b.box(DARK, 0.03, 0.05, 0.56, 3.96, 2.12, -0.5);
     const calendar = bright(pictures.calendar(), { color: "#F6E6C8" });
     const paper = new T.MeshLambertMaterial({ color: "#FFFDF4" });
@@ -844,34 +942,97 @@ const Room3D = (() => {
       b.ring("#DE8658", 0.2, 0.025, x, 0.33, z, { turn: [Math.PI / 2, 0, 0] });
       for (let i = 0; i < 9; i++) {
         const angle = i * 2.4, lean = 0.25 + i % 3 * 0.22, long = tall * (1 - i % 3 * 0.15);
-        b.at(x, 0.34, z, angle, () => b.add(new T.SphereGeometry(0.5, 8, 8), i % 2 ? LEAF : "#5C9A45", 0, Math.cos(lean) * long / 2, Math.sin(lean) * long / 2, { size: [0.17, long, 0.05], turn: [lean, 0, 0] }));
+        const wind = (px, y) => { const far = 0.09 * Math.max(0, y - 0.4) ** 1.3; return [far, 0, far * 0.5]; };
+        cloth.at(x, 0.34, z, angle, () => cloth.add(new T.SphereGeometry(0.5, 8, 8), i % 2 ? LEAF : "#5C9A45", 0, Math.cos(lean) * long / 2, Math.sin(lean) * long / 2, { size: [0.17, long, 0.05], turn: [lean, 0, 0], wind }));
       }
       stops(x, z, 0.45, 0.45);
     };
     plant(-3.45, 2.95, 0.95);
     plant(3.4, 2.9, 1.05);
-    plant(-3.5, -2.6, 0.75);
+    plant(-3.7, -2.15, 0.75);
+
+    // A cat, asleep on the mat
+    const fur = builder();
+    fur.ball("#E8954A", 0.2, 0, 0, 0, { size: [1.15, 0.72, 0.9] });
+    [-0.09, 0, 0.09].forEach((x) => fur.ball("#C9742F", 0.05, x, 0.12 - Math.abs(x) * 0.22, 0, { size: [0.5, 0.62, 2.1], line: false }));
+    const head = builder();
+    head.ball("#E8954A", 0.105, 0, 0, 0, { size: [1.05, 0.9, 0.95] });
+    head.ball("#FFF3DC", 0.045, 0, -0.03, 0.075, { size: [1.2, 0.8, 0.8], line: false });
+    head.ball("#D9604A", 0.012, 0, -0.012, 0.108, { line: false });
+    [-1, 1].forEach((side) => {
+      head.add(new T.ConeGeometry(0.035, 0.07, 8), "#C9742F", side * 0.062, 0.095, 0);
+      head.box(LINE, 0.032, 0.007, 0.008, side * 0.043, 0.012, 0.092, { round: 0.003, line: false });
+    });
+    const curl = builder();
+    for (let i = 0; i < 16; i++) curl.ball(i > 12 ? "#FFF3DC" : i % 5 > 2 ? "#C9742F" : "#E8954A", 0.036, Math.cos(1.2 + i * 0.1) * 0.25, 0, Math.sin(1.2 + i * 0.1) * 0.22, { line: false });
+    const [belly, face, tail] = [fur, head, curl].map((part) => part.finish());
+    const cat = new T.Group();
+    belly.position.y = 0.13;
+    face.position.set(0.17, 0.1, 0.13);
+    face.rotation.set(0.15, 0.5, -0.2);
+    tail.position.set(-0.03, 0.045, 0.02);
+    cat.add(belly, face, tail);
+    cat.position.set(-1.95, 0.012, 1.0);
+    cat.rotation.y = 0.5;
+    scene.add(cat);
+    stops(-1.95, 1.0, 0.42, 0.36);
+    lively.push((time) => {
+      belly.scale.y = 1 + Math.sin(time * 1.7) * 0.035;
+      face.position.y = 0.1 + Math.sin(time * 1.7 - 0.5) * 0.004;
+      tail.rotation.y = Math.max(0, Math.sin(time * 0.7)) ** 6 * Math.sin(time * 6) * 0.22;
+    });
 
     await breathe();
     // Wires of the string lights
     const wires = [-1, 1].map((side) => new T.CatmullRomCurve3([-3.2, -1.6, 0, 1.6, 3.3].flatMap((z, i, all) =>
       i === all.length - 1 ? [new T.Vector3(side * 3.88, 2.78, z)] : [new T.Vector3(side * 3.88, 2.78, z), new T.Vector3(side * 3.82, 2.58, z + 0.8)])));
-    wires.forEach((wire) => b.add(new T.TubeGeometry(wire, 60, 0.008, 5), "#3F5B35", 0, 0, 0, { line: false }));
+    // Between two nails the wire swings; at the nails it stays.
+    const nails = [-3.2, -1.6, 0, 1.6, 3.3];
+    const swinging = (x, y, z) => {
+      const i = Math.max(0, Math.min(3, nails.findLastIndex((nail) => nail <= z)));
+      const part = Math.sin(Math.PI * Math.min(1, Math.max(0, (z - nails[i]) / (nails[i + 1] - nails[i])))) ** 2;
+      return [-Math.sign(x) * 0.07 * part, 0.02 * part, 0];
+    };
+    wires.forEach((wire) => cloth.add(new T.TubeGeometry(wire, 60, 0.008, 5), "#3F5B35", 0, 0, 0, { line: false, wind: swinging }));
+
+    // Banderitas, the little flags of a fiesta, under the ceiling
+    const flag = new T.BufferGeometry();
+    flag.setAttribute("position", new T.Float32BufferAttribute([-0.1, 0, 0, 0.1, 0, 0, 0.1, -0.17, 0, -0.1, -0.17, 0, 0, -0.12, 0], 3));
+    flag.setIndex([0, 3, 4, 0, 4, 1, 1, 4, 2]);  // with a notch cut out below
+    flag.computeVertexNormals();
+    [[1.15, 0], [-1.75, 2]].forEach(([z, first]) => {
+      const line = (x) => 2.8 - 0.19 * Math.abs(Math.sin((x + 3.9) / 2.6 * Math.PI));
+      const string = new T.CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => new T.Vector3(-3.9 + i * 0.325, line(-3.9 + i * 0.325), z)));
+      cloth.add(new T.TubeGeometry(string, 48, 0.005, 4), "#8A5A33", 0, 0, 0, { line: false });
+      for (let i = 0; i < 27; i++) {
+        const x = -3.77 + i * 0.29, top = line(x);
+        cloth.add(flag, [CORAL, MANGO, TEAL, "#FFF6E0", LEAF, "#F6A5B4"][(i + first) % 6], x, top, z, { line: false, wind: (px, y) => [0, 0, 0.7 * Math.max(0, top - y)] });
+      }
+    });
+
     scene.add(b.finish());
+    await breathe();
+    const soft = (more) => windy(grounded(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, ...more })));
+    const hanging = cloth.finish({ material: soft() });
+    hanging.children.forEach((mesh) => { mesh.castShadow = false; });
+    scene.add(hanging);
 
     await breathe();
     const small = new T.SphereGeometry(0.035, 7, 5);
     [["#FFE08A", 0], ["#FFB07A", 1]].forEach(([color, odd]) => {
-      const lights = new T.InstancedMesh(small, new T.MeshBasicMaterial(), 20);
-      const move = new T.Matrix4();
+      const bulbs = builder(true, true);
       for (let i = 0; i < 20; i++) {
         const spot = wires[i % 2].getPointAt((Math.floor(i / 2) * 2 + odd + 0.5) / 20);
-        lights.setMatrixAt(i, move.makeTranslation(spot.x, spot.y - 0.035, spot.z));
+        bulbs.add(small, "#FFFFFF", spot.x, spot.y - 0.035, spot.z, { wind: () => swinging(spot.x, spot.y, spot.z) });
       }
+      const lights = bulbs.finish({ shadows: false, whole: true, material: windy(new T.MeshBasicMaterial()) }).children[0];
       scene.add(lights);
       const full = new T.Color(color).multiplyScalar(2.6);  // brighter than white, so they glow
       lights.material.color.copy(full);
-      lively.push((time) => lights.material.color.copy(full).multiplyScalar(0.78 + 0.22 * Math.sin(time * 1.8 + odd * Math.PI)));
+      let power = 1, twinkle = 1;
+      const shine = () => lights.material.color.copy(full).multiplyScalar(twinkle * (0.05 + 0.95 * power));
+      lively.push((time) => { twinkle = 0.78 + 0.22 * Math.sin(time * 1.8 + odd * Math.PI); shine(); });
+      lamps.push((next) => { power = next; shine(); });
     });
 
     // ---------- Lamp ----------
@@ -892,6 +1053,14 @@ const Room3D = (() => {
     const glow = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), bright(pictures.glow(), { transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
     glow.position.set(0, 2.05, -0.4);
     scene.add(glow);
+    const shadeColor = shade.material.color.clone(), lightColor = light.material.color.clone();
+    lamps.push((power) => {
+      shade.material.color.copy(shadeColor).multiplyScalar(0.09 + 0.91 * power);
+      light.material.color.copy(lightColor).multiplyScalar(0.05 + 0.95 * power);
+      glow.material.color.setScalar(power);
+      glow.visible = power > 0;
+      capiz.emissiveIntensity = 0.12 + 0.88 * power;
+    });
 
     await breathe();
     // ---------- Parol ----------
@@ -945,26 +1114,39 @@ const Room3D = (() => {
     dirt.renderOrder = -1;
 
     // Changes the season outside. The names are in storage.js.
-    let season = null;
+    let season = null, dark = 0;
     function setScene(name) {
       if (name === season) return;
       season = name;
-      outside.shadow.needsUpdate = true;
-      const now = SEASONS[name];
-      street.map.dispose();
-      street.map = pictures.street(name);
-      street.color.setScalar(now.isDay ? 1.2 : 1);
-      air.color.set(now.air);
-      air.intensity = now.airPower * 1.35;
-      outside.color.set(now.beam);
-      outside.intensity = now.power;
-      bulb.intensity = LAMP * now.lamp;
-      shadeLight.intensity = 3.6 * now.lamp;
-      beam.uniforms.color.value.set(now.beam).multiplyScalar(0.045 * now.power ** 0.25);
       fireworks.visible = name === "salubong";
       rain.visible = name === "tagulan";
       candles.visible = name === "undas";
-      renderer.shadowMap.needsUpdate = true;
+      shine();
+    }
+
+    // Turns the lights off, bit by bit: 0 is all on, 1 is dark.
+    function setDark(amount) {
+      dark = amount;
+      if (season) shine();
+    }
+
+    const mix = (a, b) => a + (b - a) * dark;
+    const night = new T.Color();
+    function shine() {
+      const now = SEASONS[season];
+      view.paint(now, DARK_MODE, dark);
+      air.color.set(now.air).lerp(night.set(DARK_MODE.air), dark);
+      air.groundColor.set("#7A4A30").lerp(night.set("#2B2A4A"), dark);
+      air.intensity = mix(now.airPower * 1.35, DARK_MODE.airPower);
+      outside.color.set(now.beam).lerp(night.set(DARK_MODE.beam), dark);
+      outside.intensity = mix(now.power, DARK_MODE.power);
+      beam.uniforms.color.value.copy(outside.color).multiplyScalar(0.045 * outside.intensity ** 0.25);
+      bulb.intensity = LAMP * now.lamp * (1 - dark);
+      shadeLight.intensity = 3.6 * now.lamp * (1 - dark);
+      lamps.forEach((lamp) => lamp(1 - dark));
+      // A lamp that is off makes no shadows, so they need not be drawn.
+      bulb.shadow.autoUpdate = dark < 1;
+      bulb.shadow.needsUpdate = outside.shadow.needsUpdate = renderer.shadowMap.needsUpdate = true;
     }
 
     // Colors the outline of a thing: 0 is green, 1 is yellow.
@@ -980,8 +1162,8 @@ const Room3D = (() => {
     const low = walls.filter(([left]) => left !== -1.15).concat(
       [[-0.95, -0.82], [0.95, -0.82], [-0.95, 0.02], [0.95, 0.02]].map(([x, z]) => [x - 0.05, z - 0.05, x + 0.05, z + 0.05]), [[-0.2, -0.18, 0.2, 0.22]]);
 
-    return { outside, walls, low, chairs, lamp, parol, bulb, softSpot, grounded, paint, lively, glow, drawScreen, setScene, lightUp, showBeam };
+    return { outside, cabinets, view, blow(time) { windTime.value = time; }, walls, low, chairs, lamp, parol, bulb, softSpot, grounded, paint, lively, glow, drawScreen, setScene, setDark, lightUp, showBeam };
   }
 
-  return { build, builder, paint, pictures };
+  return { build, builder, paint, pictures, windTime, WIND };
 })();

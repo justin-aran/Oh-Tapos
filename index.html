@@ -4,24 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFF3DC">
-  <meta name="description" content="Mix a Tita with a Tupperware and see what happens. Handaan Alchemy is a free game in a small Filipino home for the New Year, with videoke, 12 grapes and your 2027 resolutions.">
-  <title>Tiny Year</title>
+  <meta name="description" content="Oh, tapos? So, what’s next? Mix a Tita with a Tupperware and see what happens. A small Filipino home for the New Year, where everyone shares their little wins, blessings and resolutions, and plays Handaan Alchemy.">
+  <title>Oh, tapos?</title>
+  <!-- Dark mode from the first moment, so the page never flashes white -->
+  <script>
+    try {
+      if (JSON.parse(localStorage.getItem("tiny-year")).dark === true) document.documentElement.classList.add("dark");
+    } catch (error) { /* nothing saved yet */ }
+  </script>
   <link rel="icon" href="assets/parol.svg" type="image/svg+xml">
   <link rel="preload" href="js/lib/three.min.js" as="script">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/house.css">
   <link rel="stylesheet" href="css/sala3d.css">
   <link rel="stylesheet" href="css/handaan.css">
+  <link rel="stylesheet" href="css/share.css">
+  <link rel="stylesheet" href="css/dark.css">
 </head>
 <body>
   <!--
     The words are not written here. Each data-text="name" is filled in
-    from js/translations.js, in the language the visitor picked.
+    from js/words.js.
   -->
 
-  <div class="languages" role="group" data-label="languageLabel">
-    <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
-    <button type="button" data-language="fil" lang="fil" aria-label="Filipino">FIL</button>
+  <div class="corner-switch">
+    <button class="light-switch" type="button" id="light-switch" data-label="darkMode"></button>
   </div>
 
   <p class="notice" id="notice" role="status" hidden></p>
@@ -41,7 +48,7 @@
 
       <div class="welcome-words">
         <!-- One letter at a time, so each can drop in -->
-        <h1 class="logo" tabindex="-1" aria-label="Tiny Year"><span class="word" data-word="Tiny"><span>T</span><span>i</span><span>n</span><span>y</span></span> <span class="word" data-word="Year"><span>Y</span><span>e</span><span>a</span><span>r</span></span></h1>
+        <h1 class="logo" tabindex="-1" aria-label="Oh, tapos?"><span class="word" data-word="Oh,"><span>O</span><span>h</span><span>,</span></span> <span class="word" data-word="tapos?"><span>t</span><span>a</span><span>p</span><span>o</span><span>s</span><span>?</span></span></h1>
         <p class="ribbon" data-text="welcomeQuestion"></p>
       </div>
 
@@ -68,32 +75,15 @@
 
       <p class="door-wait" id="door-wait" data-text="salaLoading" hidden></p>
 
-      <!-- Inside the house, for the drawn walk. js/entrance.js moves these as you scroll. -->
-      <div class="room" id="room" aria-hidden="true">
-        <div class="room-inside" id="room-inside">
-          <div class="sala-scene" id="walk-scene">
-            <div class="sky"></div>
-            <img loading="lazy" src="assets/sala-street.svg" alt="">
-            <div class="weather"></div>
-            <img loading="lazy" src="assets/sala-far.svg" alt="">
-            <img loading="lazy" src="assets/sala-mid.svg" alt="">
-            <img loading="lazy" class="near" src="assets/sala-near.svg" alt="">
-            <img loading="lazy" class="plant-left" src="assets/sala-plant-left.svg" alt="">
-            <img loading="lazy" class="plant-right" src="assets/sala-plant-right.svg" alt="">
-          </div>
-        </div>
-        <div class="room-shade" id="room-shade"></div>
-        <img loading="lazy" class="curtain" src="assets/curtain.svg" alt="">
-        <img loading="lazy" class="curtain" src="assets/curtain.svg" alt="">
-      </div>
+      <!-- As big as the screen. js/entrance.js measures it. -->
+      <div class="room" id="room"></div>
       </div>
       <div class="walk" id="walk"></div>
     </section>
 
-    <!-- The sala: the room you land in. It has two versions:
-         3D (js/sala3d.js) and a drawn one (js/house.js), called the simple version. -->
+    <!-- The sala: the 3D room you land in (js/sala3d.js) -->
     <section class="screen sala" data-screen="sala" hidden>
-      <h1 class="sign" tabindex="-1" data-text="salaTitle"></h1>
+      <h1 class="sign site-name" tabindex="-1">Oh, tapos?</h1>
       <div class="sala-3d" id="sala-3d">
         <p class="sala-loading" id="sala-loading" data-text="salaLoading"></p>
         <p class="how" id="how"></p>
@@ -101,23 +91,10 @@
         <button class="chip open-menu" type="button" id="open-menu" data-text="houseMenu"></button>
       </div>
 
-      <div class="sala-view" id="sala-view">
-        <div class="sala-scene">
-          <div class="sky"></div>
-          <img loading="lazy" src="assets/sala-street.svg" alt="">
-          <div class="weather"></div>
-          <img loading="lazy" src="assets/sala-far.svg" alt="">
-          <img loading="lazy" src="assets/sala-mid.svg" alt="">
-          <img loading="lazy" class="near" src="assets/sala-near.svg" alt="">
-          <img loading="lazy" class="plant-left" src="assets/sala-plant-left.svg" alt="">
-          <img loading="lazy" class="plant-right" src="assets/sala-plant-right.svg" alt="">
-          <div class="things" id="sala-things"></div>
-        </div>
-      </div>
-      <button class="look look-left" type="button" id="look-left" data-label="lookLeft" hidden></button>
-      <button class="look look-right" type="button" id="look-right" data-label="lookRight" hidden></button>
+      <!-- Shown only if a device cannot show the 3D room -->
       <div class="home-below">
-        <button class="button" type="button" id="walk-in-3d" data-text="walkIn3d"></button>
+        <p class="tag" data-text="no3d"></p>
+        <button class="button button-small" type="button" id="retry-3d" data-text="tryAgain"></button>
         <h2 data-text="salaList"></h2>
         <ul class="sala-list" id="sala-list"></ul>
         <a class="button" href="#story" data-text="storyLink"></a>
@@ -263,125 +240,44 @@
           <p id="tradition-text"></p>
           <ul class="holidays" id="month-holidays"></ul>
           <p class="status" id="month-scene"></p>
-          <a class="plain-link" href="#window" data-text="windowLink"></a>
         </div>
       </div>
     </section>
 
-    <!-- The window -->
-    <section class="screen page" data-screen="window" hidden>
+    <!-- Posts from everyone: #jar (little wins), #rice (blessings) and #coins (achievements) -->
+    <section class="screen page wide wall" data-screen="wall" hidden>
       <a class="back" href="#sala" data-text="backToSala"></a>
-      <h1 class="sign" tabindex="-1" data-text="windowTitle"></h1>
-      <div class="window window-small">
-        <div class="view outside">
-          <div class="sky"></div>
-          <img loading="lazy" class="street" src="assets/sala-street.svg" alt="">
-          <div class="weather"></div>
-        </div>
-      </div>
-      <div class="sheet">
-        <div class="chips" id="scene-choices"></div>
-        <h2 id="scene-title"></h2>
-        <p id="scene-text"></p>
-        <form id="candle-form" novalidate autocomplete="off">
-        <div class="field">
-          <label for="candle-name" data-text="candleLabel"></label>
-          <input id="candle-name" type="text" maxlength="60">
-        </div>
-          <button class="button button-small" type="submit" data-text="candleLight"></button>
-        </form>
-        <ul class="candles" id="candles"></ul>
-      </div>
-    </section>
-
-    <!-- Rice bin -->
-    <section class="screen page wide" data-screen="rice" hidden>
-      <a class="back" href="#sala" data-text="backToSala"></a>
-      <h1 class="sign" tabindex="-1" data-text="riceTitle"></h1>
+      <h1 class="sign" tabindex="-1" id="wall-title"></h1>
       <div class="split">
-        <div class="bin"><div class="bin-window"><div class="grains" id="rice-level"></div><b id="rice-percent"></b></div></div>
-        <div class="sheet">
-          <form id="rice-start" novalidate autocomplete="off">
-            <p data-text="riceIntro"></p>
-        <div class="field">
-          <label for="rice-name" data-text="riceName"></label>
-          <p class="hint" id="rice-name-hint" data-text="riceNameHint"></p>
-          <input id="rice-name" type="text" maxlength="60" aria-describedby="rice-name-hint rice-name-error">
-          <p class="error" id="rice-name-error" data-text="riceNameMissing" hidden></p>
-        </div>
-        <div class="field">
-          <label for="rice-goal" data-text="riceGoal"></label>
-          <p class="hint" id="rice-goal-hint" data-text="riceGoalHint"></p>
-          <input id="rice-goal" type="text" maxlength="16" inputmode="decimal" aria-describedby="rice-goal-hint rice-goal-error">
-          <p class="error" id="rice-goal-error" data-text="amountBad" hidden></p>
-        </div>
-            <button class="button" type="submit" data-text="riceStart"></button>
-          </form>
-          <div id="rice-now">
-            <h2 id="rice-title"></h2>
-            <p class="status" id="rice-text"></p>
-            <form id="rice-add" novalidate autocomplete="off">
-        <div class="field">
-          <label for="rice-amount" data-text="riceAmount"></label>
-          <input id="rice-amount" type="text" maxlength="16" inputmode="decimal" aria-describedby="rice-amount-error">
-          <p class="error" id="rice-amount-error" data-text="amountBad" hidden></p>
-        </div>
-              <button class="button" type="submit" data-text="riceAdd"></button>
-            </form>
-            <button class="text-button" type="button" id="rice-undo" data-text="riceUndo"></button>
-            <button class="text-button" type="button" id="rice-reset" data-text="riceReset"></button>
+        <div class="wall-side">
+          <div class="wall-art" id="wall-art" aria-hidden="true">
+            <div class="jar"><div><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="bin"><div class="bin-window"><div class="grains"></div></div></div>
+            <div class="pig"><i class="coin"></i><img loading="lazy" src="assets/pig.svg" alt=""></div>
           </div>
-          <p class="small-note" data-text="riceNote"></p>
+          <p class="big-words" id="wall-about"></p>
         </div>
+        <form class="sheet" id="wall-form" novalidate autocomplete="off">
+          <div class="field">
+            <label for="wall-text" id="wall-label"></label>
+            <textarea id="wall-text" rows="2" maxlength="200" aria-describedby="wall-error"></textarea>
+            <p class="error" id="wall-error" role="alert" hidden></p>
+          </div>
+          <div class="field">
+            <label for="wall-name" data-text="yourName"></label>
+            <input id="wall-name" type="text" maxlength="30" data-hint="nameHint">
+          </div>
+          <div class="trap" aria-hidden="true"><input id="wall-trap" type="text" name="website" tabindex="-1"></div>
+          <button class="button" type="submit" id="wall-send"></button>
+          <p class="hint" data-text="everyoneSees"></p>
+        </form>
       </div>
-    </section>
-
-    <!-- Little wins jar -->
-    <section class="screen page wide" data-screen="jar" hidden>
-      <a class="back" href="#sala" data-text="backToSala"></a>
-      <h1 class="sign" tabindex="-1" data-text="jarTitle"></h1>
-      <div class="split">
-        <div>
-          <div class="jar"><div id="jar-notes"></div></div>
-          <p class="tag" id="jar-count"></p>
-        </div>
-        <div class="sheet">
-          <form id="win-form" novalidate autocomplete="off">
-        <div class="field">
-          <label for="win-text" data-text="winLabel"></label>
-          <p class="hint" id="win-text-hint" data-text="winHint"></p>
-          <input id="win-text" type="text" maxlength="140" aria-describedby="win-text-hint win-text-error">
-          <p class="error" id="win-text-error" data-text="winMissing" hidden></p>
-        </div>
-            <button class="button" type="submit" data-text="winAdd"></button>
-          </form>
-          <ul class="wins" id="wins"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- Coin bank -->
-    <section class="screen page wide" data-screen="coins" hidden>
-      <a class="back" href="#sala" data-text="backToSala"></a>
-      <h1 class="sign" tabindex="-1" data-text="coinsTitle"></h1>
-      <div class="split">
-        <div class="pig" id="pig"><i class="coin"></i><img loading="lazy" src="assets/pig.svg" alt=""></div>
-        <div class="sheet">
-          <form id="coin-form" novalidate autocomplete="off">
-        <div class="field">
-          <label for="habit-name" data-text="habitLabel"></label>
-          <p class="hint" id="habit-name-hint" data-text="habitHint"></p>
-          <input id="habit-name" type="text" maxlength="60" aria-describedby="habit-name-hint habit-name-error">
-          <p class="error" id="habit-name-error" data-text="habitMissing" hidden></p>
-        </div>
-            <button class="button" type="submit" id="coin-drop" data-text="coinDrop"></button>
-          </form>
-          <p id="coin-done"><span class="done" data-text="doneToday"></span> <button class="text-button" type="button" id="coin-undo" data-text="undo"></button></p>
-          <p class="big-words" id="coin-count"></p>
-          <p class="status" id="coin-streak"></p>
-          <p class="small-note" data-text="streakNote"></p>
-        </div>
-      </div>
+      <p class="tag test-note" id="wall-test" data-text="testNote"></p>
+      <ul class="notes" id="notes"></ul>
+      <div class="post-status" id="wall-status" role="status"></div>
+      <button class="button button-quiet button-small show-more" type="button" id="wall-more" data-text="showMore" hidden></button>
+      <h2 class="wall-next" data-text="otherWalls"></h2>
+      <nav class="chips wall-others" id="wall-others" data-label="otherWalls"></nav>
     </section>
 
     <!-- Story card -->
@@ -391,6 +287,7 @@
       <div class="split">
         <canvas class="story-canvas" id="story-canvas" width="1080" height="1920" role="img"></canvas>
         <div class="sheet">
+          <p id="story-empty" data-text="storyEmpty" hidden></p>
           <h2 data-text="storyKind"></h2>
           <div class="chips">
             <button class="chip" type="button" id="story-card" data-text="storyCard"></button>
@@ -412,16 +309,11 @@
 
     <!-- Handaan Alchemy: the main game, on the bilao in the middle of the table (js/handaan.js) -->
     <section class="screen handaan" data-screen="bilao" hidden>
-      <a class="back" href="#sala" data-text="backToSala"></a>
-      <h1 class="sign" tabindex="-1">Handaan Alchemy</h1>
+      <a class="back" href="#sala" data-label="backToSala"></a>
+      <h1 tabindex="-1">Handaan Alchemy</h1>
+      <a class="handaan-count" id="handaan-count" href="#book" hidden></a>
       <div class="handaan-game" id="handaan-game" hidden>
-        <div class="handaan-bar">
-          <p class="handaan-count"><i id="handaan-progress"></i><span id="handaan-count"></span></p>
-          <a class="chip" href="#book" data-text="bookTitle"></a>
-          <a class="chip" href="#home" data-text="myResolutions"></a>
-        </div>
         <div class="handaan-table">
-          <button class="chip sound" type="button" id="handaan-sound" data-label="gameSound">♪</button>
           <div class="handaan-bilao" id="handaan-bilao">
             <button class="slot slot-first" type="button" id="slot-1"></button>
             <span class="handaan-plus" aria-hidden="true">+</span>
@@ -430,9 +322,8 @@
         </div>
         <p class="handaan-say" id="handaan-say" role="status"></p>
         <div class="handaan-tray">
-          <div class="tray-filters" id="tray-filters" role="group" data-label="trayFilters"></div>
+          <input class="tray-search" id="tray-search" type="search" maxlength="40" autocomplete="off" data-label="traySearch" data-hint="traySearch" hidden>
           <ul class="tray" id="tray"></ul>
-          <p class="tray-empty" id="tray-empty" data-text="trayEmpty" hidden></p>
         </div>
       </div>
       <div class="handaan-problem" id="handaan-problem">
@@ -448,88 +339,39 @@
       <div class="sheet">
         <p class="tag" id="book-count"></p>
         <div id="book-levels"></div>
+        <button class="chip" type="button" id="handaan-sound" data-text="gameSound"></button>
         <button class="button button-quiet button-small" type="button" id="book-reset" data-text="resetGame"></button>
       </div>
     </section>
 
-    <!-- My yard, with the resolutions as plants -->
-    <section class="screen" data-screen="home" hidden>
-      <a class="back" href="#sala" data-text="backToSala"></a>
-      <div class="home-head">
-        <h1 class="sign" tabindex="-1" data-text="homeTitle"></h1>
-        <button class="fruit-badge" type="button" id="fruit-link"></button>
-      </div>
-
-      <!-- The yard, seen through sliding capiz windows -->
-      <div class="window">
-        <div class="view">
+    <!-- The yard, where everyone plants a resolution (js/wall.js) -->
+    <section class="screen shared-yard" data-screen="home" hidden>
+      <div class="yard-head">
+        <div class="yard-sky" aria-hidden="true">
           <div class="clouds"></div>
+          <div class="tutubi"></div>
           <div class="bushes"></div>
           <div class="fence"></div>
-          <div class="grass"></div>
-          <div class="garden">
-            <div class="scene-plants" id="home-plants" aria-hidden="true"></div>
-            <div class="pet" id="pet">
-              <img loading="lazy" src="assets/pet-aspin.svg" data-alt="petAlt">
-              <img loading="lazy" class="pet-wag" src="assets/pet-aspin-wag.svg" alt="">
-              <img loading="lazy" class="pet-blink" src="assets/pet-aspin-blink.svg" alt="">
-            </div>
-          </div>
-          <div class="tutubi" aria-hidden="true"></div>
-          <div class="shutter"></div>
-          <div class="shutter shutter-right"></div>
         </div>
+        <a class="back" href="#sala" data-text="backToSala"></a>
+        <h1 class="sign" tabindex="-1" data-text="yardTitle"></h1>
+        <p class="yard-intro" data-text="yardIntro"></p>
+        <button class="button" type="button" id="plant-open" data-text="plantYours"></button>
       </div>
-
-      <div class="home-below">
-        <p class="tag" id="home-count"></p>
-        <ul class="plot" id="home-list"></ul>
-        <a class="button" id="home-add" href="#add" data-text="addButton"></a>
-        <p id="home-full" data-text="fullYard"></p>
-        <div class="sheet" id="home-wishes"></div>
-        <a class="plain-link" id="home-letter" href="#letter"></a>
-
-        <section class="fruits" aria-labelledby="fruits-title">
-          <h2 class="sign" id="fruits-title" tabindex="-1" data-text="fruitsTitle"></h2>
-          <p data-text="fruitsHow"></p>
-          <div class="bilao" id="home-bilao"></div>
-          <p class="tag" id="fruit-now"></p>
-          <a class="button button-small" href="#story" data-text="storyLink"></a>
-        </section>
-        <a class="plain-link" href="#about" data-text="aboutLink"></a>
+      <div class="yard-grass">
+        <div class="pet" id="pet">
+          <img loading="lazy" src="assets/pet-aspin.svg" data-alt="petAlt">
+          <img loading="lazy" class="pet-wag" src="assets/pet-aspin-wag.svg" alt="">
+          <img loading="lazy" class="pet-blink" src="assets/pet-aspin-blink.svg" alt="">
+        </div>
+        <p class="tag test-note" id="yard-test" data-text="testNote"></p>
+        <ul class="plots" id="plots"></ul>
+        <div class="post-status" id="yard-status" role="status"></div>
+        <button class="button button-quiet button-small show-more" type="button" id="yard-more" data-text="showMore" hidden></button>
       </div>
     </section>
 
-    <!-- One form, used for both adding and editing -->
-    <section class="screen page" data-screen="form" hidden>
-      <a class="back" id="form-back" data-text="back"></a>
-      <h1 class="sign" tabindex="-1" id="form-title"></h1>
-
-      <form id="form" class="sheet" novalidate autocomplete="off">
-        <div class="field">
-          <label for="goal" data-text="goalLabel"></label>
-          <p class="hint" id="goal-hint" data-text="goalHint"></p>
-          <input id="goal" type="text" maxlength="60" required aria-describedby="goal-hint goal-error">
-          <p class="error" id="goal-error" data-text="goalMissing" hidden></p>
-        </div>
-
-        <div class="field">
-          <label for="step" data-text="stepLabel"></label>
-          <p class="hint" id="step-hint" data-text="stepHint"></p>
-          <input id="step" type="text" maxlength="100" required aria-describedby="step-hint step-error">
-          <p class="error" id="step-error" data-text="stepMissing" hidden></p>
-        </div>
-
-        <fieldset class="field">
-          <legend data-text="plantLabel"></legend>
-          <div class="plants" id="plants"></div>
-        </fieldset>
-
-        <button class="button" type="submit" id="form-save"></button>
-      </form>
-    </section>
-
-    <!-- My letter: only one of the three parts shows at a time -->
+    <!-- The letter: only one of its four parts shows at a time (js/letter.js) -->
     <section class="screen page" data-screen="letter" hidden>
       <a class="back" href="#sala" data-text="backToSala"></a>
       <h1 class="sign" tabindex="-1" data-text="letterTitle"></h1>
@@ -547,6 +389,19 @@
           <p class="error" id="letter-text-error" data-text="letterMissing" hidden></p>
           <p class="hint" id="letter-draft" data-text="letterDraft"></p>
         </div>
+        <fieldset class="field">
+          <legend data-text="letterHow"></legend>
+          <div class="ticks">
+            <label class="tick"><input type="radio" name="way" value="email" id="way-email" checked><span data-text="wayEmail"></span></label>
+            <label class="tick"><input type="radio" name="way" value="here" id="way-here"><span data-text="wayHere"></span></label>
+          </div>
+          <p class="hint" id="email-off" data-text="emailOff"></p>
+        </fieldset>
+        <div class="field" id="email-part">
+          <label for="letter-email" data-text="letterEmail"></label>
+          <input id="letter-email" type="email" maxlength="200" autocomplete="email" data-hint="letterEmailHint" aria-describedby="letter-email-error">
+          <p class="error" id="letter-email-error" data-text="letterEmailBad" hidden></p>
+        </div>
         <div class="field">
           <label for="letter-day" data-text="letterDay"></label>
           <input id="letter-day" type="date" aria-describedby="letter-day-error">
@@ -556,10 +411,18 @@
             <button class="chip" type="button" id="day-year" data-text="dayYear"></button>
           </div>
         </div>
-        <button class="button" type="submit" data-text="sealButton"></button>
-        <p class="small-note" data-text="letterNoEmail"></p>
-        <p class="small-note" data-text="sealNote"></p>
+        <div class="trap" aria-hidden="true"><input id="letter-trap" type="text" name="website" tabindex="-1"></div>
+        <button class="button" type="submit" id="letter-seal"></button>
+        <p class="error" id="letter-problem" role="alert"></p>
+        <p class="small-note" id="letter-note"></p>
       </form>
+
+      <div class="album" id="letter-sent">
+        <img loading="lazy" class="envelope" src="assets/envelope.svg" alt="">
+        <h2 data-text="letterSentTitle"></h2>
+        <p id="letter-sent-text"></p>
+        <button class="button button-small" type="button" id="letter-again" data-text="letterMore"></button>
+      </div>
 
       <div class="album" id="letter-sealed">
         <img loading="lazy" class="envelope" src="assets/envelope.svg" alt="">
@@ -575,10 +438,9 @@
         <h2 id="letter-dear"></h2>
         <p class="paper" id="letter-words" tabindex="-1"></p>
         <p id="letter-sealed-on"></p>
-        <h2 data-text="yourFruits"></h2>
-        <div class="bilao" id="letter-bilao"></div>
       </div>
 
+      <button class="button button-quiet button-small show-more" type="button" id="letter-more" data-text="letterMore"></button>
       <button class="text-button" type="button" id="letter-delete" data-text="deleteLetter"></button>
     </section>
 
@@ -592,10 +454,13 @@
       <h2 data-text="aboutDataTitle"></h2>
       <p data-text="aboutData"></p>
       <ul>
-        <li data-text="aboutDevice"></li>
-        <li data-text="aboutClear"></li>
-        <li data-text="aboutSafari"></li>
+        <li data-text="aboutRemove"></li>
+        <li data-text="aboutReport"></li>
+        <li data-text="aboutEmail"></li>
       </ul>
+
+      <h2 data-text="aboutHereTitle"></h2>
+      <p data-text="aboutHere"></p>
 
       <h2 data-text="backupTitle"></h2>
       <p data-text="backupText"></p>
@@ -618,33 +483,6 @@
       <p data-text="aboutOutside"></p>
       </div>
     </section>
-
-    <!-- One resolution -->
-    <section class="screen page" data-screen="resolution" hidden>
-      <a class="back" href="#home" data-text="homeTitle"></a>
-      <h1 class="sign" tabindex="-1" id="resolution-goal"></h1>
-      <div class="window window-small">
-        <div class="view">
-          <div class="clouds"></div>
-          <div class="bushes"></div>
-          <div class="grass"></div>
-          <div id="resolution-plant"></div>
-        </div>
-      </div>
-      <div class="sheet">
-        <p class="plant-title" id="resolution-plant-name"></p>
-        <p class="status" id="resolution-status"></p>
-        <h2 data-text="firstStep"></h2>
-        <p id="resolution-step"></p>
-        <h2 data-text="history"></h2>
-        <div id="resolution-history"></div>
-        <p class="hint" id="resolution-date"></p>
-      </div>
-      <div class="actions">
-        <a class="button" id="resolution-edit" data-text="edit"></a>
-        <button class="button button-quiet" type="button" id="resolution-delete" data-text="delete"></button>
-      </div>
-    </section>
   </main>
 
   <!-- Asks "are you sure?" before deleting or sealing -->
@@ -660,17 +498,11 @@
   <!-- What you discovered in Handaan Alchemy -->
   <dialog class="reveal" id="reveal" aria-labelledby="reveal-name">
     <p class="reveal-rarity" id="reveal-rarity"></p>
-    <div class="reveal-stage"><img class="icon" id="reveal-icon" alt=""></div>
+    <div class="reveal-stage"><span id="reveal-icon"></span></div>
     <h2 id="reveal-name"></h2>
     <p class="reveal-line" id="reveal-line"></p>
     <p class="reveal-mix" id="reveal-mix"></p>
     <div class="reveal-extra" id="reveal-extra"></div>
-    <div class="reveal-goal" id="reveal-goal">
-      <p data-text="goalIdea"></p>
-      <b id="reveal-goal-text"></b>
-      <button class="button button-small button-quiet" type="button" id="reveal-add" data-text="addToResolutions"></button>
-      <p id="reveal-goal-note"></p>
-    </div>
     <form method="dialog" class="actions">
       <button class="button button-quiet button-small" type="button" id="reveal-share" data-text="storyShare"></button>
       <button class="button button-small" autofocus data-text="keepMixing"></button>
@@ -679,24 +511,58 @@
   </dialog>
   <canvas class="party" id="party" popover="manual" aria-hidden="true"></canvas>
 
+  <!-- One post, up close -->
+  <dialog class="post" id="post" aria-labelledby="post-text">
+    <div id="post-picture"></div>
+    <p class="big-words" id="post-text"></p>
+    <p id="post-by"></p>
+    <p class="error" id="post-error" role="alert"></p>
+    <form method="dialog" class="actions">
+      <button class="button button-quiet button-small" type="button" id="post-report" data-text="postReport"></button>
+      <button class="button button-quiet button-small" type="button" id="post-remove" data-text="postRemove"></button>
+      <button class="button button-small" autofocus data-text="close"></button>
+    </form>
+  </dialog>
+
+  <!-- Planting a resolution in the yard -->
+  <dialog id="planting" aria-labelledby="planting-title">
+    <h2 id="planting-title" data-text="plantTitle"></h2>
+    <form id="plant-form" novalidate autocomplete="off">
+      <div class="field">
+        <label for="plant-text" data-text="plantAsk"></label>
+        <textarea id="plant-text" rows="2" maxlength="140" data-hint="plantHint" aria-describedby="plant-error"></textarea>
+        <p class="error" id="plant-error" role="alert" hidden></p>
+      </div>
+      <div class="plants" id="plants" role="group" data-label="plantLabel"></div>
+      <div class="field">
+        <label for="plant-name" data-text="yourName"></label>
+        <input id="plant-name" type="text" maxlength="30" data-hint="nameHint">
+      </div>
+      <div class="trap" aria-hidden="true"><input id="plant-trap" type="text" name="website" tabindex="-1"></div>
+      <p class="hint" data-text="everyoneSees"></p>
+      <p class="hint" id="plant-test" data-text="testNote"></p>
+      <div class="actions">
+        <button class="button button-quiet button-small" type="button" id="plant-close" data-text="notYet"></button>
+        <button class="button button-small" type="submit" id="plant-send"></button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- The menu of the 3D sala: everything, without walking -->
   <dialog class="house-menu" id="house-menu" aria-labelledby="house-menu-title">
     <form method="dialog"><button class="chip" data-text="closeMenu"></button></form>
     <h2 id="house-menu-title" data-text="salaList"></h2>
     <ul class="sala-list" id="house-list"></ul>
     <div class="chips">
-      <a class="chip" href="#home" data-text="myResolutions"></a>
-      <a class="chip" href="#add" data-text="addTitle"></a>
       <a class="chip" href="#story" data-text="storyLink"></a>
       <a class="chip" href="#about" data-text="aboutLink"></a>
-      <button class="chip" type="button" id="go-simple" data-text="simpleSala"></button>
     </div>
   </dialog>
 
   <nav class="menu" id="menu" data-label="menuLabel">
     <a href="#sala"><b><img loading="lazy" src="assets/menu-home.svg" alt=""></b><span data-text="menuSala"></span></a>
     <a href="#bilao"><b><img loading="lazy" class="icon" src="assets/icons/shanghai.png" alt=""></b><span data-text="menuGame"></span></a>
-    <a href="#home"><b><img loading="lazy" src="assets/fruit-ponkan.svg" alt=""></b><span data-text="menuYard"></span></a>
+    <a href="#home"><b><img loading="lazy" src="assets/plant-kalamansi-3.svg" alt=""></b><span data-text="menuYard"></span></a>
     <a href="#letter"><b><img loading="lazy" src="assets/menu-letter.svg" alt=""></b><span data-text="menuLetter"></span></a>
   </nav>
 
@@ -707,10 +573,10 @@
   <p class="message" id="message" role="status"></p>
 
   <noscript>
-    <p class="notice">Tiny Year needs JavaScript to work. / Kailangan ng Tiny Year ang JavaScript para gumana.</p>
+    <p class="notice">“Oh, tapos?” needs JavaScript to work.</p>
   </noscript>
 
-  <script src="js/translations.js"></script>
+  <script src="js/words.js"></script>
   <script src="js/dates.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/entrance.js"></script>
@@ -718,7 +584,11 @@
   <script src="js/house.js"></script>
   <script src="js/sounds.js"></script>
   <script src="js/games.js"></script>
-  <script src="js/corners.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/wall.js"></script>
+  <script src="js/letter.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/inventions.js"></script>
   <script src="js/handaan.js"></script>
   <script src="js/sala3d.js"></script>
   <script src="js/start.js"></script>

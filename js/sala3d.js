@@ -1,6 +1,6 @@
 // The 3D sala: walking around, looking, and opening things.
 // The room itself is made in sala3d-room.js. If a device cannot show 3D,
-// or the visitor prefers it, the drawn sala is used instead.
+// a list of everything in the house is shown instead.
 
 const Sala3D = (() => {
   const get = (id) => document.getElementById(id);
@@ -17,7 +17,11 @@ const Sala3D = (() => {
     { name: "rice", at: [3.5, 1.14, -2.9], tap: [0.6, 1, 0.6], middle: [3.55, 0.5, -2.95] },
     { name: "calendar", at: [3.85, 2.24, -0.5], tap: [0.2, 0.8, 0.6], middle: [3.95, 1.74, -0.5] },
     { name: "letter", at: [3.55, 1.0, -0.85], tap: [0.8, 0.3, 0.7], middle: [3.6, 0.85, -0.85] },
-    { name: "coins", at: [3.6, 1.28, 0.02], tap: [0.6, 0.5, 0.6], middle: [3.6, 1, 0.02] }
+    { name: "coins", at: [3.6, 1.28, 0.02], tap: [0.6, 0.5, 0.6], middle: [3.6, 1, 0.02] },
+    // These open right here, instead of going to a page (sala3d-cabinets.js)
+    { name: "cabinet", at: [-2.5, 0.62, -2.7], tap: [1.56, 0.54, 0.1], middle: [-2.5, 0.46, -2.76] },
+    { name: "aparador", at: [2.35, 0.6, -2.7], tap: [1.3, 0.78, 0.1], middle: [2.35, 0.45, -2.76] },
+    { name: "drawer", at: [3.15, 0.7, -0.5], tap: [0.1, 0.2, 1.6], middle: [3.17, 0.64, -0.5] }
   ];
   // Big things that can hide other things behind them: the lowest and highest corner.
   const HIDERS = [
@@ -37,7 +41,7 @@ const Sala3D = (() => {
   const isCalm = () => data.still || calm.matches;
 
   let state = "waiting";  // then "loading", then "ready" or "failed"
-  let renderer, scene, camera, room, pointer, spot, look3d, play, insects, title;
+  let renderer, scene, camera, room, pointer, spot, look3d, play, cabinets, insects, title;
   let yard = null;        // the house seen from outside, once it is ready
   let hovered = null;     // the thing under the mouse
   let nearest = null;
@@ -46,12 +50,7 @@ const Sala3D = (() => {
   canvas.className = "view-3d";
   canvas.setAttribute("aria-hidden", "true");
 
-  // "simple" is saved as true or false once someone chooses.
-  // Until then, people who asked for less movement get the drawn sala.
-  function isWanted() {
-    if (state === "failed") return false;
-    return data.simple === null ? !isCalm() : !data.simple;
-  }
+  const isWanted = () => state !== "failed";
 
   // ---------- Getting ready ----------
 
@@ -71,10 +70,10 @@ const Sala3D = (() => {
     state = "loading";
     try {
       // All at once, but they start in this order.
-      await Promise.all(["lib/three.min", "sala3d-room", "sala3d-yard", "sala3d-shader", "sala3d-play"].map((name) => addScript(`js/${name}.js`)));
+      await Promise.all(["lib/three.min", "sala3d-room", "sala3d-outside", "sala3d-cabinets", "sala3d-yard", "sala3d-shader", "sala3d-play"].map((name) => addScript(`js/${name}.js`)));
       showLoaded(0.4);
       start();
-      if (currentPlace().screen === "welcome") {
+      if (currentPlace().screen === "welcome" && !isCalm()) {
         await buildYard();
         await Entrance.arrived();  // nothing else is made while you fly in
       }
@@ -85,7 +84,6 @@ const Sala3D = (() => {
       state = "failed";
     }
     refresh();
-    if (state === "failed" && currentPlace().screen === "sala") faceThing();
     Entrance.redraw();
   }
 
@@ -111,7 +109,7 @@ const Sala3D = (() => {
     camera = new THREE.PerspectiveCamera(60, 1, 0.05, 30);
     camera.rotation.order = "YXZ";
     look3d = Look3D.make(renderer, isPhone);
-    // If a phone takes the 3D away to save memory, use the drawn sala.
+    // If a phone takes the 3D away to save memory, show the list.
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
       state = "failed";
@@ -131,6 +129,7 @@ const Sala3D = (() => {
     showLoaded(0.9);
     await look3d.compile(made.scene, camera);
     showLoaded(1);
+    made.setDark(data.dark ? 1 : 0);
     yard = made;
     Entrance.redraw();
   }
@@ -139,6 +138,7 @@ const Sala3D = (() => {
     room = await Room3D.build(scene, renderer, isPhone, breathe);
     await breathe();
     play = Play3D.makeThings(scene, room);
+    cabinets = Cabinets3D.make(room);
     insects = Play3D.makeInsects(scene, isPhone);
     title = Play3D.makeName(scene);
     pointer = new THREE.Raycaster();
@@ -151,6 +151,7 @@ const Sala3D = (() => {
       thing.box.thing = thing;
     });
     // Let the graphics chip get ready in the background before anything is drawn.
+    room.setDark(data.dark ? 1 : 0);
     room.setScene(data.house.scene);
     placeCamera(0);
     await look3d.compile(scene, camera);
@@ -233,13 +234,12 @@ const Sala3D = (() => {
 
   // ---------- Which sala to show ----------
 
-  // Called whenever a screen opens, and after a change of language or season.
+  // Called whenever a screen opens, and after a change of season.
   function refresh() {
     const { screen } = currentPlace();
     const wanted = isWanted();
     isOpen = screen === "sala" && wanted;
     document.documentElement.classList.toggle("in-3d", isOpen);
-    get("walk-in-3d").hidden = state === "failed";
     get("sala-loading").hidden = state === "ready";
     if (screen === "sala") find("menu").hidden = isOpen;  // the 3D sala has its own menu
     if (get("house-menu").open && !isOpen) get("house-menu").close();
@@ -250,26 +250,30 @@ const Sala3D = (() => {
     }
     if (state !== "ready") return;
     room.setScene(data.house.scene);
-    if (screen === "welcome" && wanted && !yard) buildYard();
+    if (screen === "welcome" && !isCalm() && !yard) buildYard();
     if (!isOpen) return;
     putCanvas(get("sala-3d"));
     room.showBeam(1);
     showWords();
     last = performance.now();
-    if (!frame) frame = requestAnimationFrame(draw);
+    if (frame) return;
+    dim();
+    frame = requestAnimationFrame(draw);
   }
 
-  function choose(simple) {
-    data.simple = simple;
-    saveData();
-    if (get("house-menu").open) get("house-menu").close();
-    showScreen();
-    if (simple) faceThing();
-    window.scrollTo(0, 0);
-    currentHeading().focus({ preventScroll: true });
+  // Starting over also gives a phone its memory back.
+  get("retry-3d").addEventListener("click", () => location.reload());
+
+  // Dark mode: the lights go out softly while you watch, or at once if you do not.
+  let dark = data.dark ? 1 : 0;
+  function dim(seconds = Infinity) {
+    const goal = data.dark ? 1 : 0;
+    if (dark === goal) return;
+    const most = isCalm() ? 1 : seconds / 0.7;
+    dark = goal > dark ? Math.min(goal, dark + most) : Math.max(goal, dark - most);
+    room?.setDark(dark);
+    yard?.setDark(dark);
   }
-  get("walk-in-3d").addEventListener("click", () => choose(false));
-  get("go-simple").addEventListener("click", () => choose(true));
 
   function showWords() {
     get("how").textContent = t(matchMedia("(pointer: coarse)").matches ? "walkTouch" : "walkKeys");
@@ -299,6 +303,7 @@ const Sala3D = (() => {
     putCanvas(get("walk-3d"));
     Object.assign(me, { x: 0, z: ARRIVE, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0 });
     if (!yardFrame) {
+      dim();
       smooth.since = 0;
       yardFrame = requestAnimationFrame(yardLoop);
     }
@@ -332,7 +337,9 @@ const Sala3D = (() => {
     if (isRoomSeen) {
       room.glow.quaternion.copy(camera.quaternion);
       room.showBeam(between(z, 3.6, 2.7));
+      room.view.lookFromYard();
       insects.show(false);
+      if (!isCalm()) room.blow(performance.now() / 1000);
     }
     yard.open(isRoomSeen ? between(z, 7.9, 4.9) : 0);
     yard.setDoor(isRoomSeen ? (look3d.isOn ? "joined" : "over") : "none");
@@ -358,6 +365,7 @@ const Sala3D = (() => {
     // While nobody scrolls, 30 times a second is enough, and saves the battery.
     if (isMoved || now - yardTime > 30) {
       isMoved = false;
+      dim(Math.min(0.1, (now - yardTime) / 1000));
       yardTime = now;
       yard.lively.forEach((move) => move(now / 1000));
       drawYard();
@@ -395,7 +403,7 @@ const Sala3D = (() => {
   };
   addEventListener("keydown", (event) => {
     if (!isOpen || document.querySelector("dialog[open]") || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === "KeyE" && nearest) location.hash = `#${nearest.name}`;
+    if (event.code === "KeyE" && nearest && !event.repeat) use(nearest);
     if (!KEYS[event.code]) return;
     event.preventDefault();
     held.add(KEYS[event.code]);
@@ -422,6 +430,7 @@ const Sala3D = (() => {
     stick.y = isTiny ? 0 : y;
   }
   function dropStick() {
+    get("stick").classList.remove("is-held");
     stick.finger = null;
     stick.x = stick.y = 0;
     get("knob").style.transform = "";
@@ -429,6 +438,7 @@ const Sala3D = (() => {
   get("stick").addEventListener("pointerdown", (event) => {
     if (stick.finger !== null) return;
     stick.finger = event.pointerId;
+    get("stick").classList.add("is-held");
     get("stick").setPointerCapture(event.pointerId);
     moveStick(event);
     hideHow();
@@ -460,6 +470,14 @@ const Sala3D = (() => {
     canvas.classList.remove("is-looking");
     if (isOpen && name === "pointerup" && eye.moved <= 6 && performance.now() - eye.since < 500) tap(event.clientX, event.clientY);
   }));
+  // Opens the page of a thing, or a cabinet
+  function use({ name }) {
+    if (!cabinets.has(name)) {
+      location.hash = name === "window" ? "#home" : `#${name}`;
+      return;
+    }
+    cabinets.toggle(name);
+  }
   // What is at this point of the screen: a thing, or null
   function thingAt(x, y) {
     pointer.setFromCamera(new THREE.Vector2(x / size[0] * 2 - 1, 1 - y / size[1] * 2), camera);
@@ -470,7 +488,7 @@ const Sala3D = (() => {
   }
   function tap(x, y) {
     const thing = thingAt(x, y);
-    if (thing) location.hash = `#${thing.name}`;
+    if (thing) use(thing);
     else play.tap(pointer);  // a chair, the ball or the lamp
   }
   // With a mouse, pointing at a thing also lights it up.
@@ -516,6 +534,7 @@ const Sala3D = (() => {
       if (spot.z > 1 || Math.abs(spot.x) > 1.05 || Math.abs(spot.y) > 1.25 || isHidden(thing.spot, thing.name)) return;
       let aim = far * 0.5 + Math.hypot(spot.x, spot.y);  // near, and in the middle of what you see
       if (thing.name === "bilao") aim -= 0.4;  // the main game wins over its small neighbors
+      if (cabinets.has(thing.name)) aim += 0.3;
       if (aim < bestAim) { best = thing; bestAim = aim; }
     });
     hovered = mouse && eye.finger === null ? thingAt(...mouse) : null;
@@ -523,8 +542,10 @@ const Sala3D = (() => {
     best = hovered ?? best;
     if (best !== nearest) {
       nearest = best ?? null;
-      title.show(nearest ? thingLabel(nearest.name) : "");
-      if (nearest) lastNear = nearest;
+      // Cabinets light up, but show no name.
+      const hasName = nearest && !cabinets.has(nearest.name);
+      title.show(hasName ? thingLabel(nearest.name) : "");
+      if (hasName) lastNear = nearest;
     }
     PLACES.forEach((thing) => {
       const goal = thing === nearest ? 1 : 0;
@@ -564,7 +585,8 @@ const Sala3D = (() => {
     play.push(me, BODY, pace);
     if (isBlocked(me.x, me.z)) [me.x, me.z] = before;
     me.steps += pace * seconds * 4.4;
-    if (play.step(seconds, me, pace)) shadowsLate = true;
+    if (play.step(seconds, me, pace, isCalm())) shadowsLate = true;
+    if (cabinets.step(seconds, isCalm())) shadowsLate = true;
     placeCamera(isCalm() ? 0 : Math.sin(me.steps) * 0.008 * Math.min(1, pace / SPEED));
   }
 
@@ -598,12 +620,13 @@ const Sala3D = (() => {
     const seconds = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (size[0] !== canvas.parentElement.clientWidth || size[1] !== canvas.parentElement.clientHeight) fit();
+    dim(seconds);
     walk(seconds);
     if (!isCalm()) {
       room.lively.forEach((move) => move(now / 1000));
       insects.step(seconds, now / 1000, camera.position, camera.getWorldDirection(spot), canvas.height);
     }
-    insects.show(!isCalm());
+    insects.show(!isCalm(), dark < 0.5);
     // Phones draw moving shadows every third time.
     if (shadowsLate && (!isPhone || smooth.frames % 3 === 0)) {
       renderer.shadowMap.needsUpdate = true;
@@ -623,6 +646,7 @@ const Sala3D = (() => {
       nextScreen = now + (isCalm() ? 2000 : 180);
     }
     showNearest(seconds, now / 1000);
+    room.view.look(camera);
     look3d.draw([scene], camera);
     countFrames(now);
   }
@@ -637,5 +661,5 @@ const Sala3D = (() => {
     Object.assign(smooth, { frames: 0, since: now });
   }
 
-  return { refresh, approach, isWanted, me, get state() { return state; }, get renderer() { return renderer; }, get play() { return play; }, get look() { return look3d; }, get yard() { return yard; }, get view() { return view; }, get nearest() { return nearest?.name; } };
+  return { refresh, approach, isWanted, me, get state() { return state; }, get renderer() { return renderer; }, get play() { return play; }, get cabinets() { return cabinets; }, get look() { return look3d; }, get yard() { return yard; }, get view() { return view; }, get nearest() { return nearest?.name; } };
 })();

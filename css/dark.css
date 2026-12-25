@@ -1,0 +1,89 @@
+/* Dark mode: the same house at night, with the lights off.
+   It only changes colors. The lights of the 3D sala are in js/sala3d-room.js. */
+
+.dark {
+  color-scheme: dark;
+  --night: #1E1720;  /* behind everything */
+  --paper: #44323A;
+  --sand: #5A434A;
+  --ink: #F8E7C9;    /* text */
+  --brown: #120C12;  /* outlines */
+}
+
+/* Bright things keep their dark text. */
+.dark :is(.button, .ribbon, .handaan-bilao, .tray-item.is-jumping, .key, .grape) {
+  --ink: #4F2B1B;
+  --paper: #F6E4C3;
+  --brown: #5A3222;
+}
+.dark :is(.ribbon, .handaan-bilao) { color: var(--ink); }
+.dark :is(.button, .ribbon, .handaan-bilao, .grape) { filter: brightness(0.9); }
+.dark .button:hover { filter: brightness(1); }
+
+.dark body, .dark .loader-bar { background-color: var(--night); }
+.dark body::before, .dark body::after { opacity: 0.1; }
+.dark :is(a, button, summary):focus-visible { outline-color: var(--mango); }
+
+/* ---------- Paper ---------- */
+.dark :is(.sheet, dialog) { border-image-source: url("../assets/paper-dark.svg"); }
+.dark .album { border-image-source: url("../assets/album-dark.svg"); }
+.dark :is(.tag, .chip, .status) { border-color: #7D5A48; }
+.dark dialog::backdrop { background: rgb(10 7 12 / 0.76); }
+
+.dark :is(.field input:is([type="text"], [type="email"], [type="date"]), .field textarea:not(.paper), .tray-search) { border-color: #7D5A48; background: #2A1F26; box-shadow: inset 0 4px 0 #1F161C; }
+.dark ::placeholder { color: #BFA796; }
+.dark .paper {
+  border-color: #7D5A48;
+  background: repeating-linear-gradient(#2A1F26 0 calc(var(--line) - 2px), #4A5570 calc(var(--line) - 2px) var(--line)) local;
+}
+.dark :is(.field input, textarea.paper):focus-visible { outline-color: var(--mango); }
+
+.dark .chip { background: #6A4C3D; }
+.dark .chip:hover { background: #7E5B48; }
+.dark .chip[aria-pressed="true"] { background: var(--coral); }
+
+/* ---------- First page ---------- */
+.dark .stage { background: linear-gradient(#0B1230, #1B2350 42%, #3A3A6B 68%); }
+.dark .stage > :is(.clouds, .banderitas, .corner-leaves, .petals), .dark .lawn { filter: brightness(0.5); }
+.dark .welcome-start { text-shadow: 0 1px 3px #0B1230, 0 0 6px #0B1230; }
+.dark .come-in::after { border-color: var(--coral); }
+.dark .door-wait { background: var(--paper); }
+
+/* ---------- The yard and the shared notes ---------- */
+.dark .shared-yard { background: #24402F; }
+.dark .yard-sky { background: linear-gradient(#0F1840, #37406F 80%); }
+.dark .yard-sky > *, .dark .pet { filter: brightness(0.55); }
+.dark .yard-grass { background: linear-gradient(rgb(16 26 50 / 0.62), rgb(16 26 50 / 0.62)), url("../assets/grass.svg") center top / calc(120 * var(--px)) auto, #9CCB6B; }
+.dark .plot { color: #F8E7C9; }
+.dark .plot-sign { color: #4F2B1B; background: #E8D3AC; }
+.dark .plot-plant { filter: brightness(0.85); }
+.dark .note { filter: brightness(0.86); }
+
+/* ---------- The corners ---------- */
+.dark .sala-list a { border-color: #7D5A48; }
+.dark .sala-list a:hover { background: #5E454C; }
+.dark :is(.vibe, .holidays b, .is-holiday) { color: #FF9F8C; }
+.dark .star::before { background: #8C7468; }
+.dark .star[aria-pressed="true"]::before { background: #F0685C; }
+
+.dark .calendar { background: #3D2D34; box-shadow: 0 6px 0 #2A1F26, 0 10px 0 var(--brown); }
+.dark .calendar-top { background: #96302A; }
+.dark .turn { --ink: #4F2B1B; }
+.dark .is-marked { background: #6B4F35; }
+.dark .is-today { border-color: var(--mango); }
+
+.dark .radio { background: linear-gradient(#54403F, #3B2C30); box-shadow: inset 0 5px 0 #6C5450, 0 8px 0 var(--brown); }
+.dark .pad { background: #4A383D; box-shadow: inset 0 -5px 0 #35272E, 0 5px 0 var(--brown); }
+.dark .pad:hover { background: #5E454C; }
+.dark .pad[aria-pressed="true"] { --ink: #4F2B1B; background: #E9B94F; box-shadow: inset 0 4px 0 #B47A22, 0 1px 0 var(--brown); }
+
+/* ---------- Handaan Alchemy ---------- */
+.dark .handaan-tray { background: #33262D; }
+.dark .tray-item:hover { background: #4B3941; }
+.dark .tray-item.is-jumping { background: var(--mango); }
+.dark .book-item.is-hidden { --rarity: #5A434A; }
+.dark .is-hidden .icon { filter: brightness(0) invert(1); opacity: 0.22; }
+
+/* ---------- The 3D sala ---------- */
+.dark .sala-3d { background: #15101C; }
+.dark .stick { opacity: 0.8; }

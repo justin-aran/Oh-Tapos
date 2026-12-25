@@ -1,0 +1,139 @@
+// Sends and gets what everyone shares: posts, plants in the yard, and letters by email.
+// The other half is google/Code.gs, which runs in the site owner's Google account.
+// How to connect the two: read google/SETUP.md.
+
+// Paste your Web app address between the quotes. It ends with /exec
+const SHARE_ADDRESS = "";
+
+const Share = (() => {
+  const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+  // Only for testing on your own computer: ?share=http://127.0.0.1:1234/exec
+  const address = (isLocal && new URLSearchParams(location.search).get("share")) || SHARE_ADDRESS.trim();
+  const isOn = () => address !== "";
+
+  const TEST_KEY = "oh-tapos-test-posts";  // posts made before Google is connected
+  const lists = new Map();                 // place: { posts, count, time }
+  const FRESH = 60000;                     // how long a list is used before asking again
+
+  // A secret number for this browser, so only you can take back your own posts
+  function visitor() {
+    if (!data.me) {
+      data.me = [...crypto.getRandomValues(new Uint8Array(16))].map((n) => n.toString(16).padStart(2, "0")).join("");
+      saveData();
+    }
+    return data.me;
+  }
+
+  // Throws an Error whose message is one of the "problem_..." names in words.js.
+  async function ask(options, query = "") {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 25000);
+    let reply;
+    try {
+      const answer = await fetch(address + query, { ...options, signal: stop.signal });
+      reply = await answer.json();
+    } catch (error) {
+      throw new Error(navigator.onLine === false ? "offline" : "failed");
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!reply?.ok) throw new Error(reply?.error || "failed");
+    return reply;
+  }
+
+  // Sent as plain text, because Google does not answer the question browsers ask before sending JSON.
+  const send = (action, more) => ask({
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, visitor: visitor(), ...more })
+  });
+
+  const isPost = (post) => post && typeof post.id === "string" && typeof post.text === "string" && post.text !== "";
+  const tidy = (post) => ({
+    id: post.id, text: post.text.slice(0, 400), name: String(post.name ?? "").slice(0, 40),
+    plant: PLANTS.includes(post.plant) ? post.plant : PLANTS[0], day: Dates.isDay(post.day) ? post.day : Dates.today()
+  });
+
+  // ---------- Before Google is connected: only in this browser ----------
+  function testPosts() {
+    try {
+      return JSON.parse(localStorage.getItem(TEST_KEY)) ?? {};
+    } catch (error) {
+      return {};
+    }
+  }
+  function keepTestPosts(all) {
+    try {
+      localStorage.setItem(TEST_KEY, JSON.stringify(all));
+    } catch (error) {
+      throw new Error("failed");
+    }
+  }
+  function testList(place) {
+    const mine = testPosts()[place];
+    const examples = EXAMPLES[place].map(([text, name, plant], i) => ({ id: `example-${place}-${i}`, text, name, plant, day: "2026-12-01", isExample: true }));
+    return [...(Array.isArray(mine) ? mine.filter(isPost).map(tidy) : []), ...examples];
+  }
+
+  // ---------- For the rest of the site ----------
+
+  // Gives { posts, count }, the newest first.
+  async function list(place, isForced = false) {
+    if (!isOn()) return { posts: testList(place), count: testList(place).length };
+    const kept = lists.get(place);
+    if (kept && !isForced && Date.now() - kept.time < FRESH) return kept;
+    const reply = await ask({}, `${address.includes("?") ? "&" : "?"}place=${place}`);
+    const posts = (Array.isArray(reply.posts) ? reply.posts : []).filter(isPost).map(tidy);
+    const now = { posts, count: Number(reply.count) || posts.length, time: Date.now() };
+    lists.set(place, now);
+    return now;
+  }
+
+  // What was loaded before, if anything, so a page need not start empty
+  const known = (place) => (isOn() ? lists.get(place) ?? null : { posts: testList(place), count: testList(place).length });
+
+  async function post(place, { text, name, plant, trap }) {
+    let made;
+    if (isOn()) {
+      const reply = await send("post", { place, text, name, plant, trap });
+      if (!isPost(reply.post)) throw new Error("failed");
+      made = tidy(reply.post);
+      const kept = lists.get(place);
+      if (kept) lists.set(place, { ...kept, posts: [made, ...kept.posts], count: kept.count + 1 });
+    } else {
+      made = tidy({ id: `test-${Date.now().toString(36)}`, text, name, plant, day: Dates.today() });
+      const all = testPosts();
+      keepTestPosts({ ...all, [place]: [made, ...(Array.isArray(all[place]) ? all[place] : [])] });
+    }
+    data.mine = [...data.mine, made.id];
+    saveData();
+    return made;
+  }
+
+  function forget(place, id) {
+    const kept = lists.get(place);
+    if (kept) lists.set(place, { ...kept, posts: kept.posts.filter((one) => one.id !== id), count: Math.max(0, kept.count - 1) });
+  }
+
+  async function remove(place, id) {
+    if (isOn()) await send("remove", { id });
+    else {
+      const all = testPosts();
+      keepTestPosts({ ...all, [place]: (all[place] ?? []).filter((one) => one.id !== id) });
+    }
+    forget(place, id);
+    data.mine = data.mine.filter((one) => one !== id);
+    saveData();
+  }
+
+  // It disappears for you at once, and for everyone after a few reports.
+  async function report(place, id) {
+    if (isOn()) await send("report", { id });
+    data.hidden = [...data.hidden, id];
+    saveData();
+  }
+
+  const letter = (words) => send("letter", words);
+
+  return { isOn, list, known, post, remove, report, letter };
+})();

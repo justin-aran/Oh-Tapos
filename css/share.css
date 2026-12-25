@@ -1,0 +1,149 @@
+/* What everyone shares: the tin, the rice bin, the coin bank and the yard.
+   Colors and fonts are set in style.css. */
+
+/* A field only robots see */
+.trap { position: absolute; left: -9999px; }
+.field textarea:not(.paper) { display: block; resize: vertical; }
+.sheet form .hint, form.sheet > .hint { margin-top: 0.75rem; }
+.show-more { display: block; margin: 1.5rem auto 0; }
+.test-note { max-width: 34rem; margin-block: 1.25rem; font-weight: 500; }
+.post-status p { margin: 2rem 0 1rem; font-weight: 700; text-align: center; }
+.post-status .chip { display: block; margin: 0 auto; }
+
+/* ---------- The three walls ---------- */
+.wall-side { display: flex; gap: 1rem; align-items: center; }
+.wall-side .big-words { flex: 1; margin: 0; }
+.wall-art { flex: none; zoom: 0.46; }
+.wall-art > * { display: none; margin: 0; }
+[data-wall="jar"] .jar, [data-wall="rice"] .bin, [data-wall="coins"] .pig { display: block; }
+.wall-art .jar { width: 300px; margin-top: 40px; }
+.wall-art .jar i:nth-child(6n + 1) { background: #FFC247; rotate: -20deg; }
+.wall-art .jar i:nth-child(6n + 2) { background: #F57F66; rotate: 14deg; }
+.wall-art .jar i:nth-child(6n + 3) { background: #A9D07C; rotate: 40deg; }
+.wall-art .jar i:nth-child(6n + 4) { background: #8FD8E8; rotate: -38deg; }
+.wall-art .jar i:nth-child(6n + 5) { background: #FFF3DC; rotate: 8deg; }
+.wall-art .jar i:nth-child(6n) { background: #FFC247; rotate: 28deg; }
+.wall-art .bin { width: 230px; }
+.wall-art .grains { height: 72%; }
+.wall-art .pig { width: 300px; margin-top: 40px; }
+.wall-art.is-shaking > :is(.jar, .bin) { animation: jiggle 0.35s ease-in-out 3; }
+.wall-side + .sheet .field:first-child { margin-top: 0; }
+@media (min-width: 860px) {
+  .wall-side { flex-direction: column; justify-content: center; height: 100%; text-align: center; }
+  .wall-side .big-words { flex: none; max-width: 24rem; }
+  .wall-art { zoom: 0.72; }
+}
+
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: 1rem; align-items: start; margin: 1.75rem 0 0; padding: 0; list-style: none; }
+.notes:empty, .plots:empty { display: none; }
+.note {
+  display: block;
+  width: 100%;
+  padding: 1rem 1.1rem 0.8rem;
+  border: 0;
+  border-radius: 3px 3px 16px 3px;
+  background: #FFE9A8;
+  box-shadow: 0 3px 0 rgb(90 50 34 / 0.28);
+  color: #4F2B1B;
+  font: 500 1.125rem/1.45 var(--text-font);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: transform 0.2s var(--bouncy);
+}
+.notes li:nth-child(4n + 2) .note { background: #FFD3C4; transform: rotate(0.6deg); }
+.notes li:nth-child(4n + 3) .note { background: #D7EBB9; transform: rotate(-0.7deg); }
+.notes li:nth-child(4n) .note { background: #C9EAF1; }
+.notes .note:hover { transform: translateY(-3px); }
+.note-text, .note-by { display: block; }
+.note-by { margin-top: 0.5rem; font-size: 1rem; font-weight: 700; }
+.notes .is-new { animation: pop 0.7s var(--bouncy); }
+
+.wall-next { margin-top: 2.75rem; text-align: center; }
+.wall-others { justify-content: center; }
+.chip[aria-current] { display: none; }  /* the one you are in */
+
+.post #post-by { margin-top: 0.4rem; }
+.post #post-text { margin: 0; overflow-wrap: anywhere; }
+.post .plot-plant { margin: 0 auto 0.5rem; }
+
+/* ---------- The yard ---------- */
+.shared-yard { --px: 2px; min-height: 100vh; background: #9CCB6B; }
+.yard-head { position: relative; isolation: isolate; padding: 14px 1rem 92px; text-align: center; }
+.yard-head > .back { display: flex; width: fit-content; }
+.yard-head > .sign { margin: 0 auto; }
+.yard-intro { max-width: 26rem; margin: 0.6rem auto 1rem; font-weight: 700; text-wrap: balance; }
+.yard-sky { --ground: 0px; position: absolute; z-index: -1; inset: 0; overflow: hidden; background: linear-gradient(#7FCFE4, #D6F2F5 80%); }
+.yard-grass {
+  position: relative;
+  padding: 2.5rem 0.75rem 10rem;
+  background: url("../assets/grass.svg") center top / calc(120 * var(--px)) auto, linear-gradient(#B9DB8B, #9CCB6B 40rem);
+}
+.yard-grass > .pet { top: -44px; bottom: auto; left: 82%; }
+.yard-grass > .test-note { margin-top: 0; }
+
+.plots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.4rem), 1fr));
+  gap: 1.5rem 0.75rem;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.plots li:nth-child(even) { margin-top: 1.4rem; margin-bottom: -1.4rem; }
+.plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3F2013;
+  font: 700 1rem/1.35 var(--text-font);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.plot-plant { width: 96px; height: 120px; image-rendering: pixelated; transform-origin: 50% 100%; animation: plant-sway 4.5s ease-in-out var(--wait, 0s) infinite; }
+.plot:hover .plot-plant { animation: hop 0.6s ease-out; }
+/* The soil, and the sign stuck in front of it */
+.plot::after { content: ""; order: 1; width: 108px; height: 17px; margin-top: -11px; border-radius: 50%; background: #8A5A33; }
+.plot-plant { z-index: 1; }
+.plot-sign {
+  z-index: 1;
+  display: -webkit-box;
+  order: 2;
+  max-width: 100%;
+  overflow: hidden;
+  margin-top: -3px;
+  padding: 0.45rem 0.7rem;
+  border: 2.5px solid #5A3222;
+  border-radius: 8px;
+  background: #FFF3DC;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+.plot-by { order: 3; margin-top: 0.3rem; font-size: 0.95rem; }
+.plots .is-new .plot-plant { animation: grow 1.1s var(--bouncy); }
+.plots .is-new .plot-sign { animation: settle-in 0.5s var(--bouncy) 0.5s backwards; }
+@keyframes grow { from { transform: scale(0.1, 0); } }
+
+@media (min-width: 760px) {
+  .shared-yard { --px: 3px; }
+  .yard-head { padding-bottom: 132px; }
+  .yard-head > .back { position: absolute; }
+  .yard-head > .sign { padding-inline: 1rem; }
+  .yard-grass > .pet { top: -64px; width: 108px; height: 108px; }
+  .plots { grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 2.25rem 1rem; }
+}
+
+/* Choosing a plant */
+.plants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+.plants label { position: relative; display: grid; justify-items: center; padding: 0.4rem 0 0.5rem; border-radius: 14px; background: rgb(169 208 124 / 0.4); font: 600 min(1.15rem, 4.6vw)/1.2 var(--heading-font); letter-spacing: 0.02em; cursor: pointer; }
+.plants img { width: 64px; height: 80px; image-rendering: pixelated; }
+.plants input { position: absolute; opacity: 0; }
+.plants label:has(input:checked) { background: var(--mango); color: #4F2B1B; }
+.plants label:has(input:checked) img { animation: hop 0.6s ease-out; transform-origin: 50% 100%; }
+.plants label:has(input:focus-visible) { outline: 3px solid var(--brown); outline-offset: 3px; }

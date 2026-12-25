@@ -144,9 +144,13 @@ const Play3D = (() => {
 
     // Hanging things swing back to the middle, a little less each time.
     const swings = [
-      { item: lamp, x: 0, z: 0, goX: 0, goZ: 0, pull: 10, slow: 0.45 },
-      { item: parol, x: 0, z: 0, goX: 0, goZ: 0, pull: 16, slow: 0.5 }
+      { item: lamp, x: 0, z: 0, goX: 0, goZ: 0, pull: 10, slow: 0.45, breeze: 0.016 },
+      { item: parol, x: 0, z: 0, goX: 0, goZ: 0, pull: 16, slow: 0.5, breeze: 0.05 }
     ];
+    // The wind also moves them a little, always. The light itself stays still for
+    // that, or every shadow in the room would have to be drawn again each time.
+    let clock = 0;
+    const hang = (one) => one.item.rotation.set(one.x + Math.sin(clock * 0.9) * one.breeze * 0.5, 0, one.z + Math.sin(clock * 1.3 + 1) * one.breeze);
     function swing(one, seconds) {
       if (Math.abs(one.x) + Math.abs(one.z) + Math.abs(one.goX) + Math.abs(one.goZ) < 0.003) return false;
       ["x", "z"].forEach((side) => {
@@ -154,13 +158,12 @@ const Play3D = (() => {
         one[speed] += (-one[side] * one.pull - one[speed] * one.slow) * seconds;
         one[side] += one[speed] * seconds;
       });
-      one.item.rotation.set(one.x, 0, one.z);
       return true;
     }
-    const down = new T.Vector3();
+    const down = new T.Vector3(), still = new T.Euler();
     function hangLight() {
       // The light moves with the lamp, so every shadow in the room moves too.
-      down.set(0, -0.93, 0).applyEuler(lamp.rotation);
+      down.set(0, -0.93, 0).applyEuler(still.set(swings[0].x, 0, swings[0].z));
       bulb.position.copy(lamp.position).add(down);
       bulb.target.position.copy(bulb.position).addScaledVector(down, 2);
       bulb.updateMatrixWorld();
@@ -190,7 +193,7 @@ const Play3D = (() => {
 
     // Returns true if a shadow has to be drawn again.
     let wind = 0;
-    function step(seconds, me, speed) {
+    function step(seconds, me, speed, isCalm) {
       // Walking past the parol makes it sway.
       wind -= seconds;
       if (speed > 1 && wind < 0 && Math.hypot(me.x + 1.85, me.z + 3.2) < 1.5) { swings[1].goZ += 0.5; wind = 1.2; }
@@ -203,6 +206,8 @@ const Play3D = (() => {
         swing(swings[1], seconds / parts);
         if (swing(swings[0], seconds / parts)) { hangLight(); hasMoved = true; }
       }
+      if (!isCalm) clock += seconds;
+      swings.forEach(hang);
       return hasMoved;
     }
     return { push, step, tap, ball, chairs, swings };
@@ -288,7 +293,8 @@ const Play3D = (() => {
         wings[1].rotation.z = -flap;
       });
     }
-    return { step, show(isSeen) { swarm.visible = isSeen; moths.forEach(({ moth }) => { moth.visible = isSeen; }); } };
+    // The moths come only for the lamp.
+    return { step, show(isSeen, isLampOn = true) { swarm.visible = isSeen; moths.forEach(({ moth }) => { moth.visible = isSeen && isLampOn; }); } };
   }
 
   // ---------- The name of the thing in front of you ----------

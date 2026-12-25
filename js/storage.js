@@ -2,13 +2,14 @@
 // If the saved data is missing or broken, the site still opens.
 
 // The plants people can pick. Each needs three drawings in assets/
-// (plant-NAME-1.svg, -2 and -3, from smallest to full grown) and a name in translations.js.
+// (plant-NAME-1.svg, -2 and -3, from smallest to full grown) and a name in words.js.
 const PLANTS = ["sampaguita", "kalamansi", "gumamela"];
 
-// What the window can show. Its words are in translations.js.
+// What the window can show. Its words are in words.js.
 const SCENE_NAMES = ["salubong", "simbang", "semana", "tagaraw", "tagulan", "undas"];
 
 const TinyStorage = (() => {
+  // The site was first called Tiny Year. Keep this old name: saved data lives under it.
   const KEY = "tiny-year";
   const BROKEN_COPY_KEY = "tiny-year-broken-copy";
 
@@ -16,15 +17,19 @@ const TinyStorage = (() => {
   function emptyData() {
     return {
       version: 1,
-      language: null,
+      me: "",         // a secret number, so you can take back your own posts
+      mine: [],       // the ids of what you posted
+      hidden: [],     // the ids of posts you reported
+      draft: null,    // the letter being written: { text, to, day, email }
+      // From before the yard was shared. Kept, but not shown.
       resolutions: [],
       // Months like "2027-01" whose fruit was earned by a resolution that
       // has since been deleted. Deleting never takes a fruit away.
       keptFruits: [],
-      // null, or { text, to, opensOn, sealedAt, openedAt }. A draft has no sealedAt yet.
+      // null, or a sealed letter kept here: { text, to, opensOn, sealedAt, openedAt }
       letter: null,
       still: false,   // true if animations are turned off
-      simple: null,   // true for the drawn sala, false for the 3D one, null if not chosen
+      dark: false,    // true in dark mode, with the lights of the sala off
       house: emptyHouse(),
       handaan: { found: [], sound: false }  // Handaan Alchemy: what was discovered, in order
     };
@@ -121,28 +126,43 @@ const TinyStorage = (() => {
     }
 
     const data = { ...emptyData(), ...saved };
-    if (!Object.hasOwn(TRANSLATIONS, data.language)) data.language = null;
+    delete data.language;  // from when the site was also in Filipino
+    data.me = /^[a-f0-9]{32}$/.test(saved.me) ? saved.me : "";
+    data.mine = listOf(saved.mine, isText);
+    data.hidden = listOf(saved.hidden, isText);
     data.keptFruits = Array.isArray(data.keptFruits)
       ? data.keptFruits.filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month))
       : [];
     data.resolutions = saved.resolutions.map(cleanResolution).filter(Boolean);
     data.letter = cleanLetter(saved.letter);
+    data.draft = isObject(saved.draft) && isText(saved.draft.text) ? {
+      text: saved.draft.text,
+      to: typeof saved.draft.to === "string" ? saved.draft.to : "",
+      day: Dates.isDay(saved.draft.day) ? saved.draft.day : "",
+      email: typeof saved.draft.email === "string" ? saved.draft.email : ""
+    } : null;
+    // Unfinished letters used to be kept as letters that were not sealed yet.
+    if (data.letter && !data.letter.sealedAt) {
+      data.draft ??= { text: data.letter.text, to: data.letter.to, day: data.letter.opensOn ?? "", email: "" };
+      data.letter = null;
+    }
     data.house = cleanHouse(saved.house);
     data.handaan = {
-      found: [...new Set(listOf(saved.handaan?.found, (id) => typeof id === "string" && /^[a-z0-9-]+$/.test(id)))],
+      found: [...new Set(listOf(saved.handaan?.found, (id) => typeof id === "string" && /^[a-z0-9~-]+$/.test(id)))],
       sound: saved.handaan?.sound === true
     };
     data.still = saved.still === true;
-    data.simple = typeof saved.simple === "boolean" ? saved.simple : null;
+    data.dark = saved.dark === true;
+    delete data.simple;  // from when there was also a drawn sala
 
-    const lostLetter = Boolean(saved.letter) && !data.letter;
+    const lostLetter = Boolean(saved.letter) && !data.letter && !data.draft;
     const isComplete = data.resolutions.length === saved.resolutions.length && !lostLetter;
     return { data, isComplete };
   }
 
   // Returns { data, problem }.
   // problem is null, "cannotSave", "brokenData" or "partlyBroken"
-  // (the messages are in translations.js).
+  // (the messages are in words.js).
   function load() {
     let text;
     try {
@@ -189,7 +209,7 @@ const TinyStorage = (() => {
   }
 
   // Reads a copy. Returns { data, isComplete, copiedAt }, or null if the
-  // file is damaged or did not come from Tiny Year.
+  // file is damaged or did not come from this site.
   function readCopy(text) {
     try {
       const { app, copiedAt, ...saved } = JSON.parse(text);

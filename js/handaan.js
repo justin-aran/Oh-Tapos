@@ -2,6 +2,7 @@
 //
 // The things and the combos are in assets/data/elements.json and recipes.json.
 // The pictures are in assets/icons/, with the same names as the "id" there.
+// Any other mix makes an "invention" out of word parts: see js/inventions.js.
 // To change a name or a joke, edit those files. Do not change an "id" after
 // launch, because people's saved discoveries use it.
 
@@ -13,7 +14,6 @@ const Handaan = (() => {
   let state = "waiting";       // then "loading", then "ready" or "failed"
   let slots = [null, null];    // the ids on the bilao
   let isMixing = false;
-  let filter = "all";
   let shown = null;            // the combo on the card
   let picture = null;          // its picture for sharing
   const fresh = new Set();     // things you have not tried yet
@@ -21,13 +21,20 @@ const Handaan = (() => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const isCalm = () => data.still || calm.matches;
   const iconOf = (id) => `assets/icons/${id}.png`;
-  const itemOf = (id) => elements.find((item) => item.id === id) ?? recipes.find((item) => item.id === id);
+  const items = new Map();  // everything the game has shown so far, by id
+  function itemOf(id) {
+    if (!items.has(id) && Inventions.isInvention(id)) items.set(id, Inventions.describe(id));
+    return items.get(id);
+  }
 
-  // Only what is really in the list, in the order it was found
-  const found = () => data.handaan.found.filter((id) => recipes.some((recipe) => recipe.id === id));
+  // What you have, in the order it was found: special recipes, inventions, or both
+  const isSpecial = (id) => recipes.some((recipe) => recipe.id === id);
+  const found = () => data.handaan.found.filter(isSpecial);
+  const inventions = () => data.handaan.found.filter(Inventions.isInvention);
+  const discoveries = () => data.handaan.found.filter((id) => isSpecial(id) || Inventions.isInvention(id));
   const isFound = (id) => data.handaan.found.includes(id);
 
-  // Each discovery unlocks one more thing, in the order of elements.json.
+  // Each special recipe unlocks one more thing, in the order of elements.json.
   function unlocked() {
     const later = elements.filter((item) => !item.start);
     return [...elements.filter((item) => item.start), ...later.slice(0, found().length)];
@@ -36,11 +43,19 @@ const Handaan = (() => {
   const recipeOf = (a, b) => recipes.find(({ mix }) =>
     (mix[0] === a && mix[1] === b) || (mix[0] === b && mix[1] === a));
 
+  // The picture of a thing. An invention stacks the pictures of its parts.
   function makeIcon(id, className = "icon") {
-    const icon = make("img", className);
-    icon.src = iconOf(id);
-    icon.alt = "";
-    icon.draggable = false;
+    const icon = make("span", className);
+    const isStack = Inventions.isInvention(id);
+    icon.classList.toggle("is-stack", isStack);
+    icon.append(...Inventions.pictures(id).map((part) => {
+      const image = make("img");
+      image.src = iconOf(part.id);
+      image.alt = "";
+      image.draggable = false;
+      if (isStack) Object.assign(image.style, { left: `${part.x / 0.48}%`, top: `${part.y / 0.48}%` });
+      return image;
+    }));
     return icon;
   }
 
@@ -51,11 +66,14 @@ const Handaan = (() => {
     state = "loading";
     showState();
     try {
-      [elements, recipes] = await Promise.all(["elements", "recipes"].map(async (name) => {
+      let parts;
+      [elements, recipes, parts] = await Promise.all(["elements", "recipes", "parts"].map(async (name) => {
         const answer = await fetch(`assets/data/${name}.json`);
         if (!answer.ok) throw new Error(`${name}.json: ${answer.status}`);
         return answer.json();
       }));
+      Inventions.setParts(parts);
+      [...elements, ...recipes].forEach((item) => items.set(item.id, item));
       state = "ready";
     } catch (error) {
       state = "failed";
@@ -67,7 +85,7 @@ const Handaan = (() => {
 
   function showState() {
     const isReady = state === "ready";
-    find("handaan-game").hidden = !isReady;
+    find("handaan-game").hidden = find("handaan-count").hidden = !isReady;
     find("handaan-problem").hidden = isReady;
     find("handaan-retry").hidden = state !== "failed";
     find("handaan-problem-text").textContent = state !== "failed" ? t("handaanLoading")
@@ -81,9 +99,7 @@ const Handaan = (() => {
     showState();
     if (state !== "ready") return;
     const count = found().length;
-    find("handaan-count").textContent = t("handaanCount", { n: count, all: recipes.length });
-    find("handaan-progress").style.transform = `scaleX(${count / recipes.length})`;
-    find("handaan-sound").setAttribute("aria-pressed", String(data.handaan.sound));
+    find("handaan-count").textContent = t("handaanFound", { n: count, all: recipes.length });
     drawSlots();
     drawTray();
     if (!isMixing) say();
@@ -95,7 +111,7 @@ const Handaan = (() => {
     isShouting = Boolean(words);
     const count = slots.filter(Boolean).length;
     find("handaan-say").textContent = words ??
-      t(found().length === recipes.length ? "handaanAll" : count ? "handaanOneMore" : "handaanHow");
+      t(count ? "handaanOneMore" : found().length === recipes.length ? "handaanAll" : "handaanHow");
     find("handaan-say").classList.toggle("is-loud", isShouting);
   }
 
@@ -134,24 +150,20 @@ const Handaan = (() => {
     bilao.classList.add("is-mixing");
     await wait(MIX_TIME);
     bilao.classList.remove("is-mixing");
-    const recipe = recipeOf(...slots);
-    const isNew = recipe && !isFound(recipe.id);
-
-    if (!recipe) {
-      say(t("walaPa"));
-      bilao.classList.add("is-wrong");
-      await wait(500);
-      bilao.classList.remove("is-wrong");
-    } else if (!isNew) {
-      say(t("alreadyFound", { name: recipe.name }));
-    }
+    const mixed = slots;
+    const recipe = recipeOf(...mixed) ?? itemOf(Inventions.mix(...mixed));  // so there is always a result
     slots = [null, null];
     isMixing = false;
-    if (isNew) discover(recipe);
-    else drawSlots();
+    if (!isFound(recipe.id)) {
+      discover(recipe, mixed);
+      return;
+    }
+    say(t("alreadyFound", { name: recipe.name }));
+    drawSlots();
+    if (currentPlace().screen === "bilao") showInTray(recipe.id, true);
   }
 
-  function discover(recipe) {
+  function discover(recipe, mixed) {
     const before = unlocked();
     data.handaan.found.push(recipe.id);
     saveData();
@@ -161,42 +173,43 @@ const Handaan = (() => {
     if (data.handaan.sound) Sound.once(recipe.rarity === "legendary" ? "kwitis" : "pop");
     drawGame();
     // Leaving the page in the middle of a mix still keeps the discovery.
-    if (currentPlace().screen === "bilao") showCard(recipe, { isNew: true, extra });
+    if (currentPlace().screen === "bilao") showCard(recipe, { isNew: true, extra, mixed });
   }
 
   // ---------- The tray ----------
 
   function drawTray() {
     const hadFocus = document.activeElement?.closest?.("#tray") && document.activeElement.dataset.id;
-    const things = { all: [...unlocked(), ...found().map(itemOf)], base: unlocked(), found: found().map(itemOf) }[filter];
+    const mine = discoveries().reverse().map(itemOf);  // the newest first
+    const everything = [...unlocked(), ...mine];
+    // The search box appears only when there is a lot to look through.
+    find("tray-search").hidden = everything.length < 40;
+    const wanted = everything.length < 40 ? "" : find("tray-search").value.trim().toLowerCase();
+    const things = everything.filter(({ name }) => name.toLowerCase().includes(wanted));
     find("tray").replaceChildren(...things.map(({ id, name }) => {
       const button = make("button", "tray-item");
       button.type = "button";
       button.dataset.id = id;
       button.classList.toggle("is-fresh", fresh.has(id));
+      button.classList.toggle("is-long", name.length > 19);
       button.append(makeIcon(id), make("span", "", name));
       const item = make("li");
       item.append(button);
       return item;
     }));
-    find("tray-empty").hidden = things.length > 0;
-    find("tray-filters").replaceChildren(...["all", "base", "found"].map((name) => {
-      const chip = makeButton("chip", t(`tray_${name}`), () => {
-        filter = name;
-        drawTray();
-        find("tray").scrollTo(0, 0);
-        find("tray-filters").querySelector('[aria-pressed="true"]').focus();
-      });
-      chip.setAttribute("aria-pressed", String(name === filter));
-      return chip;
-    }));
     if (hadFocus) find("tray").querySelector(`[data-id="${hadFocus}"]`)?.focus({ preventScroll: true });
   }
 
-  // Brings something into view in the tray.
-  function showInTray(id) {
+  find("tray-search").addEventListener("input", drawTray);
+
+  // Brings something into view in the tray, and can make it jump.
+  function showInTray(id, isJumping = false) {
     const item = find("tray").querySelector(`[data-id="${id}"]`);
     if (!item) return;
+    if (isJumping) {
+      item.classList.add("is-jumping");
+      setTimeout(() => item.classList.remove("is-jumping"), 1000);
+    }
     const tray = find("tray");
     const from = tray.getBoundingClientRect(), to = item.getBoundingClientRect();
     tray.scrollBy({ left: to.left - from.left - tray.clientWidth / 2 + 40, top: to.top - from.top - tray.clientHeight / 2 + 50, behavior: isCalm() ? "instant" : "smooth" });
@@ -256,8 +269,8 @@ const Handaan = (() => {
 
   // ---------- The card ----------
 
-  function showCard(recipe, { isNew = false, extra = null } = {}) {
-    shown = { recipe, isNew, extra };
+  function showCard(recipe, { isNew = false, extra = null, mixed = null } = {}) {
+    shown = { recipe, isNew, extra, mixed };
     drawCard();
     picture = paintPicture(recipe).catch(() => null);  // ready before "Share" is tapped
     find("reveal").showModal();
@@ -266,36 +279,28 @@ const Handaan = (() => {
   }
 
   function drawCard() {
-    const { recipe, isNew, extra } = shown;
+    const { recipe, isNew, extra, mixed } = shown;
     const card = find("reveal");
     card.dataset.rarity = recipe.rarity;
     card.classList.toggle("is-new", isNew);
     find("reveal-rarity").textContent = t(`rarity_${recipe.rarity}`);
-    find("reveal-icon").src = iconOf(recipe.id);
+    find("reveal-icon").replaceChildren(makeIcon(recipe.id));
     find("reveal-name").textContent = recipe.name;
     find("reveal-line").textContent = recipe.line;
-    find("reveal-mix").textContent = recipe.mix.map((id) => itemOf(id).name).join(" + ");
+    // An invention opened from the collection shows what it is made of.
+    find("reveal-mix").textContent = (mixed ?? recipe.mix ?? Inventions.partsOf(recipe.id))
+      .map((id) => itemOf(id)?.name ?? Inventions.nameOf(id)).join(" + ");
     find("reveal-note").textContent = "";
 
     find("reveal-extra").hidden = !extra;
     find("reveal-extra").replaceChildren(...(extra ? [makeIcon(extra.id), make("span", "", t("unlockedNow", { name: extra.name }))] : []));
-
-    // Some discoveries suggest a resolution.
-    const goal = recipe.resolution;
-    const hasIt = goal && data.resolutions.some((item) => Object.values(goal).includes(item.goal));
-    const isFull = data.resolutions.length >= MAX_RESOLUTIONS;
-    find("reveal-goal").hidden = !goal;
-    if (!goal) return;
-    find("reveal-goal-text").textContent = goal[language];
-    find("reveal-add").hidden = hasIt || isFull;
-    find("reveal-goal-note").hidden = !hasIt && !isFull;
-    find("reveal-goal-note").textContent = t(hasIt ? "goalAlready" : "fullYard");
   }
 
-  find("reveal-add").addEventListener("click", () => {
-    goalToPlant = shown.recipe.resolution[language];
-    find("reveal").close();
-    location.hash = "#add";
+  // A tap beside the card closes it, so you can keep mixing quickly.
+  find("reveal").addEventListener("click", (event) => {
+    if (event.target !== find("reveal")) return;
+    const box = find("reveal").getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) find("reveal").close();
   });
 
   find("reveal").addEventListener("close", () => {
@@ -318,7 +323,8 @@ const Handaan = (() => {
   });
 
   async function paintPicture(recipe) {
-    const [icon, bilao] = await Promise.all([loadPicture(iconOf(recipe.id)), loadPicture("assets/bilao.svg"),
+    const parts = Inventions.pictures(recipe.id);
+    const [icons, bilao] = await Promise.all([Promise.all(parts.map((part) => loadPicture(iconOf(part.id)))), loadPicture("assets/bilao.svg"),
       ...['400 90px "Transcity"', '700 90px "Burbank"', '600 40px "Burbank"', '500 40px "SF Pro Display"'].map((font) => document.fonts?.load(font).catch(() => null))]);
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1080;
@@ -340,7 +346,9 @@ const Handaan = (() => {
 
     c.drawImage(bilao, 270, 120, 540, 556);
     c.imageSmoothingEnabled = false;
-    c.drawImage(icon, 380, 226, 320, 320);  // ten times bigger, so the dots stay sharp
+    // Eight or ten times bigger, so the dots stay sharp
+    if (recipe.isInvention) icons.forEach((icon, i) => c.drawImage(icon, 348 + parts[i].x * 8, 194 + parts[i].y * 8, 256, 256));
+    else c.drawImage(icons[0], 380, 226, 320, 320);
 
     c.textAlign = "center";
     c.textBaseline = "middle";
@@ -364,11 +372,21 @@ const Handaan = (() => {
     c.stroke();
     words(rarity, 678, 44, `600 ${HEAD}`, ink, 700);
     words(recipe.name, 782, 100, `700 ${HEAD}`, "#FFF6E0", 920, 22);
-    words(recipe.line, 872, 42, '500 SIZE "SF Pro Display", system-ui, sans-serif', ink, 900);
-    words("Tiny Year", 968, 74, '400 SIZE "Transcity", Georgia, serif', "#FFF6E0", 700, 20);
+    // A long joke goes on two lines, split near the middle
+    const TEXT = '500 SIZE "SF Pro Display", system-ui, sans-serif';
+    c.font = TEXT.replace("SIZE", "42px");
+    if (c.measureText(recipe.line).width <= 900) words(recipe.line, 872, 42, TEXT, ink, 900);
+    else {
+      const half = recipe.line.length / 2;
+      const spaces = [...recipe.line.matchAll(/ /g)].map((space) => space.index);
+      const cut = spaces.reduce((best, at) => (Math.abs(at - half) < Math.abs(best - half) ? at : best));
+      words(recipe.line.slice(0, cut), 864, 35, TEXT, ink, 920);
+      words(recipe.line.slice(cut + 1), 906, 35, TEXT, ink, 920);
+    }
+    words("Oh, tapos?", 968, 74, '400 SIZE "Transcity", Georgia, serif', "#FFF6E0", 700, 20);
 
     return new Promise((done) => canvas.toBlob((blob) =>
-      done(blob && new File([blob], `handaan-${recipe.id}.png`, { type: "image/png" })), "image/png"));
+      done(blob && new File([blob], `handaan-${recipe.id.replaceAll("~", "-")}.png`, { type: "image/png" })), "image/png"));
   }
 
   find("reveal-share").addEventListener("click", async () => {
@@ -398,25 +416,53 @@ const Handaan = (() => {
     return itemOf(recipe.mix.find((id) => have.includes(id)) ?? recipe.mix.find((id) => base.includes(id)) ?? recipe.mix[0]);
   }
 
+  function bookButton(item) {
+    const button = makeButton("book-item", "", () => showCard(item));
+    button.dataset.rarity = item.rarity;
+    button.append(makeIcon(item.id), make("b", "", item.name), make("span", "", item.line));
+    return button;
+  }
+
+  // Your inventions, the newest first, some at a time
+  const PAGE = 30;
+  let pages = 1;
+  function drawInventions() {
+    const mine = inventions().reverse();
+    const list = make("ul", "book-list");
+    const add = (from, to) => list.append(...mine.slice(from, to).map((id) => {
+      const item = make("li");
+      item.append(bookButton(itemOf(id)));
+      return item;
+    }));
+    add(0, pages * PAGE);
+    const more = makeButton("button button-quiet button-small book-more", t("showMore"), () => {
+      const from = pages * PAGE;
+      pages++;
+      add(from, pages * PAGE);
+      more.hidden = pages * PAGE >= mine.length;
+      list.children[from].firstChild.focus({ preventScroll: true });
+    });
+    more.hidden = pages * PAGE >= mine.length;
+    return [make("h2", "", t("bookInventions", { n: mine.length })), ...(mine.length ? [list, more] : [make("p", "", t("inventionsHow"))])];
+  }
+
   function drawBook() {
     if (state === "waiting") load();
-    find("book-count").hidden = find("book-reset").hidden = state !== "ready";
+    find("book-count").hidden = find("book-reset").hidden = find("handaan-sound").hidden = state !== "ready";
     if (state !== "ready") {
       find("book-levels").replaceChildren(make("p", "", t(state === "failed" ? "handaanFailed" : "handaanLoading")));
       return;
     }
     const count = found().length;
     find("book-count").textContent = t("handaanCount", { n: count, all: recipes.length });
-    find("book-reset").hidden = count === 0;
+    find("book-reset").hidden = discoveries().length === 0;
+    find("handaan-sound").setAttribute("aria-pressed", String(data.handaan.sound));
     find("book-levels").replaceChildren(...[1, 2, 3].flatMap((level) => {
       const list = make("ul", "book-list");
       list.append(...recipes.filter((recipe) => recipe.level === level).map((recipe) => {
         const item = make("li");
         if (isFound(recipe.id)) {
-          const button = makeButton("book-item", "", () => showCard(recipe));
-          button.dataset.rarity = recipe.rarity;
-          button.append(makeIcon(recipe.id), make("b", "", recipe.name), make("span", "", recipe.line));
-          item.append(button);
+          item.append(bookButton(recipe));
         } else {
           const box = make("div", "book-item is-hidden");
           box.append(makeIcon(recipe.id), make("b", "", "???"), make("span", "", t("bookHint", { name: hintFor(recipe).name })));
@@ -425,14 +471,15 @@ const Handaan = (() => {
         return item;
       }));
       return [make("h2", "", t(`bookLevel${level}`)), list];
-    }));
+    }), ...drawInventions());
   }
 
   find("book-reset").addEventListener("click", () => askFirst({
-    title: t("resetTitle"), text: t("resetWarning", { n: found().length }), no: t("keep"), yes: t("resetGame")
+    title: t("resetTitle"), text: t("resetWarning", { n: discoveries().length }), no: t("keep"), yes: t("resetGame")
   }, () => {
     data.handaan.found = [];
     fresh.clear();
+    pages = 1;
     slots = [null, null];
     const saved = saveData();
     showScreen();
@@ -444,7 +491,7 @@ const Handaan = (() => {
   find("handaan-sound").addEventListener("click", () => {
     data.handaan.sound = !data.handaan.sound;
     saveData();
-    drawGame();
+    find("handaan-sound").setAttribute("aria-pressed", String(data.handaan.sound));
     if (data.handaan.sound) Sound.once("pop");
   });
   find("handaan-retry").addEventListener("click", load);
@@ -511,7 +558,7 @@ const Handaan = (() => {
     return { start, stop };
   })();
 
-  // A change of language or of screen, while the card is open
+  // A change of screen while the card is open
   function refreshCard() {
     if (!find("reveal").open || !shown) return;
     if (["bilao", "book"].includes(currentPlace().screen)) drawCard();

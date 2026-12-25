@@ -1,3 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 300" width="120" height="300">
-<defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF9A80"/><stop offset="0.55" stop-color="#F57F66"/><stop offset="1" stop-color="#D9604A"/></linearGradient></defs><path d="M0 0H120V290q-10 10 -20 0q-10 10 -20 0q-10 10 -20 0q-10 10 -20 0q-10 10 -20 0q-10 10 -20 0Z" fill="url(#a)" stroke="#5A3222" stroke-width="5"/><path d="M20 8V282M40 8V282M60 8V282M80 8V282M100 8V282" stroke="#C94F3C" stroke-width="4" opacity=".6"/><path d="M2 262H118M2 250H118" stroke="#FFD25E" stroke-width="4"/>
-</svg>

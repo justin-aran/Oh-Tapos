@@ -2,7 +2,7 @@
 
 // ---------- 12 grapes: Never Have I Ever ----------
 
-// The questions are in translations.js: "grape1" to "grape12", each with a
+// The questions are in words.js: "grape1" to "grape12", each with a
 // "wish1" to "wish12", the goal that can be kept for the year.
 const GRAPES = Array.from({ length: 12 }, (x, index) => index);
 
@@ -116,23 +116,16 @@ find("grape-again").addEventListener("click", () => askFirst({
   currentHeading().focus();
 }));
 
-// The wishes kept from the grapes, each ready to become a resolution.
-let goalToPlant = "";
+// The wishes kept from the grapes, each ready to be planted in the yard.
 function drawWishes(place) {
-  const isFull = data.resolutions.length >= MAX_RESOLUTIONS;
   place.hidden = data.house.wishes.length === 0;
   const list = make("ul", "wishes");
   list.append(...data.house.wishes.map((wish) => {
     const goal = t(`wish${wish + 1}`);
-    const item = make("li");
-    item.append(make("span", "", goal));
-    if (!isFull) {
-      const link = make("a", "", t("plantThis"));
-      link.href = "#add";
-      link.setAttribute("aria-label", `${t("plantThis")}: ${goal}`);
-      link.addEventListener("click", () => { goalToPlant = goal; });
-      item.append(link);
-    }
+    const link = make("a", "", t("plantThis"));
+    link.href = "#home";
+    link.setAttribute("aria-label", `${t("plantThis")}: ${goal}`);
+    link.addEventListener("click", () => { goalToPlant = goal; });
     const remove = makeButton("text-button", t("wishRemove"), () => {
       data.house.wishes = data.house.wishes.filter((other) => other !== wish);
       saveData();
@@ -140,7 +133,8 @@ function drawWishes(place) {
       currentHeading().focus({ preventScroll: true });
     });
     remove.setAttribute("aria-label", `${t("wishRemove")}: ${goal}`);
-    item.append(remove);
+    const item = make("li");
+    item.append(make("span", "", goal), link, remove);
     return item;
   }));
   place.replaceChildren(make("h2", "", t("wishTitle")), list);
@@ -337,7 +331,7 @@ window.addEventListener("hashchange", () => {
 
 // ---------- Calendar ----------
 
-// Holidays with fixed dates, as month-day. Names are in translations.js.
+// Holidays with fixed dates, as month-day. Names are in words.js.
 const HOLIDAYS = {
   "01-01": "dayNewYear", "01-09": "dayTraslacion", "02-14": "dayValentine", "04-09": "dayKagitingan",
   "05-01": "dayLabor", "06-12": "dayIndependence", "06-24": "daySanJuan", "08-21": "dayNinoy",
@@ -369,7 +363,7 @@ function moveMonth(month, by) {
 const holidayOn = (day) => HOLIDAYS[day.slice(5)] ?? MOVING_DAYS[day];
 
 function drawCalendar() {
-  shownMonth ??= [FIRST_MONTH, thisMonth(), LAST_MONTH].sort()[1];
+  shownMonth ??= [FIRST_MONTH, Dates.today().slice(0, 7), LAST_MONTH].sort()[1];
   const first = Dates.toDate(`${shownMonth}-01`);
   const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const number = first.getMonth() + 1;

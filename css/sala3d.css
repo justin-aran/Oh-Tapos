@@ -4,10 +4,10 @@
 .in-3d, .in-3d body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .in-3d body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
-/* One sala at a time */
-.in-3d .sala :is(.sala-view, .look, .home-below) { display: none; }
+/* The room, or the list for devices without 3D */
+.in-3d .sala .home-below { display: none; }
 :root:not(.in-3d) .sala-3d { display: none; }
-.in-3d .sala > .sign { position: fixed; }
+.in-3d .site-name { position: fixed; }
 
 .sala-3d { position: fixed; inset: 0; overflow: hidden; contain: strict; background: #8F5533; }
 .view-3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -21,8 +21,6 @@
 /* Its picture leaves once the real one is there */
 .stage > .clouds, .lawn, .corner-leaves { transition: opacity 0.35s 0.3s, visibility 0s 0.65s; }
 .is-3d > :is(.clouds, .lawn, .corner-leaves) { visibility: hidden; opacity: 0; }
-.wants-3d .room { visibility: hidden; }
-.wants-3d :is(.room-inside, .curtain) { display: none; }
 
 /* Before the scripts have written the words, the menu has nothing to show. */
 html:has(.loader p:empty) nav { visibility: hidden; }
@@ -56,8 +54,8 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 .has-walk .stage:not(.is-arriving) > .welcome-start { animation: words-in 0.6s 0.55s backwards; }
 @keyframes ribbon-in { from { opacity: 0; transform: scale(0.3, 0.8); } }
 @keyframes words-in { from { opacity: 0; } }
-:root:has(#landing:not([hidden]) .is-arriving) .languages { visibility: hidden; opacity: 0; }
-.languages { transition: opacity 0.4s; }
+:root:has(#landing:not([hidden]) .is-arriving) .corner-switch { visibility: hidden; opacity: 0; }
+.corner-switch { transition: opacity 0.4s; }
 
 .door-wait {
   position: absolute;
@@ -91,23 +89,32 @@ html:has(.loader p:empty) nav { visibility: hidden; }
   cursor: grab;
   place-items: center;
 }
+/* A fried egg: the white wiggles, and the yolk is what you push */
 .stick::before {
   content: "";
-  width: 124px;
-  height: 124px;
-  border: 4px solid var(--brown);
+  width: 146px;
+  height: 146px;
+  background: url("../assets/egg-white.svg") center / contain no-repeat;
+  opacity: 0.93;
+  grid-area: 1 / 1;
+  animation: egg 3.4s ease-in-out infinite;
+}
+.stick.is-held::before { animation-duration: 0.9s; }
+.stick i {
+  z-index: 1;
+  width: 60px;
+  height: 58px;
+  border: 4px solid #5A3222;
   border-radius: 50%;
-  background: rgb(255 248 232 / 0.55);
+  background: radial-gradient(ellipse at 34% 26%, #FFF1C4 0 13%, transparent 15%), radial-gradient(circle at 45% 38%, #FFC83D 45%, #F6A21E);
+  box-shadow: 0 3px 0 rgb(90 50 34 / 0.35);
   grid-area: 1 / 1;
 }
-.stick i {
-  width: 58px;
-  height: 58px;
-  border: 4px solid var(--brown);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #FFE4A3 0 14%, transparent 16%), var(--mango);
-  box-shadow: inset 0 -6px 0 #DD9A2C, 0 4px 0 var(--brown);
-  grid-area: 1 / 1;
+@keyframes egg {
+  0%, 100% { transform: rotate(-4deg) scale(1, 0.98); }
+  25% { transform: rotate(1deg) scale(1.035, 0.965); }
+  50% { transform: rotate(4deg) scale(0.98, 1.02); }
+  75% { transform: rotate(-1deg) scale(0.97, 1.035); }
 }
 
 .open-menu { position: fixed; z-index: 2; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); }
@@ -137,4 +144,5 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 .house-menu { width: min(44rem, calc(100% - 1rem)); }
 .house-menu form { float: right; }
 .house-menu .sala-list { clear: both; margin-block: 0.5rem 1rem; }
-.sala .home-below #walk-in-3d { margin-bottom: 1.75rem; }
+.sala .home-below { padding-top: 5.5rem; }
+.sala #retry-3d { margin-block: 1rem 1.75rem; }

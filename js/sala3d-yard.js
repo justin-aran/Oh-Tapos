@@ -17,6 +17,7 @@ const Yard3D = (() => {
     const { builder, paint, pictures } = Room3D;
     const scene = new T.Scene();
     const lively = [];
+    const glass = [];  // the shell windows, which glow a little by day
     const solid = new T.MeshLambertMaterial({ vertexColors: true });
     const cloth = (map, raised = 2, more = {}) => new T.MeshLambertMaterial({ map, ...(isPhone ? {} : { bumpMap: map, bumpScale: raised }), ...more });
     function surface(shape, material, x, y, z, turn = [0, 0, 0]) {
@@ -29,7 +30,8 @@ const Yard3D = (() => {
     }
 
     // ---------- Light: a morning sun, and the blue of the sky ----------
-    scene.add(new T.HemisphereLight("#E2F2FF", "#D0A882", 2.4));
+    const air = new T.HemisphereLight("#E2F2FF", "#D0A882", 2.4);
+    scene.add(air);
     const sun = new T.DirectionalLight("#FFE3B0", 3.4);
     sun.position.set(-9, 13, 17);
     sun.target.position.set(0, 1, 3);
@@ -41,12 +43,18 @@ const Yard3D = (() => {
 
     // ---------- Sky ----------
     const sky = new T.Mesh(new T.SphereGeometry(300, 24, 12), new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false,
-      vertexShader: "varying float high; void main() { high = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `varying float high;
+      side: T.BackSide, depthWrite: false, uniforms: { dark: { value: 0 } },
+      vertexShader: "varying float high; varying vec3 way; void main() { way = position; high = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `varying float high; varying vec3 way; uniform float dark;
       void main() {
         vec3 c = mix(vec3(0.60, 1.04, 1.20), vec3(0.20, 0.78, 1.15), smoothstep(0.0, 0.24, high));
-        gl_FragColor = vec4(mix(c, vec3(0.05, 0.48, 1.0), smoothstep(0.16, 0.62, high)), 1.0);
+        c = mix(c, vec3(0.05, 0.48, 1.0), smoothstep(0.16, 0.62, high));
+        // Dark mode: a night sky with stars
+        vec3 night = mix(vec3(0.13, 0.13, 0.30), vec3(0.012, 0.025, 0.10), smoothstep(0.0, 0.5, high));
+        vec3 spot = normalize(way) * 55.0, cell = floor(spot);
+        float pick = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        night += vec3(1.0, 0.93, 0.78) * step(0.965, pick) * smoothstep(0.16, 0.04, length(fract(spot) - 0.5)) * smoothstep(0.02, 0.2, high);
+        gl_FragColor = vec4(mix(c, night, dark), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -211,7 +219,7 @@ const Yard3D = (() => {
       b.box(DARK, 1.42, 1.22, 0.08, x, 1.52, FRONT + 0.03);
       b.box(WOOD, 1.56, 0.1, 0.24, x, 0.9, FRONT + 0.1);
       b.box(WOOD, 1.56, 0.1, 0.16, x, 2.15, FRONT + 0.08);
-      surface(new T.PlaneGeometry(1.26, 1.08), cloth(pictures.capiz(5, 4), 1, { emissive: "#7A5526", emissiveIntensity: 0.9 }), x, 1.52, FRONT + 0.085);
+      glass.push(surface(new T.PlaneGeometry(1.26, 1.08), cloth(pictures.capiz(5, 4), 1, { emissive: "#7A5526", emissiveIntensity: 0.9 }), x, 1.52, FRONT + 0.085).material);
     });
     // Sampaguita in the window box
     b.box("#B4663F", 1.5, 0.26, 0.28, 2.1, 0.66, FRONT + 0.24);
@@ -367,6 +375,19 @@ const Yard3D = (() => {
         hole.visible = way === "joined";
         mask.visible = way === "over";
         night.visible = way === "none";
+      },
+      // 0 is a sunny morning, 1 is night
+      setDark(amount) {
+        const shade = new T.Color();
+        const mix = (a, b) => a + (b - a) * amount;
+        air.color.set("#E2F2FF").lerp(shade.set("#7F93E0"), amount);
+        air.groundColor.set("#D0A882").lerp(shade.set("#26304A"), amount);
+        air.intensity = mix(2.4, 0.75);
+        sun.color.set("#FFE3B0").lerp(shade.set("#9DB8FF"), amount);
+        sun.intensity = mix(3.4, 0.9);
+        puff.emissiveIntensity = mix(1, 0.06);
+        sky.material.uniforms.dark.value = amount;
+        glass.forEach((material) => { material.emissiveIntensity = mix(0.9, 0.1); });
       },
       open(amount) {
         isOpen = amount;

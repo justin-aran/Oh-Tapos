@@ -1,0 +1,281 @@
+// The small helper behind "Oh, tapos?". It runs in your own Google account.
+// It keeps everyone's posts in your Google Sheet, and sends letters by Gmail.
+// How to set it up: read SETUP.md, in the same folder as this file.
+
+// ---------- You can change these ----------
+
+var SITE_NAME = "Oh, tapos?";
+var TIME_ZONE = "Asia/Manila";
+var SEND_FROM_HOUR = 7;      // letters leave after 7 in the morning
+var REPORTS_TO_HIDE = 3;     // a post hides by itself after this many reports
+
+// Posts with these words are turned away. Write them in small letters.
+var BAD_WORDS = [
+  "puta", "putang", "putangina", "tangina", "tanginamo", "taena", "tngina", "kingina", "gago", "gagu", "ulol", "bobo",
+  "tarantado", "kupal", "punyeta", "pakyu", "pakshet", "pokpok", "kantot", "hindot", "jakol", "burat", "tite", "pekpek", "bayag",
+  "shit", "bullshit", "bitch", "bitches", "cunt", "dick", "pussy", "whore", "slut", "asshole", "bastard", "faggot", "fag",
+  "retard", "retarded", "rape", "rapist", "porn", "kys"
+];
+// Any word that starts with one of these is turned away too.
+var BAD_STARTS = ["fuck", "motherfuck", "nigger", "nigga", "putangina", "tangina"];
+
+// ---------- Please leave the rest as it is ----------
+
+var PLACES = { jar: 200, rice: 200, coins: 200, yard: 140 };  // the longest post in each place
+var PLANTS = ["sampaguita", "kalamansi", "gumamela"];
+var MOST_SHOWN = 200;
+var POST_COLUMNS = ["When", "Place", "Text", "Name", "Plant", "Hidden", "Reports", "Reported by", "Id", "Visitor"];
+var LETTER_COLUMNS = ["Written", "Send on", "Email", "Dear", "Letter", "State", "Tries"];
+
+// Run this once, by hand. It makes the two pages of the Sheet and the timers.
+function setUp() {
+  var book = SpreadsheetApp.getActiveSpreadsheet();
+  PropertiesService.getScriptProperties().setProperty("book", book.getId());
+  makePage(book, "Posts", POST_COLUMNS);
+  makePage(book, "Letters", LETTER_COLUMNS);
+  ScriptApp.getProjectTriggers().forEach(function (timer) { ScriptApp.deleteTrigger(timer); });
+  ScriptApp.newTrigger("sendLetters").timeBased().everyHours(1).create();
+  ScriptApp.newTrigger("forgetLists").forSpreadsheet(book).onChange().create();
+  forgetLists();
+}
+
+function makePage(book, name, columns) {
+  if (book.getSheetByName(name)) return;
+  var page = book.insertSheet(name);
+  page.getRange(1, 1, 1, columns.length).setValues([columns]).setFontWeight("bold");
+  page.setFrozenRows(1);
+}
+
+function pageOf(name) {
+  var id = PropertiesService.getScriptProperties().getProperty("book");
+  return SpreadsheetApp.openById(id).getSheetByName(name);
+}
+
+// All rows of a page, without the titles
+function rowsOf(page) {
+  var last = page.getLastRow();
+  return last < 2 ? [] : page.getRange(2, 1, last - 1, page.getLastColumn()).getValues();
+}
+
+// The apostrophe tells Sheets "this is only text", so nobody can post a formula.
+function asText(value) { return "'" + value; }
+
+function answer(what) {
+  return ContentService.createTextOutput(JSON.stringify(what)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function today() { return Utilities.formatDate(new Date(), TIME_ZONE, "yyyy-MM-dd"); }
+
+// ---------- Reading posts ----------
+
+function doGet(request) {
+  try {
+    var place = request && request.parameter ? request.parameter.place : "";
+    if (!Object.prototype.hasOwnProperty.call(PLACES, place)) return answer({ ok: true, posts: [], count: 0 });
+    var cache = CacheService.getScriptCache();
+    var kept = cache.get("list-" + place);
+    if (kept) return ContentService.createTextOutput(kept).setMimeType(ContentService.MimeType.JSON);
+
+    var mine = rowsOf(pageOf("Posts")).filter(function (row) {
+      return row[1] === place && row[2] !== "" && row[8] !== "" && String(row[5]).toLowerCase() !== "yes";
+    });
+    var posts = mine.slice(-MOST_SHOWN).reverse().map(function (row) {
+      return { id: String(row[8]), day: String(row[0]).slice(0, 10), text: String(row[2]), name: String(row[3]), plant: String(row[4]) };
+    });
+    var text = JSON.stringify({ ok: true, posts: posts, count: mine.length });
+    try { cache.put("list-" + place, text, 600); } catch (error) { /* too long to keep, so it is read again next time */ }
+    return ContentService.createTextOutput(text).setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    console.error(error);
+    return answer({ ok: false, error: "failed" });
+  }
+}
+
+function forgetLists() {
+  CacheService.getScriptCache().removeAll(Object.keys(PLACES).map(function (place) { return "list-" + place; }));
+}
+
+// ---------- Everything people send ----------
+
+function doPost(request) {
+  var lock = LockService.getScriptLock();
+  try {
+    var body = request.postData.contents;
+    if (body.length > 30000) return answer({ ok: false, error: "tooLong" });
+    var sent = JSON.parse(body);
+    if (sent.trap) return answer({ ok: true });  // only robots fill this in
+    if (!/^[a-f0-9]{32}$/.test(sent.visitor)) return answer({ ok: false, error: "failed" });
+    if (!lock.tryLock(10000)) return answer({ ok: false, error: "busy" });
+    var actions = { post: addPost, remove: removePost, report: reportPost, letter: addLetter };
+    if (!Object.prototype.hasOwnProperty.call(actions, sent.action)) return answer({ ok: false, error: "failed" });
+    return answer(actions[sent.action](sent));
+  } catch (error) {
+    console.error(error);
+    return answer({ ok: false, error: "failed" });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function clean(value) {
+  return String(value === undefined || value === null ? "" : value)
+    .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// Returns what is wrong with some words, or null if they are fine.
+function problemWith(text) {
+  if (/https?:|www\.|\S@\S+\.\S|[a-z0-9-]\.(com|net|org|ph|io|co|ly|gg|me|xyz|info|shop|site|online|app|link)\b/i.test(text)) return "noLinks";
+  if (/(?:\d[\s().-]*){9,}/.test(text)) return "noNumbers";
+  var swaps = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
+  var plain = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[013457@$!](?=[a-z])|(?<=[a-z])[013457@$]/g, function (sign) { return swaps[sign]; });
+  plain = plain.replace(/\b(?:[a-z][\s.*_-]+){2,}[a-z]\b/g, function (spaced) { return spaced.replace(/[^a-z]/g, ""); });
+  var words = plain.split(/[^a-z]+/);
+  var isBad = words.some(function (word) {
+    return [word, word.replace(/(.)\1{2,}/g, "$1"), word.replace(/(.)\1{2,}/g, "$1$1")].some(function (one) {
+      return BAD_WORDS.indexOf(one) >= 0 || BAD_STARTS.some(function (start) { return one.indexOf(start) === 0; });
+    });
+  });
+  return isBad ? "badWords" : null;
+}
+
+// Slows down anyone who sends too much at once.
+function isTooFast(visitor) {
+  var cache = CacheService.getScriptCache();
+  if (cache.get("wait-" + visitor)) return true;
+  cache.put("wait-" + visitor, "1", 15);
+  return false;
+}
+
+function isTooBusy() {
+  var cache = CacheService.getScriptCache();
+  var key = "hour-" + Math.floor(Date.now() / 3600000);
+  var count = Number(cache.get(key) || 0) + 1;
+  cache.put(key, String(count), 3700);
+  return count > 300;
+}
+
+function addPost(sent) {
+  if (!Object.prototype.hasOwnProperty.call(PLACES, sent.place)) return { ok: false, error: "failed" };
+  var text = clean(sent.text), name = clean(sent.name);
+  if (!text) return { ok: false, error: "empty" };
+  if (text.length > PLACES[sent.place] || name.length > 30) return { ok: false, error: "tooLong" };
+  var problem = problemWith(text) || problemWith(name);
+  if (problem) return { ok: false, error: problem };
+  var plant = sent.place !== "yard" ? "" : PLANTS.indexOf(sent.plant) >= 0 ? sent.plant : PLANTS[0];
+
+  var page = pageOf("Posts");
+  var isSame = rowsOf(page).slice(-40).some(function (row) { return row[1] === sent.place && String(row[2]).toLowerCase() === text.toLowerCase(); });
+  if (isSame) return { ok: false, error: "same" };
+  if (isTooFast(sent.visitor)) return { ok: false, error: "tooFast" };
+  if (isTooBusy()) return { ok: false, error: "busy" };
+
+  var id = Utilities.getUuid();
+  var when = Utilities.formatDate(new Date(), TIME_ZONE, "yyyy-MM-dd HH:mm");
+  page.appendRow([when, sent.place, text, name, plant, "", "0", "", id, sent.visitor].map(asText));
+  forgetLists();
+  return { ok: true, post: { id: id, day: when.slice(0, 10), text: text, name: name, plant: plant } };
+}
+
+// The number of the row with this post, or 0
+function findPost(page, id) {
+  var rows = rowsOf(page);
+  for (var i = 0; i < rows.length; i++) if (String(rows[i][8]) === id) return i + 2;
+  return 0;
+}
+
+// Only the person who posted it can take it back.
+function removePost(sent) {
+  var page = pageOf("Posts");
+  var row = findPost(page, String(sent.id));
+  if (row && String(page.getRange(row, 10).getValue()) !== sent.visitor) return { ok: false, error: "failed" };
+  if (row) page.deleteRow(row);
+  forgetLists();
+  return { ok: true };
+}
+
+function reportPost(sent) {
+  var page = pageOf("Posts");
+  var row = findPost(page, String(sent.id));
+  if (!row) return { ok: true };
+  var who = String(page.getRange(row, 8).getValue()).split(" ").filter(Boolean);
+  if (who.indexOf(sent.visitor) >= 0) return { ok: true };
+  who.push(sent.visitor);
+  page.getRange(row, 7).setValue(asText(who.length));
+  page.getRange(row, 8).setValue(asText(who.join(" ")));
+  // If you type "keep" under Hidden, reports never hide that post.
+  if (who.length >= REPORTS_TO_HIDE && String(page.getRange(row, 6).getValue()).toLowerCase() !== "keep") {
+    page.getRange(row, 6).setValue(asText("yes"));
+    forgetLists();
+  }
+  return { ok: true };
+}
+
+// ---------- Letters ----------
+
+function addLetter(sent) {
+  var email = String(sent.email || "").trim().toLowerCase();
+  var dear = clean(sent.to);
+  var text = String(sent.text || "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, " ").trim();
+  var day = String(sent.day || "");
+  if (!text) return { ok: false, error: "empty" };
+  if (text.length > 5000 || dear.length > 60) return { ok: false, error: "tooLong" };
+  if (email.length > 200 || !/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(email)) return { ok: false, error: "badEmail" };
+  var latest = String(Number(today().slice(0, 4)) + 5) + today().slice(4);
+  if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(day) || day <= today() || day > latest) return { ok: false, error: "badDay" };
+  // Without links, nobody can use the letters to send advertisements.
+  if (problemWith(text) === "noLinks" || problemWith(dear) === "noLinks") return { ok: false, error: "noLinks" };
+
+  var page = pageOf("Letters");
+  var rows = rowsOf(page);
+  var same = rows.filter(function (row) { return String(row[2]) === email; }).length;
+  if (same >= 5) return { ok: false, error: "tooManyLetters" };
+  if (rows.filter(function (row) { return String(row[0]) === today(); }).length >= 200) return { ok: false, error: "busy" };
+  if (isTooFast(sent.visitor)) return { ok: false, error: "tooFast" };
+  page.appendRow([today(), day, email, dear, text, "waiting", "0"].map(asText));
+  return { ok: true };
+}
+
+// Runs every hour. Each letter is erased from the Sheet once it is sent.
+function sendLetters() {
+  if (Number(Utilities.formatDate(new Date(), TIME_ZONE, "H")) < SEND_FROM_HOUR) return;
+  var page = pageOf("Letters");
+  var rows = rowsOf(page);
+  var left = MailApp.getRemainingDailyQuota();
+  // The letters that waited longest go first. The others go the next day.
+  var due = rows.map(function (row, i) { return { row: i + 2, data: row }; })
+    .filter(function (one) { return String(one.data[5]) === "waiting" && String(one.data[1]) <= today(); })
+    .sort(function (a, b) { return String(a.data[1]) < String(b.data[1]) ? -1 : 1; })
+    .slice(0, Math.max(0, left));
+  // From the bottom up, so erasing a row does not move the ones still to do.
+  due.sort(function (a, b) { return b.row - a.row; }).forEach(function (one) {
+    try {
+      sendOne(one.data);
+    } catch (error) {
+      console.error(error);
+      var tries = Number(one.data[6]) + 1;
+      page.getRange(one.row, 7).setValue(asText(tries));
+      if (tries >= 5) page.getRange(one.row, 6).setValue(asText("could not send"));
+      return;
+    }
+    page.deleteRow(one.row);
+  });
+}
+
+function sendOne(row) {
+  var written = Utilities.formatDate(new Date(String(row[0]) + "T12:00:00+08:00"), TIME_ZONE, "MMMM d, yyyy");
+  var hello = "Dear " + (String(row[3]) || "you") + ",";
+  var about = "Written on " + written + " and kept until today.";
+  var note = "Someone wrote this letter on \u201C" + SITE_NAME + "\u201D and asked us to send it to this address. If it is not for you, you can ignore it.";
+  var safe = function (text) { return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+  MailApp.sendEmail({
+    to: String(row[2]),
+    name: SITE_NAME,
+    subject: "A letter for you, written on " + written,
+    body: [hello, String(row[4]), "---", about, note].join("\n\n"),
+    htmlBody: '<div style="max-width:560px;margin:0 auto;padding:28px;background:#FFF8E8;border:3px solid #5A3222;border-radius:14px;color:#4F2B1B;font:17px/1.6 sans-serif">' +
+      '<p style="margin:0 0 16px;font-size:20px;font-weight:bold">' + safe(hello) + "</p>" +
+      '<p style="margin:0 0 24px;white-space:pre-wrap">' + safe(String(row[4])).replace(/\n/g, "<br>") + "</p>" +
+      '<p style="margin:0 0 8px;font-size:14px">' + safe(about) + "</p>" +
+      '<p style="margin:0;font-size:13px;color:#7A5A48">' + safe(note) + "</p></div>"
+  });
+}
