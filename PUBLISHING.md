@@ -71,10 +71,11 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The small lamp in the corner turns dark mode on and off. In the 3D sala, the lights go out. After refreshing the page, your choice is still there.
 - [ ] In the sala, every thing opens its page, and **Back to the sala** brings you back.
 - [ ] Handaang Any-any: on a real phone, tap two things and drag two things. Tita + Inaanak should make The Interrogation. After closing and opening the browser, your discoveries are still there.
-- [ ] Handaang Any-any: **Share** on a card works on a phone.
+- [ ] Handaang Any-any: **Share** on a card works on a phone. The picture shows your name and a QR code. Scan the code with another phone: it must open your site.
+- [ ] The QR code uses the address the site is opened from. If your address is not `justin-aran.github.io/TinyYear`, also change `SITE_ADDRESS` at the top of `js/picture.js`. That one is only used for pictures made on your own computer.
 - [ ] Videoke: a song plays, and **Open on YouTube** works. Song owners can remove a video or stop it from playing on other sites, so check the songbook now and then. The list is at the top of `js/games.js`.
 - [ ] Sounds: listen to all 12 on a real phone. Check that an iPhone in silent mode behaves the way you expect.
-- [ ] Story card: **Save picture** and **Share** both work on a phone.
+- [ ] Story card: **Save picture** and **Share** both work on a phone. If a browser blocks the download, the picture is on the screen: press and hold it to save it.
 - [ ] On the About page, **Stop animations** stops all movement, and **Play animations** brings it back.
 - [ ] On the About page, **Save a copy** downloads a file, and **Restore a copy** brings it back. Try this on the iPhone too.
 - [ ] Adding `?today=2027-12-01` to the online address does **nothing**. It only works on your own computer.
@@ -92,7 +93,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - All the words on the site are in `js/words.js`.
 - Do not rename `sampaguita`, `kalamansi` or `gumamela` in the code. Planted resolutions use those names. You can change the words people see.
 - Handaang Any-any: the things are in `assets/data/elements.json` and the combos are in `assets/data/recipes.json`. You can change a `name`, a `line` or a `rarity`. Do not change an `id` after launch, because saved discoveries use it.
-- Any mix that is not in `recipes.json` makes an invention from the words in `assets/data/parts.json`. You can change those words, but not the `id`s. If you add a new thing to the game, give it a line there too. The rules for inventions are in `js/inventions.js`.
+- In `recipes.json`, `mix` lists the pairs that make a result, `group` is its chapter in the collection, and `as` is the thing it acts like when it is mixed again. For pairs that are not listed there, `assets/data/usual.json` says what usually comes out. If you add a new thing to `elements.json`, give it a line in `usual.json` too, and list its pairs.
 - The game icons are in `assets/icons`, and each file is named after its `id`. `node tools/draw-icons.js` draws them all again, and replaces any you changed by hand.
 - The game does not work if you open `index.html` by double-clicking it, because browsers block it from reading its lists that way. Use a preview address or the online site.
 - Do not change the order of the grape questions (`grape1` to `grape12`) in `js/words.js`. Saved answers and wishes use those numbers.

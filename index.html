@@ -529,6 +529,23 @@
     <p class="reveal-note" id="reveal-note" role="status"></p>
   </dialog>
 
+  <!-- A picture to save or share -->
+  <dialog class="saved" id="saved" aria-labelledby="saved-title">
+    <h2 id="saved-title" data-text="savedTitle"></h2>
+    <img id="saved-picture" alt="">
+    <div class="field" id="saved-name-field">
+      <label for="saved-name" data-text="savedName"></label>
+      <input id="saved-name" type="text" maxlength="20" autocomplete="nickname" data-hint="savedNameHint">
+    </div>
+    <p class="saved-note" id="saved-note" role="status"></p>
+    <a id="saved-link" hidden></a>
+    <form method="dialog" class="actions">
+      <button class="button button-small" type="button" id="saved-share" data-text="storyShare" hidden></button>
+      <button class="button button-small" type="button" id="saved-save" data-text="storySave" autofocus></button>
+      <button class="button button-quiet button-small" data-text="close"></button>
+    </form>
+  </dialog>
+
   <!-- Clues to a secret recipe, from Lola -->
   <dialog class="clue" id="clue" aria-labelledby="clue-title">
     <img class="clue-lola" src="assets/icons/lola.png" alt="">
@@ -621,8 +638,8 @@
   <script src="js/share.js"></script>
   <script src="js/wall.js"></script>
   <script src="js/letter.js"></script>
+  <script src="js/picture.js"></script>
   <script src="js/story.js"></script>
-  <script src="js/inventions.js"></script>
   <script src="js/handaan.js"></script>
   <script src="js/sala3d.js"></script>
   <script src="js/start.js"></script>

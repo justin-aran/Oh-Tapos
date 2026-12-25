@@ -1,10 +1,9 @@
 // Handaang Any-any: mix two things on the bilao and see what comes out.
 //
-// The things and the combos are in assets/data/elements.json and recipes.json.
-// The pictures are in assets/icons/, with the same names as the "id" there.
-// Any other mix makes an "invention" out of word parts: see js/inventions.js.
-// To change a name or a joke, edit those files. Do not change an "id" after
-// launch, because people's saved discoveries use it.
+// The things are in assets/data/elements.json. What comes out is in recipes.json,
+// and every line there was written by hand. The pictures are in assets/icons/,
+// with the same names as the "id" there. To change a name or a joke, edit those
+// files. Do not change an "id" after launch, because saved discoveries use it.
 
 const Handaan = (() => {
   const RARITIES = { common: "#86C450", rare: "#8FD8E8", chaotic: "#F5836C", legendary: "#FFD04F" };
@@ -15,47 +14,72 @@ const Handaan = (() => {
   let slots = [null, null];    // the ids on the bilao
   let isMixing = false;
   let shown = null;            // the combo on the card
-  let picture = null;          // its picture for sharing
   const fresh = new Set();     // things you have not tried yet
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const isCalm = () => data.still || calm.matches;
   const iconOf = (id) => `assets/icons/${id}.png`;
-  const items = new Map();  // everything the game has shown so far, by id
-  function itemOf(id) {
-    if (!items.has(id) && Inventions.isInvention(id)) items.set(id, Inventions.describe(id));
-    return items.get(id);
-  }
+  const items = new Map();  // every thing and every result, by id
+  const itemOf = (id) => items.get(id);
 
-  // What you have, in the order it was found: special recipes, inventions, or both
-  const isSpecial = (id) => recipes.some((recipe) => recipe.id === id);
-  const found = () => data.handaan.found.filter(isSpecial);
-  const inventions = () => data.handaan.found.filter(Inventions.isInvention);
-  const discoveries = () => data.handaan.found.filter((id) => isSpecial(id) || Inventions.isInvention(id));
+  // What you have found, in the order it was found
+  const isResult = (id) => Boolean(itemOf(id)?.mix);
+  const found = () => data.handaan.found.filter(isResult);
   const isFound = (id) => data.handaan.found.includes(id);
 
-  // Each special recipe unlocks one more thing, in the order of elements.json.
+  // Each discovery unlocks one more thing, in the order of elements.json.
   function unlocked() {
     const later = elements.filter((item) => !item.start);
     return [...elements.filter((item) => item.start), ...later.slice(0, found().length)];
   }
 
-  const recipeOf = (a, b) => recipes.find(({ mix }) =>
-    (mix[0] === a && mix[1] === b) || (mix[0] === b && mix[1] === a));
+  // ---------- What comes out ----------
+  //
+  // Every mix gives something. The game looks in three places, in this order:
+  // 1. recipes.json: the "mix" lists say which two things make a result.
+  // 2. usual.json: what usually happens with a thing. Tita + any food, for example.
+  // 3. A result can be mixed again. It then acts like the thing in its "as":
+  //    "Marites" acts like the kapitbahay, so it mixes like the kapitbahay.
+  let pairs = new Map(), usual = {};
+  const pairName = (a, b) => [a, b].sort().join("+");
 
-  // The picture of a thing. An invention stacks the pictures of its parts.
+  // Picks one from a list. The same mix always gives the same one, for everyone.
+  function pick(list, words) {
+    let number = 2166136261;
+    for (const letter of words) number = Math.imul(number ^ letter.charCodeAt(0), 16777619);
+    number = Math.imul(number ^ (number >>> 15), 2246822507);
+    return list[((number ^ (number >>> 13)) >>> 0) % list.length];
+  }
+
+  // Everything that two basic things can make, the best answers first
+  function answersFor(a, b) {
+    const exact = pairs.get(pairName(a, b));
+    const [one, two] = [itemOf(a), itemOf(b)];
+    const kinds = ({ group, taste }) => [taste, group].filter(Boolean);
+    const habits = [[one, two], [two, one]].flatMap(([thing, other]) =>
+      kinds(other).map((kind) => usual[thing.id]?.[kind]).filter(Boolean).slice(0, 1));
+    const meal = one.taste && two.taste ? usual[[one.taste, two.taste].sort()[0]]?.[[one.taste, two.taste].sort()[1]] : null;
+    return [exact ? [exact] : [], habits, meal ? [meal] : []];
+  }
+
+  function resultOf(a, b) {
+    const words = pairName(a, b);
+    const exact = pairs.get(words);
+    if (exact) return itemOf(exact);
+    const [one, two] = [a, b].sort().map((id) => itemOf(id).as ?? id);
+    // It should never be one of the two things that went in.
+    const isNew = (id) => id !== a && id !== b;
+    const near = recipes.filter(({ as }) => as === one || as === two).map(({ id }) => id);
+    const list = [...answersFor(one, two), near].map((ids) => ids.filter(isNew)).find((ids) => ids.length);
+    return itemOf(pick(list, words));
+  }
+
   function makeIcon(id, className = "icon") {
-    const icon = make("span", className);
-    const isStack = Inventions.isInvention(id);
-    icon.classList.toggle("is-stack", isStack);
-    icon.append(...Inventions.pictures(id).map((part) => {
-      const image = make("img");
-      image.src = iconOf(part.id);
-      image.alt = "";
-      image.draggable = false;
-      if (isStack) Object.assign(image.style, { left: `${part.x / 0.48}%`, top: `${part.y / 0.48}%` });
-      return image;
-    }));
+    const icon = make("span", className), image = make("img");
+    image.src = iconOf(id);
+    image.alt = "";
+    image.draggable = false;
+    icon.append(image);
     return icon;
   }
 
@@ -66,14 +90,13 @@ const Handaan = (() => {
     state = "loading";
     showState();
     try {
-      let parts;
-      [elements, recipes, parts] = await Promise.all(["elements", "recipes", "parts"].map(async (name) => {
+      [elements, recipes, usual] = await Promise.all(["elements", "recipes", "usual"].map(async (name) => {
         const answer = await fetch(`assets/data/${name}.json`);
         if (!answer.ok) throw new Error(`${name}.json: ${answer.status}`);
         return answer.json();
       }));
-      Inventions.setParts(parts);
       [...elements, ...recipes].forEach((item) => items.set(item.id, item));
+      pairs = new Map(recipes.flatMap(({ id, mix }) => mix.map((pair) => [pairName(...pair), id])));
       state = "ready";
     } catch (error) {
       state = "failed";
@@ -106,7 +129,7 @@ const Handaan = (() => {
     if (state !== "ready") return;
     const count = found().length;
     find("handaan-count").textContent = t("handaanFound", { n: count, all: recipes.length });
-    find("clue-open").hidden = !secrets().length;
+    find("clue-open").hidden = !ideas().length;
     drawSlots();
     drawTray();
     if (!isMixing) say();
@@ -141,6 +164,7 @@ const Handaan = (() => {
   function put(id) {
     const empty = slots.indexOf(null);
     if (isMixing || empty < 0) return;
+    find("handaan-bilao").querySelector(".again")?.remove();
     slots[empty] = id;
     if (fresh.delete(id)) find("tray").querySelector(`[data-id="${id}"]`)?.classList.remove("is-fresh");
     if (data.handaan.sound) Sound.once("pop");
@@ -155,19 +179,31 @@ const Handaan = (() => {
     isMixing = true;
     const bilao = find("handaan-bilao");
     bilao.classList.add("is-mixing");
-    await wait(MIX_TIME);
-    bilao.classList.remove("is-mixing");
     const mixed = slots;
-    const recipe = recipeOf(...mixed) ?? itemOf(Inventions.mix(...mixed));  // so there is always a result
+    const recipe = resultOf(...mixed);
+    // Keep shaking until the picture is here, but never longer than 4 seconds
+    const picture = loadPicture(iconOf(recipe.id)).catch(() => null);
+    await Promise.all([wait(MIX_TIME), Promise.race([picture, new Promise((done) => setTimeout(done, 4000))])]);
+    bilao.classList.remove("is-mixing");
     slots = [null, null];
     isMixing = false;
     if (!isFound(recipe.id)) {
       discover(recipe, mixed);
       return;
     }
-    say(t("alreadyFound", { name: recipe.name }));
     drawSlots();
-    if (currentPlace().screen === "bilao") showInTray(recipe.id, true);
+    say(t("alreadyFound", { name: recipe.name }));
+    if (currentPlace().screen !== "bilao") return;
+    showAgain(recipe.id);
+    showInTray(recipe.id, true);
+  }
+
+  // Something you already have pops up on the bilao for a moment.
+  function showAgain(id) {
+    find("handaan-bilao").querySelector(".again")?.remove();
+    const again = makeIcon(id, "icon again");
+    again.addEventListener("animationend", () => again.remove());
+    find("handaan-bilao").append(again);
   }
 
   function discover(recipe, mixed) {
@@ -187,7 +223,7 @@ const Handaan = (() => {
 
   function drawTray() {
     const hadFocus = document.activeElement?.closest?.("#tray") && document.activeElement.dataset.id;
-    const mine = discoveries().reverse().map(itemOf);  // the newest first
+    const mine = found().reverse().map(itemOf);  // the newest first
     const everything = [...unlocked(), ...mine];
     // The search box appears only when there is a lot to look through.
     find("tray-search").hidden = everything.length < 40;
@@ -276,23 +312,26 @@ const Handaan = (() => {
 
   // ---------- Lola's clues ----------
 
-  // Special recipes you did not find yet, but already have both parts of
-  function secrets() {
+  // What you did not find yet, but could make right now, and the two things that make it
+  function ideas() {
     const have = new Set([...unlocked().map((item) => item.id), ...found()]);
-    return recipes.filter(({ id, mix }) => !isFound(id) && mix.every((part) => have.has(part)));
+    return recipes.filter(({ id }) => !isFound(id))
+      .map(({ id, mix }) => ({ id, mix: mix.find((pair) => pair.every((part) => have.has(part))) }))
+      .filter(({ mix }) => mix);
   }
 
-  let clue = null;  // { id, known }: which secret, and how many of its parts Lola told you about
+  let clue = null;  // { id, known }: which result, and how many of its parts Lola told you about
   function drawClue() {
-    const list = secrets();
+    const list = ideas();
     if (!list.some(({ id }) => id === clue?.id)) clue = { id: list[0].id, known: 0 };
-    const recipe = itemOf(clue.id), [first, second] = recipe.mix.map(itemOf);
+    const recipe = itemOf(clue.id), [first, second] = list.find(({ id }) => id === clue.id).mix.map(itemOf);
+    clue.first = first.id;
     find("clue-count").textContent = t("clueCount", { n: found().length, all: recipes.length });
     find("clue-icon").replaceChildren(makeIcon(recipe.id));
-    find("clue-line").textContent = recipe.line.startsWith("'") ? recipe.line : `“${recipe.line}”`;
+    find("clue-line").textContent = recipe.line.includes('"') ? recipe.line : `“${recipe.line}”`;
     const told = [
       [makeIcon(first.id), t("clueFirst", { name: first.name })],
-      [make("b", "", "?"), t(`clueSecond_${second.group ?? "found"}`, { letter: second.name.replace(/^The /, "")[0] })]
+      [make("b", "", "?"), t(`clueSecond_${isResult(second.id) ? "found" : second.group}`, { letter: second.name[0] })]
     ];
     find("clue-list").replaceChildren(...told.slice(0, clue.known).map(([picture, words]) => {
       const item = make("li");
@@ -304,7 +343,7 @@ const Handaan = (() => {
   }
 
   find("clue-open").addEventListener("click", () => {
-    if (isMixing || !secrets().length) return;
+    if (isMixing || !ideas().length) return;
     drawClue();
     find("clue").showModal();
     find("clue-try").focus();
@@ -315,29 +354,28 @@ const Handaan = (() => {
     if (find("clue-more").hidden) find("clue-try").focus();
   });
   find("clue-other").addEventListener("click", () => {
-    const list = secrets();
+    const list = ideas();
     clue = { id: list[(list.findIndex(({ id }) => id === clue.id) + 1) % list.length].id, known: 0 };
     drawClue();
   });
   find("clue-try").addEventListener("click", () => find("clue").close());
   // The part Lola told you about jumps in the tray.
-  find("clue").addEventListener("close", () => { if (clue?.known) showInTray(itemOf(clue.id).mix[0], true); });
-
-  // After an ordinary mix: was one of the two part of a secret?
-  function nearWords(mixed) {
-    const best = mixed.map((id) => ({ id, n: secrets().filter(({ mix }) => mix.includes(id)).length })).sort((a, b) => b.n - a.n)[0];
-    return best.n ? t(best.n === 1 ? "nearSecret" : "nearSecrets", { name: itemOf(best.id).name, n: best.n }) : "";
-  }
+  find("clue").addEventListener("close", () => { if (clue?.known) showInTray(clue.first, true); });
 
   // ---------- The card ----------
 
   function showCard(recipe, { isNew = false, extra = null, mixed = null } = {}) {
     shown = { recipe, isNew, extra, mixed };
     drawCard();
-    picture = paintPicture(recipe).catch(() => null);  // ready before "Share" is tapped
     find("reveal").showModal();
     find("reveal").scrollTop = 0;
     if (isNew && recipe.rarity === "legendary") Party.start();
+  }
+
+  // One way to make it, from things you have if possible
+  function mixFor(recipe) {
+    const have = [...unlocked().map((item) => item.id), ...found()];
+    return recipe.mix.find((pair) => pair.every((id) => have.includes(id))) ?? recipe.mix[0];
   }
 
   function drawCard() {
@@ -349,11 +387,9 @@ const Handaan = (() => {
     find("reveal-icon").replaceChildren(makeIcon(recipe.id));
     find("reveal-name").textContent = recipe.name;
     find("reveal-line").textContent = recipe.line;
-    // An invention opened from the collection shows what it is made of.
-    find("reveal-mix").textContent = (mixed ?? recipe.mix ?? Inventions.partsOf(recipe.id))
-      .map((id) => itemOf(id)?.name ?? Inventions.nameOf(id)).join(" + ");
+    find("reveal-mix").textContent = (mixed ?? mixFor(recipe)).map((id) => itemOf(id).name).join(" + ");
     find("reveal-note").textContent = "";
-    find("reveal-near").textContent = !isNew ? "" : recipe.isInvention ? nearWords(mixed) : t("secretFound", { n: found().length, all: recipes.length });
+    find("reveal-near").textContent = isNew ? t("foundSoFar", { n: found().length, all: recipes.length }) : "";
 
     find("reveal-extra").hidden = !extra;
     find("reveal-extra").replaceChildren(...(extra ? [makeIcon(extra.id), make("span", "", t("unlockedNow", { name: extra.name }))] : []));
@@ -376,7 +412,7 @@ const Handaan = (() => {
     find("slot-1").focus({ preventScroll: true });
   });
 
-  // ---------- Sharing: a square picture ----------
+  // ---------- Sharing: a tall picture ----------
 
   const loadPicture = (address) => new Promise((done, fail) => {
     const image = new Image();
@@ -385,89 +421,147 @@ const Handaan = (() => {
     image.src = address;
   });
 
-  async function paintPicture(recipe) {
-    const parts = Inventions.pictures(recipe.id);
-    const [icons, bilao] = await Promise.all([Promise.all(parts.map((part) => loadPicture(iconOf(part.id)))), loadPicture("assets/bilao.svg"),
-      ...['400 90px "Yeseva One"', '700 90px "Londrina Solid"', '600 40px "Londrina Solid"', '500 40px "Inter"'].map((font) => document.fonts?.load(font).catch(() => null))]);
+  const HEAD = 'SIZE "Londrina Solid", "Inter", sans-serif';
+  const TEXT = '500 SIZE "Inter", system-ui, sans-serif';
+
+  // Draws a picture of 1080 x 1350: who mixed what, what came out, and how to find the site.
+  async function paintPicture({ recipe, mixed }, name) {
+    const mix = mixed ?? mixFor(recipe);
+    const need = [...new Set([recipe.id, ...mix])];
+    const [bilao, ...pictures] = await Promise.all([loadPicture("assets/bilao.svg"), ...need.map((id) => loadPicture(iconOf(id))), Picture.fonts()]);
+    const iconFor = (id) => pictures[need.indexOf(id)];
+
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 1080;
+    canvas.width = 1080;
+    canvas.height = 1350;
     const c = canvas.getContext("2d");
-    const ink = "#4F2B1B";
-
-    // A checked tablecloth in a wooden frame
-    c.fillStyle = "#8A4F31";
-    c.fillRect(0, 0, 1080, 1080);
-    c.fillStyle = "#5A3222";
-    c.fillRect(28, 28, 1024, 1024);
-    c.fillStyle = "#FFF3DC";
-    c.fillRect(40, 40, 1000, 1000);
-    c.fillStyle = "rgb(245 131 108 / 0.2)";
-    for (let i = 0; i < 10; i++) {
-      c.fillRect(40 + i * 100, 40, 50, 1000);
-      c.fillRect(40, 40 + i * 100, 1000, 50);
-    }
-
-    c.drawImage(bilao, 270, 120, 540, 556);
-    c.imageSmoothingEnabled = false;
-    // Eight or ten times bigger, so the dots stay sharp
-    if (recipe.isInvention) icons.forEach((icon, i) => c.drawImage(icon, 348 + parts[i].x * 8, 194 + parts[i].y * 8, 256, 256));
-    else c.drawImage(icons[0], 380, 226, 320, 320);
-
-    c.textAlign = "center";
+    const ink = "#4F2B1B", cream = "#FFF6E0", color = RARITIES[recipe.rarity];
     c.textBaseline = "middle";
     c.lineJoin = "round";
-    const words = (text, y, size, font, color, most, edge = 0) => {
-      do { c.font = font.replace("SIZE", `${size}px`); size -= 2; } while (c.measureText(text).width > most && size > 26);
-      if (edge) { c.lineWidth = edge; c.strokeStyle = ink; c.strokeText(text, 540, y); }
-      c.fillStyle = color;
-      c.fillText(text, 540, y);
+
+    // The biggest letters that fit
+    const fit = (text, font, size, most, least = 20) => {
+      do { c.font = font.replace("SIZE", `${size}px`); size -= 2; } while (c.measureText(text).width > most && size >= least);
+      return c.measureText(text).width;
     };
-    const HEAD = 'SIZE "Londrina Solid", "Inter", sans-serif';
-    c.font = `600 ${HEAD.replace("SIZE", "44px")}`;
-    const rarity = t(`rarity_${recipe.rarity}`);
-    const wide = c.measureText(rarity).width + 70;
+    const words = (text, x, y, font, size, fill, most, edge = 0) => {
+      fit(text, font, size, most);
+      if (edge) { c.lineWidth = edge; c.strokeStyle = ink; c.strokeText(text, x, y); }
+      c.fillStyle = fill;
+      c.fillText(text, x, y);
+    };
+    // Long words go on two lines, split near the middle
+    const split = (text, font, size, most) => {
+      c.font = font.replace("SIZE", `${size}px`);
+      const spaces = [...text.matchAll(/ /g)].map((space) => space.index);
+      if (c.measureText(text).width <= most || !spaces.length) return [text];
+      const cut = spaces.reduce((best, at) => (Math.abs(at - text.length / 2) < Math.abs(best - text.length / 2) ? at : best));
+      return [text.slice(0, cut), text.slice(cut + 1)];
+    };
+    const thing = (id, x, y, dot) => c.drawImage(iconFor(id), x, y, 32 * dot, 32 * dot);
+
+    // Paper with light rays, in a wooden frame
+    c.fillStyle = "#8A4F31";
+    c.fillRect(0, 0, 1080, 1350);
+    c.fillStyle = "#5A3222";
+    c.fillRect(24, 24, 1032, 1302);
+    c.save();
     c.beginPath();
-    c.roundRect(540 - wide / 2, 640, wide, 70, 35);
-    c.fillStyle = RARITIES[recipe.rarity];
+    c.rect(36, 36, 1008, 1278);
+    c.clip();
+    c.fillStyle = "#FFF3DC";
+    c.fillRect(36, 36, 1008, 1278);
+    c.fillStyle = color;
+    c.globalAlpha = 0.32;
+    for (let i = 0; i < 16; i++) {
+      c.beginPath();
+      c.moveTo(540, 540);
+      c.arc(540, 540, 1100, (i * Math.PI) / 8, (i * Math.PI) / 8 + Math.PI / 16);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+
+    // Who mixed what
+    c.textAlign = "center";
+    words(name ? t("cardMixed", { name }) : t("cardMixedNoName"), 540, 108, `700 ${HEAD}`, 76, ink, 920);
+    const names = mix.map((id) => itemOf(id).name);
+    const isLong = fit(names.join(""), `600 ${HEAD}`, 42, 600, 28) > 600;  // then the pictures say it alone
+    const wides = names.map((one) => (isLong ? 0 : c.measureText(one).width + 14));
+    const wide = wides.reduce((sum, one) => sum + one + 72, 0) + 60 * (mix.length - 1) + 64;
+    const font = c.font;
+    c.beginPath();
+    c.roundRect(540 - wide / 2, 164, wide, 96, 48);
+    c.fillStyle = cream;
     c.fill();
-    c.lineWidth = 7;
+    c.lineWidth = 6;
     c.strokeStyle = ink;
     c.stroke();
-    words(rarity, 678, 44, `600 ${HEAD}`, ink, 700);
-    words(recipe.name, 782, 100, `700 ${HEAD}`, "#FFF6E0", 920, 22);
-    // A long joke goes on two lines, split near the middle
-    const TEXT = '500 SIZE "Inter", system-ui, sans-serif';
-    c.font = TEXT.replace("SIZE", "42px");
-    if (c.measureText(recipe.line).width <= 900) words(recipe.line, 872, 42, TEXT, ink, 900);
-    else {
-      const half = recipe.line.length / 2;
-      const spaces = [...recipe.line.matchAll(/ /g)].map((space) => space.index);
-      const cut = spaces.reduce((best, at) => (Math.abs(at - half) < Math.abs(best - half) ? at : best));
-      words(recipe.line.slice(0, cut), 864, 35, TEXT, ink, 920);
-      words(recipe.line.slice(cut + 1), 906, 35, TEXT, ink, 920);
-    }
-    words("Oh, Tapos?", 968, 74, '400 SIZE "Yeseva One", Georgia, serif', "#FFF6E0", 700, 20);
+    c.imageSmoothingEnabled = false;
+    c.fillStyle = ink;
+    c.textAlign = "left";
+    let x = 540 - wide / 2 + 32;
+    mix.forEach((id, i) => {
+      if (i) { c.fillText("+", x + 30 - c.measureText("+").width / 2, 213); x += 60; }
+      thing(id, x + 4, 180, 2);
+      c.font = font;
+      if (!isLong) c.fillText(names[i], x + 82, 213);
+      x += 72 + wides[i];
+    });
+
+    // What came out
+    c.textAlign = "center";
+    c.imageSmoothingEnabled = true;
+    c.drawImage(bilao, 296, 290, 488, 502);
+    c.imageSmoothingEnabled = false;
+    thing(recipe.id, 540 - 144, 530 - 144, 9);
+
+    const rarity = t(`rarity_${recipe.rarity}`);
+    const tag = fit(rarity, `600 ${HEAD}`, 42, 600) + 68;
+    c.beginPath();
+    c.roundRect(540 - tag / 2, 752, tag, 66, 33);
+    c.fillStyle = color;
+    c.fill();
+    c.lineWidth = 6;
+    c.strokeStyle = ink;
+    c.stroke();
+    words(rarity, 540, 787, `600 ${HEAD}`, 42, ink, 600);
+
+    const title = split(recipe.name, `700 ${HEAD}`, 84, 930);
+    const isTight = title.length > 1;
+    const small = isTight ? 32 : 36, gap = isTight ? 40 : 46;
+    const joke = split(recipe.line, TEXT, small, 900);
+    const big = isTight ? 64 : 104, step = isTight ? 68 : 104;
+    const tall = title.length * step + 14 + joke.length * gap;
+    let y = 942 - tall / 2 + step / 2;  // in the middle of the space above the wood
+    title.forEach((line) => { words(line, 540, y, `700 ${HEAD}`, big, cream, 930, 20); y += step; });
+    y += 14 - step / 2 + gap / 2;
+    joke.forEach((line) => { words(line, 540, y, TEXT, small, ink, 940); y += gap; });
+
+    // The wood below: the name of the site, and the code to get there
+    c.fillStyle = "#6E3D28";
+    c.fillRect(36, 1070, 1008, 244);
+    c.fillStyle = "#5A3222";
+    c.fillRect(36, 1064, 1008, 12);
+    c.fillStyle = "rgb(255 220 170 / 0.09)";
+    [1171, 1216, 1262, 1302].forEach((line, i) => c.fillRect(36 + i * 90, line, 760 - i * 60, 5));
+    const hasCode = Picture.drawCode(c, 800, 1084, 222);
+    const room = hasCode ? 710 : 920;
+    c.textAlign = "left";
+    words("Oh, Tapos?", 78, 1128, '400 SIZE "Yeseva One", Georgia, serif', 78, cream, room, 14);
+    const number = found().indexOf(recipe.id) + 1;
+    words([number && t("cardNumber", { n: number }), showDate(new Date())].filter(Boolean).join("  \u00B7  "), 78, 1194, TEXT, 29, "#FFE3B8", room);
+    if (hasCode) words(t("cardScan"), 78, 1240, `600 ${HEAD}`, 38, "#FFD04F", room);
+    words(Picture.shortAddress(), 78, 1283, TEXT, 26, "#FFE3B8", room);
+    c.restore();
 
     return new Promise((done) => canvas.toBlob((blob) =>
-      done(blob && new File([blob], `handaan-${recipe.id.replaceAll("~", "-")}.png`, { type: "image/png" })), "image/png"));
+      done(blob && new File([blob], `oh-tapos-${recipe.id}.png`, { type: "image/png" })), "image/png"));
   }
 
-  find("reveal-share").addEventListener("click", async () => {
-    const file = await picture;
-    if (!file) {
-      find("reveal-note").textContent = t("shareFailed");
-      return;
-    }
-    const save = () => {
-      savePicture(file);
-      find("reveal-note").textContent = t("storySaved");
-    };
-    if (!navigator.canShare?.({ files: [file] })) return save();
-    try {
-      await navigator.share({ files: [file] });
-    } catch (error) {
-      if (error.name !== "AbortError") save();  // AbortError: they changed their mind
-    }
+  find("reveal-share").addEventListener("click", () => {
+    if (!shown) return;
+    const card = shown;
+    Picture.open((name) => paintPicture(card, name), { hasName: true });
   });
 
   // ---------- The collection book ----------
@@ -475,8 +569,8 @@ const Handaan = (() => {
   // One thing in the mix, as a hint. It is something you already have, if possible.
   function hintFor(recipe) {
     const have = [...unlocked().map((item) => item.id), ...found()];
-    const base = elements.map((item) => item.id);
-    return itemOf(recipe.mix.find((id) => have.includes(id)) ?? recipe.mix.find((id) => base.includes(id)) ?? recipe.mix[0]);
+    const pair = mixFor(recipe);
+    return itemOf(pair.find((id) => have.includes(id)) ?? pair[0]);
   }
 
   function bookButton(item) {
@@ -486,27 +580,35 @@ const Handaan = (() => {
     return button;
   }
 
-  // Your inventions, the newest first, some at a time
-  const PAGE = 30;
-  let pages = 1;
-  function drawInventions() {
-    const mine = inventions().reverse();
+  const CHAPTERS = ["family", "food", "home", "road", "money", "noise", "newyear"];
+  const openChapters = new Set(["family"]);  // they stay open while you look around
+
+  function drawChapter(name) {
+    const all = recipes.filter(({ group }) => group === name);
+    const mine = all.filter(({ id }) => isFound(id));
+    const chapter = make("details", "book-chapter"), title = make("summary");
+    title.append(make("h2", "", t(`book_${name}`)), make("span", "tag", t("handaanCount", { n: mine.length, all: all.length })));
     const list = make("ul", "book-list");
-    const add = (from, to) => list.append(...mine.slice(from, to).map((id) => {
+    // The list is made only when you open it, so the page stays quick.
+    const fill = () => list.replaceChildren(...[...mine, ...all.filter(({ id }) => !isFound(id))].map((recipe) => {
       const item = make("li");
-      item.append(bookButton(itemOf(id)));
+      if (isFound(recipe.id)) {
+        item.append(bookButton(recipe));
+      } else {
+        const box = make("div", "book-item is-hidden");
+        box.append(makeIcon(recipe.id), make("b", "", "???"), make("span", "", t("bookHint", { name: hintFor(recipe).name })));
+        item.append(box);
+      }
       return item;
     }));
-    add(0, pages * PAGE);
-    const more = makeButton("button button-quiet button-small book-more", t("showMore"), () => {
-      const from = pages * PAGE;
-      pages++;
-      add(from, pages * PAGE);
-      more.hidden = pages * PAGE >= mine.length;
-      list.children[from].firstChild.focus({ preventScroll: true });
+    chapter.open = openChapters.has(name);
+    if (chapter.open) fill();
+    chapter.addEventListener("toggle", () => {
+      if (chapter.open && !list.children.length) fill();
+      openChapters[chapter.open ? "add" : "delete"](name);
     });
-    more.hidden = pages * PAGE >= mine.length;
-    return [make("h2", "", t("bookInventions", { n: mine.length })), ...(mine.length ? [list, more] : [make("p", "", t("inventionsHow"))])];
+    chapter.append(title, list);
+    return chapter;
   }
 
   function drawBook() {
@@ -518,31 +620,16 @@ const Handaan = (() => {
     }
     const count = found().length;
     find("book-count").textContent = t("handaanCount", { n: count, all: recipes.length });
-    find("book-reset").hidden = discoveries().length === 0;
+    find("book-reset").hidden = found().length === 0;
     find("handaan-sound").setAttribute("aria-pressed", String(data.handaan.sound));
-    find("book-levels").replaceChildren(...[1, 2, 3].flatMap((level) => {
-      const list = make("ul", "book-list");
-      list.append(...recipes.filter((recipe) => recipe.level === level).map((recipe) => {
-        const item = make("li");
-        if (isFound(recipe.id)) {
-          item.append(bookButton(recipe));
-        } else {
-          const box = make("div", "book-item is-hidden");
-          box.append(makeIcon(recipe.id), make("b", "", "???"), make("span", "", t("bookHint", { name: hintFor(recipe).name })));
-          item.append(box);
-        }
-        return item;
-      }));
-      return [make("h2", "", t(`bookLevel${level}`)), list];
-    }), ...drawInventions());
+    find("book-levels").replaceChildren(...CHAPTERS.map(drawChapter));
   }
 
   find("book-reset").addEventListener("click", () => askFirst({
-    title: t("resetTitle"), text: t("resetWarning", { n: discoveries().length }), no: t("keep"), yes: t("resetGame")
+    title: t("resetTitle"), text: t("resetWarning", { n: found().length }), no: t("keep"), yes: t("resetGame")
   }, () => {
     data.handaan.found = [];
     fresh.clear();
-    pages = 1;
     slots = [null, null];
     const saved = saveData();
     showScreen();
@@ -630,7 +717,7 @@ const Handaan = (() => {
   window.addEventListener("hashchange", () => { if (find("clue").open) find("clue").close(); });
   window.addEventListener("hashchange", refreshCard);
 
-  return { drawGame, drawBook, recipeOf, get recipes() { return recipes; }, get elements() { return elements; } };
+  return { drawGame, drawBook, resultOf, get recipes() { return recipes; }, get elements() { return elements; } };
 })();
 
 Object.assign(drawScreen, { bilao: Handaan.drawGame, book: Handaan.drawBook });

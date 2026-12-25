@@ -54,8 +54,7 @@ async function paintStory() {
   canvas.setAttribute("aria-label", [t("storyTitle"), ...parts.map((part) => `${part.big} ${part.small}`)].join(". "));
   find("story-save").disabled = find("story-share").disabled = parts.length === 0;
 
-  const fonts = ['400 150px "Yeseva One"', '700 100px "Londrina Solid"', '600 50px "Londrina Solid"', '500 40px "Inter"'];
-  await Promise.all(fonts.map((font) => document.fonts?.load(font).catch(() => null)));
+  await Picture.fonts();
 
   const c = canvas.getContext("2d");
   const ink = "#4F2B1B";
@@ -150,15 +149,10 @@ function storyFile() {
     done(picture && new File([picture], `oh-tapos-${isSticker ? "sticker" : "story"}.png`, { type: "image/png" })), "image/png"));
 }
 
-function savePicture(file) {
-  const link = make("a");
-  link.href = URL.createObjectURL(file);
-  link.download = file.name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  showMessage(t("storySaved"));
+// Shows the picture and downloads it.
+async function savePicture(file) {
+  await Picture.open(async () => file);
+  await Picture.save();
 }
 
 find("story-save").addEventListener("click", async () => {

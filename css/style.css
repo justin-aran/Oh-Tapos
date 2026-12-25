@@ -999,3 +999,10 @@ dialog p { overflow-wrap: anywhere; }
 
 /* Very small phones: the ribbon stays on one line */
 @media (max-width: 380px) { .ribbon { border-inline-width: 34px; font-size: min(1.25rem, 5.6vw); white-space: nowrap; } }
+
+/* A picture to save. Here, pressing and holding must work. */
+.saved { max-height: calc(100% - 1.5rem); overflow: auto; text-align: center; }
+.saved img { display: block; width: auto; max-width: 100%; height: 44vh; margin: 0 auto 0.75rem; border-radius: 8px; object-fit: contain; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+.saved .field { margin: 0 0 0.75rem; text-align: left; }
+.saved-note:empty { display: none; }
+.saved .actions { justify-content: center; margin-top: 0.5rem; }

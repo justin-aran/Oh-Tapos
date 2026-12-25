@@ -35,9 +35,9 @@ There is a bilao on the table, a videoke machine that scores everyone too kindly
 
 You start with 20 things every Filipino party has. Mix any two of them.
 
-- **75 pairs hide a secret recipe.** Some of what you find can be mixed again.
-- **Every other pair makes an invention**, so no mix ever ends in "nothing happened."
-- **Stuck? Ask Lola.** She knows a secret you can already make. She starts with a riddle, and she tells you more if you beg.
+- **Every pair gives you something.** There are 287 things to find: sayings, dishes, habits, and people you are probably related to.
+- **What you find can be mixed again.**
+- **Stuck? Ask Lola.** She knows one you can already make. She starts with a riddle, and she tells you more if you beg.
 
 We will not spoil any of them here. Lola would know.
 
@@ -77,11 +77,12 @@ index.html           every page of the site
 css/                 colors, wood, paper and dark mode
 js/words.js          all the words, in one place
 js/handaan.js        the game
+js/picture.js        the pictures people save, and their QR code
 js/sala3d*.js        the 3D house, yard, cat and garden
 js/sounds.js         the sounds, made by the browser
 js/music.js          the guitar and the people in the next room
 js/share.js          sends and gets posts
-assets/data/         the things, recipes and inventions (spoilers!)
+assets/data/         the things you mix and what comes out (spoilers!)
 google/              the small helper that keeps posts and sends letters
 tools/               draws the pixel icons again
 ```

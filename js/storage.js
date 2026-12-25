@@ -20,6 +20,7 @@ const TinyStorage = (() => {
       me: "",         // a secret number, so you can take back your own posts
       mine: [],       // the ids of what you posted
       hidden: [],     // the ids of posts you reported
+      cardName: "",   // the name on the pictures you share. It stays on this device.
       draft: null,    // the letter being written: { text, to, day, email }
       // From before the yard was shared. Kept, but not shown.
       resolutions: [],
@@ -129,6 +130,7 @@ const TinyStorage = (() => {
     const data = { ...emptyData(), ...saved };
     delete data.language;  // from when the site was also in Filipino
     data.me = /^[a-f0-9]{32}$/.test(saved.me) ? saved.me : "";
+    data.cardName = typeof saved.cardName === "string" ? saved.cardName.trim().slice(0, 20) : "";
     data.mine = listOf(saved.mine, isText);
     data.hidden = listOf(saved.hidden, isText);
     data.keptFruits = Array.isArray(data.keptFruits)
@@ -149,7 +151,7 @@ const TinyStorage = (() => {
     }
     data.house = cleanHouse(saved.house);
     data.handaan = {
-      found: [...new Set(listOf(saved.handaan?.found, (id) => typeof id === "string" && /^[a-z0-9~-]+$/.test(id)))],
+      found: [...new Set(listOf(saved.handaan?.found, (id) => typeof id === "string" && /^[a-z0-9-]+$/.test(id)))],
       sound: saved.handaan?.sound === true
     };
     data.still = saved.still === true;
