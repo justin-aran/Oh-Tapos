@@ -1,0 +1,713 @@
+// Builds the 3D sala. Nothing here is a downloaded model: every object is
+// put together from simple shapes. One unit is one meter.
+// x goes left to right, y goes up, and the back wall is at z = -3.4.
+
+const Room3D = (() => {
+  const T = THREE;
+  const LINE = "#4B2A1C";
+  const WOOD = "#A5673D", DARK = "#7A4529", CREAM = "#FFF3DC";
+  const CORAL = "#F57F66", MANGO = "#FFC247", TEAL = "#4F9AA8", LEAF = "#7DBB4C";
+
+  // Three clear steps of light, like a drawing
+  const steps = new T.DataTexture(new Uint8Array([150, 212, 255]), 3, 1, T.RedFormat);
+  steps.minFilter = steps.magFilter = T.NearestFilter;
+  steps.needsUpdate = true;
+  const solid = new T.MeshToonMaterial({ vertexColors: true, gradientMap: steps });
+
+  // The brown outline: the same shape, slightly bigger, seen from inside
+  const outline = new T.ShaderMaterial({
+    side: T.BackSide,
+    uniforms: { color: { value: new T.Color(LINE) } },
+    vertexShader: `void main() {
+      vec4 seen = modelViewMatrix * vec4(position, 1.0);
+      float width = 0.0036 * clamp(-seen.z, 1.2, 5.0);
+      seen.xyz += normalize(normalMatrix * normal) * width;
+      gl_Position = projectionMatrix * seen;
+    }`,
+    fragmentShader: `uniform vec3 color;
+    void main() { gl_FragColor = vec4(color, 1.0); #include <colorspace_fragment>
+    }`.replace("#include", "\n#include")
+  });
+
+  // Sorts shapes by where they are in the room: 3 columns and 3 rows
+  function areas(pieces) {
+    const found = new Map();
+    pieces.forEach((piece) => {
+      piece.computeBoundingBox();
+      const { min, max } = piece.boundingBox;
+      const third = (a, b) => ((a + b) / 2 < -1.4 ? 0 : (a + b) / 2 < 1.4 ? 1 : 2);
+      const area = `${third(min.x, max.x)}${third(min.z, max.z)}`;
+      if (!found.has(area)) found.set(area, []);
+      found.get(area).push(piece);
+    });
+    return found;
+  }
+
+  // Small balls need fewer sides to look round.
+  const roundness = (r) => (r < 0.018 ? [6, 4] : r < 0.05 ? [8, 6] : r < 0.08 ? [12, 8] : [18, 12]);
+
+  // Collects shapes and joins them, so phones have less to draw.
+  function builder() {
+    const shapes = [], edges = [];
+    let place = new T.Matrix4();
+
+    function add(shape, color, x = 0, y = 0, z = 0, { turn = [0, 0, 0], size = [1, 1, 1], line = true } = {}) {
+      const move = new T.Matrix4().compose(new T.Vector3(x, y, z),
+        new T.Quaternion().setFromEuler(new T.Euler(...turn)), new T.Vector3(...size)).premultiply(place);
+      let piece = shape.clone();
+      piece.deleteAttribute("uv");
+      piece = T.mergeVertices(piece, 0.0001);  // corners shared by triangles are worked out once
+      piece.applyMatrix4(move);
+      const tint = new T.Color(color);
+      const count = piece.attributes.position.count;
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) tint.toArray(colors, i * 3);
+      piece.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+      shapes.push(piece);
+      if (!line) return;
+      let edge = piece.clone();
+      edge.deleteAttribute("color");
+      edge.deleteAttribute("normal");
+      edge = T.mergeVertices(edge, 0.0005);
+      edge.computeVertexNormals();
+      edges.push(edge);
+    }
+
+    return {
+      add,
+      box: (color, w, h, d, x, y, z, options = {}) =>
+        add(new T.RoundedBoxGeometry(w, h, d, 1, Math.min(options.round ?? 0.02, w / 2.1, h / 2.1, d / 2.1)), color, x, y, z, options),
+      pole: (color, top, bottom, h, x, y, z, options) => add(new T.CylinderGeometry(top, bottom, h, Math.max(top, bottom) > 0.06 ? 20 : 10), color, x, y, z, options),
+      ball: (color, r, x, y, z, options) => add(new T.SphereGeometry(r, ...roundness(r)), color, x, y, z, options),
+      ring: (color, r, thick, x, y, z, options) => add(new T.TorusGeometry(r, thick, thick > 0.015 ? 6 : 4, r > 0.15 ? 26 : 16), color, x, y, z, options),
+      // Everything added inside "make" is moved and turned together.
+      at(x, y, z, turnY, make) {
+        const before = place;
+        place = before.clone().multiply(new T.Matrix4().makeRotationY(turnY).setPosition(x, y, z));
+        make();
+        place = before;
+      },
+      finish({ shadows = true } = {}) {
+        const group = new T.Group();
+        const join = (pieces, material) => {
+          const mesh = new T.Mesh(T.mergeGeometries(pieces), material);
+          group.add(mesh);
+          return mesh;
+        };
+        // Joined area by area, so the parts of the room behind you are skipped.
+        areas(shapes).forEach((pieces) => {
+          const body = join(pieces, solid);
+          body.castShadow = body.receiveShadow = shadows;
+        });
+        areas(edges).forEach((pieces) => join(pieces, outline));
+        return group;
+      }
+    };
+  }
+
+  // A picture drawn by code, used as a surface
+  function paint(w, h, draw, repeat) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    draw(canvas.getContext("2d"), w, h);
+    const picture = new T.CanvasTexture(canvas);
+    picture.colorSpace = T.SRGBColorSpace;
+    picture.anisotropy = 4;
+    if (repeat) {
+      picture.wrapS = picture.wrapT = T.RepeatWrapping;
+      picture.repeat.set(...repeat);
+    }
+    return picture;
+  }
+
+  // The same "random" numbers every time, so the room never changes
+  let seed = 7;
+  const random = (from, to) => { seed = seed * 16807 % 2147483647; return from + seed / 2147483647 * (to - from); };
+
+  // What each season looks like outside, and the light it brings in
+  const SEASONS = {
+    salubong: { sky: ["#1D2B57", "#4A5596", "#C77A86"], light: "#FFF0D6", power: 1.9 },
+    simbang: { sky: ["#2B2F6B", "#7E5BA0", "#F2A07B"], light: "#F3E2E4", power: 1.9 },
+    semana: { sky: ["#E9A35B", "#F6CF8D", "#FBE6BC"], light: "#FFF1D2", power: 2.2, isDay: true },
+    tagaraw: { sky: ["#5FC1E6", "#A9E0EE", "#D9F3F3"], light: "#FFFBEF", power: 2.4, isDay: true },
+    tagulan: { sky: ["#6E828F", "#93A6AE", "#B4C2C4"], light: "#E4ECEC", power: 1.9, isDay: true },
+    undas: { sky: ["#171B38", "#3C3560", "#7A4A5C"], light: "#F1DDCB", power: 1.65 }
+  };
+
+  const pictures = {
+    // Woven bamboo wall
+    sawali: () => paint(192, 192, (c) => {
+      c.scale(4, 4);
+      c.fillStyle = "#DDB478";
+      c.fillRect(0, 0, 48, 48);
+      c.lineCap = "round";
+      const strokes = (color, width, shift) => {
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.beginPath();
+        [4, 12, 20].forEach((n) => {
+          c.moveTo(3, n + shift); c.lineTo(21, n + shift);
+          c.moveTo(27, n + 24 + shift); c.lineTo(45, n + 24 + shift);
+          c.moveTo(n + 24 + shift, 3); c.lineTo(n + 24 + shift, 21);
+          c.moveTo(n + shift, 27); c.lineTo(n + shift, 45);
+        });
+        c.stroke();
+      };
+      strokes("#C2935A", 3, 0);
+      strokes("#F0D09A", 1.4, -2);
+    }, [3, 3]),
+
+    planks: (color, dark, repeat) => paint(512, 512, (c) => {
+      c.fillStyle = color;
+      c.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 4; i++) {
+        c.fillStyle = `rgb(255 220 170 / ${random(0, 0.12)})`;
+        c.fillRect(i * 128, 0, 128, 512);
+        c.strokeStyle = dark;
+        c.globalAlpha = 0.3;
+        c.lineWidth = 3;
+        for (let j = 0; j < 7; j++) {
+          const x = i * 128 + random(16, 112), y = random(0, 420);
+          c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + random(-8, 8), y + 40, x, y + random(50, 90)); c.stroke();
+        }
+        c.globalAlpha = 1;
+        c.fillStyle = dark;
+        c.fillRect(i * 128, 0, 5, 512);
+        c.fillRect(i * 128, 90 + i * 113, 128, 5);
+      }
+    }, repeat),
+
+    capiz: (across, down) => paint(64 * across, 64 * down, (c, w, h) => {
+      c.fillStyle = "#7A4529";
+      c.fillRect(0, 0, w, h);
+      for (let x = 0; x < across; x++) for (let y = 0; y < down; y++) {
+        c.fillStyle = (x + y) % 3 ? "#FFF1CF" : "#FFE9B8";
+        c.fillRect(x * 64 + 5, y * 64 + 5, 54, 54);
+        c.strokeStyle = "rgb(255 255 255 / 0.8)";
+        c.lineWidth = 7;
+        c.beginPath(); c.moveTo(x * 64 + 16, y * 64 + 46); c.lineTo(x * 64 + 44, y * 64 + 16); c.stroke();
+      }
+    }),
+
+    // The banig, a woven mat
+    banig: () => paint(1024, 768, (c, w, h) => {
+      c.fillStyle = "#F2D79B";
+      c.fillRect(0, 0, w, h);
+      const colors = ["#D9604A", "#4F9AA8", "#E9A23B", "#7E9E45"], s = 64;
+      for (let x = 0; x < 16; x++) for (let y = 0; y < 12; y++) {
+        const cx = x * s + s / 2, cy = y * s + s / 2, r = (x + y) % 2 ? 28 : 10;
+        c.fillStyle = (x + y) % 2 ? colors[(x + y * 3) % 4] : "#C99A52";
+        c.beginPath(); c.moveTo(cx, cy - r); c.lineTo(cx + r, cy); c.lineTo(cx, cy + r); c.lineTo(cx - r, cy); c.fill();
+      }
+      c.globalAlpha = 0.14;
+      c.strokeStyle = "#7A4529";
+      c.lineWidth = 2;
+      for (let i = 0; i < w; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); }
+      c.globalAlpha = 1;
+      c.strokeStyle = "#B4513D";
+      c.lineWidth = 22;
+      c.strokeRect(20, 20, w - 40, h - 40);
+    }),
+
+    // The neighborhood outside, in the season picked at the window
+    street: (name) => paint(1024, 512, (c, w, h) => {
+      const { sky: colors, isDay } = SEASONS[name];
+      seed = 7;
+      const sky = c.createLinearGradient(0, 0, 0, h);
+      colors.forEach((color, i) => sky.addColorStop([0, 0.55, 0.8][i], color));
+      c.fillStyle = sky;
+      c.fillRect(0, 0, w, h);
+      if (name === "tagaraw" || name === "semana") {
+        c.fillStyle = "rgb(255 224 138 / 0.35)"; c.beginPath(); c.arc(590, 190, 62, 0, 7); c.fill();
+        c.fillStyle = "#FFE08A"; c.beginPath(); c.arc(590, 190, 42, 0, 7); c.fill();
+      }
+      c.fillStyle = "#FFF3DC";
+      if (!isDay) for (let i = 0; i < 90; i++) { c.beginPath(); c.arc(random(0, w), random(0, h * 0.55), random(0.8, 2.4), 0, 7); c.fill(); }
+      for (let i = 0; i < 9; i++) {
+        const x = i * 120 - 30, top = random(290, 335);
+        c.fillStyle = isDay ? "#5E93B8" : "#2B4A6B";
+        c.fillRect(x + 14, top, 86, h);
+        c.fillStyle = isDay ? "#A9543F" : "#1E3350";
+        c.beginPath(); c.moveTo(x, top + 8); c.lineTo(x + 32, top - 42); c.lineTo(x + 82, top - 42); c.lineTo(x + 114, top + 8); c.fill();
+        c.fillStyle = isDay ? "#FFF6E0" : "#FFD98A";
+        c.fillRect(x + 28, top + 26, 22, 28);
+        c.fillRect(x + 64, top + 26, 22, 28);
+      }
+      c.fillStyle = isDay ? "#5F9A4B" : "#1F4A3B";
+      for (let i = 0; i < 26; i++) { c.beginPath(); c.arc(i * 42, 432 + random(-8, 8), random(24, 42), 0, 7); c.fill(); }
+      c.fillRect(0, 440, w, h);
+    }),
+
+    rain: () => paint(256, 256, (c) => {
+      c.strokeStyle = "rgb(225 243 248 / 0.75)";
+      c.lineWidth = 2;
+      for (let i = 0; i < 46; i++) {
+        const x = random(0, 256), y = random(0, 226);
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x - 5, y + 28); c.stroke();
+      }
+    }, [7, 3.5]),
+
+    burst: () => paint(128, 128, (c) => {
+      c.translate(64, 64);
+      c.lineCap = "round";
+      c.strokeStyle = "#fff";
+      c.lineWidth = 3;
+      for (let i = 0; i < 18; i++) {
+        c.rotate(Math.PI / 9);
+        c.beginPath(); c.moveTo(0, 18 + i % 2 * 8); c.lineTo(0, 50 + i % 2 * 8); c.stroke();
+      }
+    }),
+
+    glow: () => paint(128, 128, (c) => {
+      const light = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+      light.addColorStop(0, "rgb(255 220 140 / 0.75)"); light.addColorStop(0.4, "rgb(255 190 90 / 0.22)"); light.addColorStop(1, "rgb(255 180 80 / 0)");
+      c.fillStyle = light;
+      c.fillRect(0, 0, 128, 128);
+    }),
+
+    calendar: () => paint(256, 352, (c) => {
+      c.fillStyle = "#FFFDF4"; c.fillRect(0, 0, 256, 352);
+      c.fillStyle = "#C93D33"; c.fillRect(0, 0, 256, 84);
+      c.fillStyle = "#fff"; c.font = '700 60px Burbank, sans-serif'; c.textAlign = "center"; c.fillText("2027", 128, 64);
+      c.font = '700 28px Burbank, sans-serif';
+      for (let day = 1; day <= 31; day++) {
+        const spot = day + 4;
+        c.fillStyle = spot % 7 === 0 ? "#B5281F" : LINE;
+        c.fillText(day, 26 + spot % 7 * 34, 126 + Math.floor(spot / 7) * 41);
+      }
+    })
+  };
+
+  function build(scene) {
+    const lively = [];  // functions that move something a little: (seconds) => {}
+    const walls = [];   // floor areas you cannot walk through: [left, back, right, front]
+    const stops = (x, z, w, d) => walls.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+
+    function surface(shape, material, x, y, z, turn = [0, 0, 0], shadows = true) {
+      const mesh = new T.Mesh(shape, material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(...turn);
+      mesh.receiveShadow = shadows;
+      scene.add(mesh);
+      return mesh;
+    }
+    const matte = (map, more) => new T.MeshLambertMaterial({ map, ...more });
+    const bright = (map, more) => new T.MeshBasicMaterial({ map, ...more });
+
+    // ---------- Light ----------
+    const daylight = new T.HemisphereLight("#FFF0D6", "#B98A62", 1.9);
+    scene.add(daylight);
+    const sun = new T.DirectionalLight("#FFE3B0", 1.35);
+    sun.position.set(1.6, 6, 2.4);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -4.6, right: 4.6, top: 4.6, bottom: -4.6, near: 1, far: 12 });
+    sun.shadow.normalBias = 0.04;
+    scene.add(sun);
+    const bulb = new T.PointLight("#FFC56B", 2.6, 7, 1.1);
+    bulb.position.set(0, 1.95, -0.4);
+    scene.add(bulb);
+    const screenLight = new T.PointLight("#FF8FA8", 1.4, 3, 1.5);
+    screenLight.position.set(-2.6, 1.5, -0.6);
+    scene.add(screenLight);
+
+    // ---------- Floor, walls and ceiling ----------
+    const wall = (width, height, holes) => {
+      const shape = new T.Shape([[0, 0], [width, 0], [width, height], [0, height]].map((p) => new T.Vector2(p[0] - width / 2, p[1])));
+      holes.forEach(([a, b, c, d]) => shape.holes.push(new T.Path([[a, b], [a, d], [c, d], [c, b]].map((p) => new T.Vector2(...p)))));
+      return new T.ShapeGeometry(shape);
+    };
+    const sawali = matte(pictures.sawali());
+    surface(new T.PlaneGeometry(8, 7), matte(pictures.planks("#B4774A", "#75402A", [3.2, 2.4])), 0, 0, 0.1, [-Math.PI / 2, 0, 0]);
+    surface(new T.PlaneGeometry(4.6, 3.4), matte(pictures.banig()), 0, 0.012, -0.3, [-Math.PI / 2, 0, 0]);
+    surface(wall(8, 3, [[-0.8, 1.05, 0.8, 2.35]]), sawali, 0, 0, -3.4);
+    surface(wall(7, 3, [[-2.1, 1.1, -0.9, 2.2]]), sawali, -4, 0, 0.1, [0, Math.PI / 2, 0]);
+    const planks = pictures.planks("#A8683E", "#6E3C24", [1, 0.5]);
+    surface(wall(7, 3, []), matte(planks), 4, 0, 0.1, [0, -Math.PI / 2, 0]);
+    surface(wall(8, 3, [[-0.75, 0.001, 0.75, 2.3]]), sawali, 0, 0, 3.6, [0, Math.PI, 0]);
+    surface(new T.PlaneGeometry(8, 7), new T.MeshLambertMaterial({ color: "#EAD0A0" }), 0, 3, 0.1, [Math.PI / 2, 0, 0], false);
+
+    const street = bright(pictures.street("salubong"));
+    surface(new T.PlaneGeometry(14, 7), street, 0, 1.9, -7, undefined, false);
+    surface(new T.PlaneGeometry(14, 7), street, -7.5, 1.9, 0, [0, Math.PI / 2, 0], false);
+    surface(new T.PlaneGeometry(14, 7), street, 0, 1.9, 7.2, [0, Math.PI, 0], false);
+
+    // Fireworks behind the window
+    const burst = pictures.burst();
+    const fireworks = new T.Group();
+    scene.add(fireworks);
+    [["#FFC247", -0.9, 3, 0], ["#FF8FA0", 1.1, 2.7, 1.7], ["#8FD8E8", 0.1, 3.4, 3.1]].forEach(([color, x, y, wait]) => {
+      const spark = surface(new T.PlaneGeometry(1.7, 1.7),
+        bright(burst, { color, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), x, y, -6.9, undefined, false);
+      spark.material.opacity = 0.6;
+      fireworks.add(spark);
+      lively.push((time) => {
+        const part = (time + wait) % 4.6 / 1.7;
+        spark.visible = part < 1;
+        spark.scale.setScalar(0.15 + Math.min(1, part) ** 0.4);
+        spark.material.opacity = Math.max(0, 1 - part) * 0.9;
+      });
+    });
+
+    // Rain, falling in front of the street
+    const rain = new T.Group();
+    const drops = bright(pictures.rain(), { transparent: true, depthWrite: false });
+    [[0, -6.6, 0], [-7.1, 0, Math.PI / 2], [0, 6.8, Math.PI]].forEach(([x, z, turn]) =>
+      rain.add(surface(new T.PlaneGeometry(14, 7), drops, x, 1.9, z, [0, turn, 0], false)));
+    scene.add(rain);
+    lively.push((time) => { drops.map.offset.y = time * 1.1 % 1; });
+
+    // Candles on the window sill, for Undas
+    const wax = builder();
+    [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6].forEach((x, i) => {
+      const tall = 0.12 + i * 5 % 3 * 0.03;
+      wax.pole("#FFF8E8", 0.022, 0.024, tall, x, 1.065 + tall / 2, -3.27);
+      wax.ball("#FFB03A", 0.02, x, 1.095 + tall, -3.27, { size: [0.7, 1.6, 0.7], line: false });
+    });
+    const candles = wax.finish({ shadows: false });
+    scene.add(candles);
+
+    const b = builder();
+
+    // Posts, beams and rails
+    [[-3.95, -3.35], [3.95, -3.35], [-3.95, 3.55], [3.95, 3.55], [-1.3, -3.38], [1.3, -3.38]].forEach(([x, z]) => b.box(WOOD, 0.14, 3, 0.14, x, 1.5, z));
+    [0.06, 0.92, 2.94].forEach((y, i) => {
+      b.box(i ? WOOD : DARK, 7.9, 0.1, 0.08, 0, y, -3.37);
+      [-3.97, 3.97].forEach((x) => { if (i !== 1 || x < 0) b.box(i ? WOOD : DARK, 0.08, 0.1, 6.9, x, y, 0.1); });
+      if (i === 2) b.box(WOOD, 7.9, 0.1, 0.08, 0, y, 3.57);
+    });
+    [-2.2, 0.1, 2.2].forEach((z) => b.box(DARK, 7.95, 0.16, 0.14, 0, 2.9, z));
+
+    // Windows
+    b.box(WOOD, 2.6, 0.1, 0.16, 0, 2.4, -3.35);
+    b.box(WOOD, 2.6, 0.09, 0.24, 0, 1.02, -3.31);
+    [-0.78, 0.78].forEach((x) => b.box(DARK, 0.06, 1.3, 0.1, x, 1.7, -3.36));
+    b.box(WOOD, 0.16, 0.1, 2.3, -3.95, 2.25, 1.6);
+    b.box(WOOD, 0.22, 0.09, 2.3, -3.92, 1.06, 1.6);
+    const capiz = matte(pictures.capiz(3, 7), { emissive: "#6B4A22" });
+    [-1.03, 1.03].forEach((x) => surface(new T.BoxGeometry(0.46, 1.28, 0.04), capiz, x, 1.7, -3.33));
+    [0.76, 2.44].forEach((z) => surface(new T.BoxGeometry(0.04, 1.1, 0.46), capiz, -3.93, 1.65, z));
+
+    // The way out, with its curtains
+    [-0.8, 0.8].forEach((x) => b.box(DARK, 0.12, 2.36, 0.16, x, 1.18, 3.56));
+    b.box(DARK, 1.84, 0.12, 0.16, 0, 2.36, 3.56);
+    [-1, 1].forEach((side) => {
+      for (let i = 0; i < 5; i++) b.pole(i % 2 ? "#F9947E" : CORAL, 0.05, 0.062, 2.1, side * (0.7 - i * 0.075), 1.24, 3.46);
+    });
+
+    // ---------- Table ----------
+    b.at(0, 0, -0.4, 0, () => {
+      [[-0.95, -0.42], [0.95, -0.42], [-0.95, 0.42], [0.95, 0.42]].forEach(([x, z]) => b.pole(DARK, 0.05, 0.04, 0.76, x, 0.38, z));
+      b.box("#FFF6E0", 2.3, 0.05, 1.2, 0, 0.79, 0, { round: 0.024 });
+      // Scalloped edge of the tablecloth
+      const edge = (length, count) => {
+        const shape = new T.Shape();
+        const step = length / count;
+        shape.moveTo(-length / 2, 0);
+        for (let i = 0; i < count; i++) {
+          const x = -length / 2 + i * step;
+          if (i === 0) shape.lineTo(x, -0.13);
+          shape.quadraticCurveTo(x + step / 2, -0.24, x + step, -0.13);
+        }
+        shape.lineTo(length / 2, 0);
+        return new T.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: false, curveSegments: 6 });
+      };
+      [[2.3, 12, 0, 0.592, 0], [2.3, 12, 0, -0.592, Math.PI], [1.18, 6, 1.142, 0, Math.PI / 2], [1.18, 6, -1.142, 0, -Math.PI / 2]].forEach(([length, count, x, z, turn]) =>
+        b.at(x, 0.79, z, turn, () => {
+          b.add(edge(length, count), "#FFEFCF");
+          b.box("#D9604A", length - 0.02, 0.014, 0.01, 0, -0.045, 0.014, { line: false });
+          for (let i = 0; i < count; i++) {
+            const px = (i + 0.5 - count / 2) * length / count;
+            for (let k = 0; k < 5; k++) b.ball(i % 2 ? MANGO : CORAL, 0.013, px + Math.sin(k * 1.257) * 0.02, -0.11 + Math.cos(k * 1.257) * 0.02, 0.016, { size: [1, 1, 0.4], line: false });
+            b.ball("#FFF6E0", 0.01, px, -0.11, 0.021, { size: [1, 1, 0.5], line: false });
+          }
+        }));
+
+      // The bilao and its round fruits
+      b.pole("#C9874F", 0.5, 0.46, 0.05, 0, 0.845, 0);
+      b.ring("#DDB05C", 0.49, 0.028, 0, 0.875, 0, { turn: [Math.PI / 2, 0, 0] });
+      const fruits = [["#FB9D2A", 0.1, -0.33, 0.1], ["#DD3B34", 0.1, -0.13, 0.25], ["#B4D45C", 0.1, 0.1, 0.27], ["#FB9D2A", 0.1, 0.31, 0.15],
+        ["#EFC94C", 0.095, -0.3, -0.14], ["#DD3B34", 0.1, -0.09, -0.27], ["#EFD27C", 0.09, 0.13, -0.29], ["#C8DD72", 0.1, 0.34, -0.08],
+        ["#F3B562", 0.12, -0.08, 0.02], ["#D9433A", 0.085, 0.09, 0.09]];
+      fruits.forEach(([color, r, x, z], i) => {
+        const y = 0.87 + r + (i > 7 ? 0.1 : 0);
+        b.ball(color, r, x, y, z);
+        b.pole("#5E3522", 0.006, 0.008, 0.045, x, y + r + 0.012, z, { turn: [0.2, 0, 0.3] });
+        b.ball(LEAF, 0.028, x + 0.028, y + r + 0.016, z, { size: [1.2, 0.3, 0.6], turn: [0, i, 0.3] });
+      });
+      b.at(0.17, 1.03, -0.1, 0.4, () => {  // a small watermelon
+        b.ball("#3F8F45", 0.15, 0, 0.02, 0);
+        for (let i = 0; i < 5; i++) b.ring("#24592E", 0.146, 0.011, 0, 0.02, 0, { turn: [0, i * Math.PI / 5, 0], line: false });
+      });
+    });
+    stops(0, -0.4, 2.3, 1.2);
+
+    // The 12 grapes, waiting under the table
+    b.at(0, 0, 0.02, 0, () => {
+      b.pole(CREAM, 0.23, 0.17, 0.03, 0, 0.03, 0);
+      [[-0.1, 0.09, 0.05], [0, 0.09, 0.08], [0.1, 0.09, 0.05], [-0.1, 0.09, -0.06], [0, 0.09, -0.05], [0.1, 0.09, -0.06], [-0.055, 0.18, 0.03], [0.055, 0.18, 0.03],
+        [-0.055, 0.18, -0.06], [0.055, 0.18, -0.06], [0, 0.25, 0.01], [0, 0.17, 0.09]].forEach(([x, y, z], i) => b.ball(i % 3 ? "#7B4FC0" : "#9468D6", 0.062, x, y, z));
+      b.pole("#5E3522", 0.009, 0.012, 0.09, 0, 0.34, 0.01);
+      b.ball(LEAF, 0.07, 0.06, 0.34, 0.01, { size: [1, 0.2, 0.7], turn: [0, 0.4, 0.2] });
+    });
+
+    // Chairs face the table
+    const chair = (x, z, turn) => {
+      b.at(x, 0, z, turn, () => {
+        b.box("#B4713F", 0.46, 0.05, 0.44, 0, 0.45, 0);
+        [[-0.19, 0.18], [0.19, 0.18]].forEach(([a, c]) => b.pole(DARK, 0.024, 0.02, 0.44, a, 0.22, c));
+        [-0.2, 0.2].forEach((a) => b.pole(DARK, 0.022, 0.024, 1, a, 0.5, -0.2));
+        [0.68, 0.95].forEach((y) => b.box(WOOD, 0.46, 0.07, 0.035, 0, y, -0.2));
+        [-0.1, 0, 0.1].forEach((a) => b.pole(WOOD, 0.012, 0.012, 0.24, a, 0.81, -0.2));
+      });
+      stops(x, z, 0.46, 0.46);
+    };
+    chair(-0.55, -1.3, 0);
+    chair(0.55, -1.3, 0);
+    chair(-1.62, -0.4, Math.PI / 2);
+    chair(1.62, -0.4, -Math.PI / 2);
+
+    // ---------- Videoke ----------
+    const screen = document.createElement("canvas");
+    screen.width = 320;
+    screen.height = 232;
+    const screenPicture = new T.CanvasTexture(screen);
+    screenPicture.colorSpace = T.SRGBColorSpace;
+    screenPicture.generateMipmaps = false;  // quicker to send to the screen
+    screenPicture.minFilter = T.LinearFilter;
+    const videoke = new T.Vector3(-3.5, 0, -0.6);
+    b.at(videoke.x, 0, videoke.z, Math.PI / 2, () => {
+      const teal = "#3F7480", deep = "#234650";
+      b.box(teal, 1.02, 0.86, 0.72, 0, 0.45, 0, { round: 0.05 });
+      b.box(deep, 0.88, 0.62, 0.03, 0, 0.42, 0.36);
+      b.box(teal, 1.08, 0.13, 0.5, 0, 0.95, 0.17, { round: 0.04, turn: [0.32, 0, 0] });
+      b.box(teal, 1.02, 0.86, 0.6, 0, 1.4, -0.05, { round: 0.07 });
+      b.box("#132A31", 0.86, 0.68, 0.06, 0, 1.42, 0.25, { round: 0.05 });
+      b.box(CORAL, 1.06, 0.13, 0.64, 0, 1.87, -0.04, { round: 0.05 });
+      for (let i = 0; i < 7; i++) b.ball(MANGO, 0.028, -0.42 + i * 0.14, 1.87, 0.285, { line: false });
+      // Two speakers
+      [[-0.2, 0.36, 0.2], [0.27, 0.52, 0.11], [0.27, 0.24, 0.07]].forEach(([x, y, r]) => {
+        b.pole("#132A31", r, r, 0.03, x, y, 0.38, { turn: [Math.PI / 2, 0, 0] });
+        b.ring("#6E9CA3", r, 0.016, x, y, 0.395, { turn: [0, 0, 0] });
+        b.ball("#5B8A92", r * 0.36, x, y, 0.39, { size: [1, 1, 0.5] });
+      });
+      // Song number buttons
+      for (let i = 0; i < 12; i++) b.box([CORAL, MANGO, CREAM, LEAF][i % 4], 0.055, 0.035, 0.05, -0.42 + i % 6 * 0.078, 1.015 - Math.floor(i / 6) * 0.028, 0.2 + Math.floor(i / 6) * 0.085, { round: 0.01, turn: [0.32, 0, 0] });
+      b.box("#132A31", 0.32, 0.02, 0.13, 0.27, 1.0, 0.25, { turn: [0.32, 0, 0] });
+      b.box("#FFB03A", 0.24, 0.012, 0.035, 0.27, 1.012, 0.25, { turn: [0.32, 0, 0], line: false });
+      // Microphone on a stand
+      b.at(0.82, 0, 0.3, -0.3, () => {
+        b.pole(DARK, 0.15, 0.17, 0.035, 0, 0.02, 0);
+        b.pole("#55616B", 0.013, 0.013, 1.12, 0, 0.58, 0);
+        b.pole("#2F3A44", 0.026, 0.02, 0.2, 0, 1.2, 0.04, { turn: [0.6, 0, 0] });
+        b.ball("#B9C3C9", 0.052, 0, 1.29, 0.105);
+      });
+    });
+    surface(new T.PlaneGeometry(0.74, 0.55), bright(screenPicture), videoke.x + 0.285, 1.42, videoke.z, [0, Math.PI / 2, 0], false);
+    stops(-3.45, -0.6, 0.95, 1.08);
+    stops(-3.2, -1.42, 0.3, 0.3);
+
+    // ---------- Along the back wall ----------
+    b.at(-2.5, 0, -3.08, 0, () => {
+      b.box(WOOD, 1.7, 0.07, 0.52, 0, 0.8, 0);
+      b.box("#9C5F38", 1.6, 0.6, 0.46, 0, 0.46, 0);
+      [-0.4, 0.4].forEach((x) => { b.box("#B4713F", 0.72, 0.46, 0.03, x, 0.46, 0.24); b.ball(MANGO, 0.022, x + (x < 0 ? 0.28 : -0.28), 0.5, 0.265); });
+      [-0.72, 0.72].forEach((x) => [-0.17, 0.17].forEach((z) => b.pole(DARK, 0.03, 0.025, 0.18, x, 0.09, z)));
+      // Radio
+      b.at(-0.38, 0.84, 0.02, 0.12, () => {
+        b.box("#C9503C", 0.66, 0.34, 0.2, 0, 0.18, 0, { round: 0.045 });
+        b.box("#F3EBD9", 0.58, 0.06, 0.02, 0, 0.3, 0.1);
+        [-0.2, 0.2].forEach((x) => { b.pole("#3B2A24", 0.092, 0.092, 0.03, x, 0.15, 0.1, { turn: [Math.PI / 2, 0, 0] }); b.ring("#B9C3C9", 0.092, 0.01, x, 0.15, 0.115); b.ball("#8B97A0", 0.03, x, 0.15, 0.115, { size: [1, 1, 0.5] }); });
+        b.box("#F3EBD9", 0.13, 0.13, 0.02, 0, 0.15, 0.1);
+        [-0.24, 0.24].forEach((x) => b.box(DARK, 0.025, 0.12, 0.025, x, 0.4, 0));
+        b.box(DARK, 0.52, 0.03, 0.035, 0, 0.46, 0);
+      });
+      // The stand of the electric fan
+      b.at(0.45, 0.84, 0, 0, () => {
+        b.pole(TEAL, 0.11, 0.14, 0.05, 0, 0.025, 0);
+        b.pole("#DCE9EA", 0.018, 0.022, 0.26, 0, 0.17, -0.02);
+        b.pole(TEAL, 0.055, 0.045, 0.13, 0, 0.36, -0.05, { turn: [Math.PI / 2, 0, 0] });
+        [0.045, -0.02].forEach((z) => b.ring("#DCE9EA", 0.205, 0.008, 0, 0.36, 0.035 + z));
+        b.ring("#DCE9EA", 0.1, 0.005, 0, 0.36, 0.09, { line: false });
+        for (let i = 0; i < 6; i++) b.box("#DCE9EA", 0.4, 0.006, 0.006, 0, 0.36, 0.085, { turn: [0, 0, i * Math.PI / 6], line: false });
+      });
+    });
+    stops(-2.5, -3.08, 1.7, 0.6);
+    const blades = builder();
+    [0, 1, 2, 3].forEach((i) => blades.ball("#6FB9C6", 0.09, Math.cos(i * Math.PI / 2) * 0.09, Math.sin(i * Math.PI / 2) * 0.09, 0, { size: [1, 0.62, 0.12], turn: [0, 0, i * Math.PI / 2 + 0.4] }));
+    blades.ball(MANGO, 0.03, 0, 0, 0.012);
+    const fan = blades.finish({ shadows: false });
+    fan.position.set(-2.05, 1.2, -3.06);
+    scene.add(fan);
+    lively.push((time) => { fan.rotation.z = -time * 7; });
+
+    // The aparador, with the cookie tin
+    b.at(2.35, 0, -3.1, 0, () => {
+      b.box("#8A4F2D", 1.35, 0.86, 0.5, 0, 0.45, 0);
+      [-0.33, 0.33].forEach((x) => { b.box("#A5673D", 0.58, 0.66, 0.03, x, 0.45, 0.25); b.ball(MANGO, 0.022, x * 0.25, 0.5, 0.275); });
+      b.box("#5E3522", 1.3, 1.2, 0.04, 0, 1.47, -0.22);
+      [-0.64, 0.64].forEach((x) => b.box("#8A4F2D", 0.07, 1.2, 0.44, x, 1.47, -0.02));
+      [0.9, 1.44].forEach((y) => b.box(WOOD, 1.3, 0.04, 0.42, 0, y, -0.02));
+      b.box("#8A4F2D", 1.45, 0.12, 0.54, 0, 2.1, 0);
+      b.pole("#2F6FA8", 0.17, 0.17, 0.15, -0.28, 1.0, 0.04);
+      b.pole("#4F93C9", 0.18, 0.18, 0.045, -0.28, 1.09, 0.04);
+      b.ring(MANGO, 0.171, 0.008, -0.28, 1.0, 0.04, { turn: [Math.PI / 2, 0, 0], line: false });
+      [0.12, 0.38].forEach((x) => { b.pole(CREAM, 0.12, 0.12, 0.015, x, 1.06, -0.12, { turn: [Math.PI / 2 - 0.15, 0, 0] }); b.ring(CORAL, 0.085, 0.006, x, 1.06, -0.11, { turn: [-0.15, 0, 0], line: false }); });
+      [[-0.4, CORAL], [-0.15, "#FFF6E0"], [0.1, TEAL], [0.38, MANGO]].forEach(([x, color]) => { b.pole(color, 0.06, 0.045, 0.13, x, 1.53, 0.02); b.ring(color, 0.033, 0.01, x + 0.065, 1.53, 0.02); });
+    });
+    stops(2.35, -3.1, 1.4, 0.6);
+
+    // Rice bin
+    b.at(3.55, 0, -2.95, -0.35, () => {
+      b.box("#F3EBD9", 0.46, 0.86, 0.44, 0, 0.45, 0, { round: 0.05 });
+      b.box("#C9503C", 0.5, 0.11, 0.48, 0, 0.92, 0, { round: 0.04 });
+      b.box("#6B4430", 0.32, 0.3, 0.02, 0, 0.66, 0.22);
+      b.box("#FFFDF4", 0.28, 0.17, 0.02, 0, 0.6, 0.23, { line: false });
+      [CORAL, MANGO, TEAL].forEach((color, i) => b.ball(color, 0.034, (i - 1) * 0.1, 0.4, 0.225, { size: [1, 1, 0.5] }));
+      b.box(WOOD, 0.3, 0.14, 0.03, 0, 0.2, 0.22);
+    });
+    stops(3.55, -2.95, 0.6, 0.6);
+
+    // ---------- Along the right wall ----------
+    b.at(3.6, 0, -0.5, -Math.PI / 2, () => {
+      b.box("#B4713F", 1.7, 0.06, 0.7, 0, 0.77, 0);
+      [-0.4, 0.4].forEach((x) => { b.box("#9C5F38", 0.74, 0.16, 0.6, x, 0.66, 0); b.box(WOOD, 0.66, 0.1, 0.02, x, 0.66, 0.31); b.ball(MANGO, 0.018, x, 0.66, 0.33); });
+      [-0.77, 0.77].forEach((x) => [-0.27, 0.27].forEach((z) => b.pole(DARK, 0.032, 0.026, 0.74, x, 0.37, z)));
+      // Letter, envelope and pencil
+      b.box("#FFFDF4", 0.3, 0.008, 0.38, -0.2, 0.806, 0.08, { round: 0.003, turn: [0, 0.2, 0] });
+      for (let i = 0; i < 5; i++) b.box("#7FA9C9", 0.22, 0.002, 0.006, -0.2 + i * 0.008, 0.812, -0.03 + i * 0.055, { round: 0.001, turn: [0, 0.2, 0], line: false });
+      b.box("#F4DDB3", 0.32, 0.014, 0.21, -0.54, 0.81, 0.03, { round: 0.005, turn: [0, -0.25, 0] });
+      b.pole("#C93D33", 0.032, 0.032, 0.012, -0.54, 0.822, 0.03);
+      b.pole(TEAL, 0.01, 0.01, 0.24, 0.1, 0.815, 0.14, { turn: [Math.PI / 2, 0, 0.5] });
+      // The clay pig
+      b.at(0.52, 0.8, 0, 0.95, () => {
+        b.ball("#DE8658", 0.15, 0, 0.17, 0, { size: [1.25, 0.95, 0.95] });
+        [[-0.09, 0.07], [0.09, 0.07], [-0.09, -0.07], [0.09, -0.07]].forEach(([x, z]) => b.pole("#B5552F", 0.028, 0.026, 0.08, x, 0.04, z));
+        b.pole("#F4B593", 0.045, 0.048, 0.04, -0.2, 0.17, 0, { turn: [0, 0, Math.PI / 2] });
+        [-0.05, 0.05].forEach((z) => { b.add(new T.ConeGeometry(0.035, 0.07, 10), "#B5552F", -0.09, 0.32, z); b.ball(LINE, 0.012, -0.165, 0.215, z * 1.1, { line: false }); });
+        b.box(LINE, 0.08, 0.008, 0.015, 0.02, 0.312, 0, { round: 0.003, line: false });
+      });
+    });
+    stops(3.6, -0.5, 0.75, 1.7);
+    b.box(DARK, 0.03, 0.05, 0.56, 3.96, 2.12, -0.5);
+    const calendar = bright(pictures.calendar(), { color: "#F6E6C8" });
+    const paper = new T.MeshLambertMaterial({ color: "#FFFDF4" });
+    surface(new T.BoxGeometry(0.02, 0.72, 0.52), [paper, calendar, paper, paper, paper, paper], 3.95, 1.74, -0.5);
+
+    // Wall pictures and plants
+    const frame = (x, y, z, turn) => b.at(x, y, z, turn, () => {
+      b.box(DARK, 0.46, 0.56, 0.04, 0, 0, 0);
+      b.box("#F7E6BF", 0.36, 0.46, 0.02, 0, 0, 0.02, { line: false });
+      b.box(LEAF, 0.016, 0.2, 0.01, 0, -0.09, 0.034, { line: false });
+      for (let i = 0; i < 5; i++) b.ball("#FFFFFF", 0.04, Math.sin(i * 1.257) * 0.055, 0.07 + Math.cos(i * 1.257) * 0.055, 0.036, { size: [1, 1, 0.2], line: false });
+      b.ball(MANGO, 0.025, 0, 0.07, 0.042, { size: [1, 1, 0.3], line: false });
+    });
+    frame(-3.1, 1.85, -3.36, 0);
+    frame(3.96, 1.75, 1.5, -Math.PI / 2);
+    const plant = (x, z, tall) => {
+      b.pole("#C96F45", 0.2, 0.14, 0.32, x, 0.17, z);
+      b.ring("#DE8658", 0.2, 0.025, x, 0.33, z, { turn: [Math.PI / 2, 0, 0] });
+      for (let i = 0; i < 9; i++) {
+        const angle = i * 2.4, lean = 0.25 + i % 3 * 0.22, long = tall * (1 - i % 3 * 0.15);
+        b.at(x, 0.34, z, angle, () => b.add(new T.SphereGeometry(0.5, 8, 8), i % 2 ? LEAF : "#5C9A45", 0, Math.cos(lean) * long / 2, Math.sin(lean) * long / 2, { size: [0.17, long, 0.05], turn: [lean, 0, 0] }));
+      }
+      stops(x, z, 0.45, 0.45);
+    };
+    plant(-3.45, 2.95, 0.95);
+    plant(3.4, 2.9, 1.05);
+    plant(-3.5, -2.6, 0.75);
+
+    // Wires of the string lights
+    const wires = [-1, 1].map((side) => new T.CatmullRomCurve3([-3.2, -1.6, 0, 1.6, 3.3].flatMap((z, i, all) =>
+      i === all.length - 1 ? [new T.Vector3(side * 3.88, 2.78, z)] : [new T.Vector3(side * 3.88, 2.78, z), new T.Vector3(side * 3.82, 2.58, z + 0.8)])));
+    wires.forEach((wire) => b.add(new T.TubeGeometry(wire, 60, 0.008, 5), "#3F5B35", 0, 0, 0, { line: false }));
+    scene.add(b.finish());
+
+    const small = new T.SphereGeometry(0.035, 7, 5);
+    [["#FFE08A", 0], ["#FFB07A", 1]].forEach(([color, odd]) => {
+      const lights = new T.InstancedMesh(small, new T.MeshBasicMaterial({ color }), 20);
+      const move = new T.Matrix4();
+      for (let i = 0; i < 20; i++) {
+        const spot = wires[i % 2].getPointAt((Math.floor(i / 2) * 2 + odd + 0.5) / 20);
+        lights.setMatrixAt(i, move.makeTranslation(spot.x, spot.y - 0.035, spot.z));
+      }
+      scene.add(lights);
+      const full = new T.Color(color);
+      lively.push((time) => lights.material.color.copy(full).multiplyScalar(0.78 + 0.22 * Math.sin(time * 1.8 + odd * Math.PI)));
+    });
+
+    // ---------- Lamp ----------
+    const cord = builder();
+    cord.pole(LINE, 0.008, 0.008, 0.62, 0, -0.31, 0, { line: false });
+    cord.ring(DARK, 0.36, 0.018, 0, -0.9, 0, { turn: [Math.PI / 2, 0, 0] });
+    cord.pole(DARK, 0.07, 0.09, 0.05, 0, -0.6, 0);
+    const lamp = cord.finish({ shadows: false });
+    const shade = new T.Mesh(new T.SphereGeometry(0.36, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      bright(pictures.capiz(16, 4), { color: "#FFE3B0", side: T.DoubleSide }));
+    shade.scale.y = 0.8;
+    shade.position.y = -0.9;
+    const light = new T.Mesh(new T.SphereGeometry(0.08, 14, 10), new T.MeshBasicMaterial({ color: "#FFF3C4" }));
+    light.position.y = -0.92;
+    lamp.add(shade, light);
+    lamp.position.set(0, 3, -0.4);
+    scene.add(lamp);
+    const glow = new T.Mesh(new T.PlaneGeometry(2.2, 2.2), bright(pictures.glow(), { transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+    glow.position.set(0, 2.05, -0.4);
+    scene.add(glow);
+    lively.push((time) => { lamp.rotation.z = Math.sin(time * 0.9) * 0.02; });
+
+    // ---------- Parol ----------
+    const star = builder();
+    const colors = [CORAL, MANGO, LEAF, TEAL, "#F6A5B4"];
+    for (let i = 0; i < 5; i++) {
+      const shape = new T.Shape([[0, 0], [0.075, 0.1], [0, 0.29], [-0.075, 0.1]].map((p) => new T.Vector2(...p)));
+      star.add(new T.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.02, bevelSegments: 1 }), colors[i], 0, 0, 0, { turn: [0, 0, i * Math.PI * 0.4] });
+    }
+    star.ball(CREAM, 0.05, 0, 0, 0.04);
+    star.ring("#6FA84A", 0.32, 0.02, 0, 0, 0.015);
+    [-0.2, 0.2].forEach((x) => { star.pole(DARK, 0.005, 0.005, 0.12, x, -0.3, 0.015, { line: false }); star.add(new T.ConeGeometry(0.05, 0.2, 10), MANGO, x, -0.45, 0.015); });
+    star.pole(DARK, 0.006, 0.006, 0.5, 0, 0.56, 0.015, { line: false });
+    const parol = star.finish({ shadows: false });
+    parol.position.set(-1.85, 2.08, -3.22);
+    scene.add(parol);
+    lively.push((time) => { parol.rotation.z = Math.sin(time * 1.1) * 0.05; });
+
+    // The videoke screen, redrawn a few times a second
+    function drawScreen(time, title) {
+      const c = screen.getContext("2d");
+      const sky = c.createLinearGradient(0, 0, 0, 160);
+      sky.addColorStop(0, "#5B4AA8"); sky.addColorStop(0.6, "#F6709A"); sky.addColorStop(1, "#FF9F6B");
+      c.fillStyle = sky; c.fillRect(0, 0, 320, 160);
+      c.fillStyle = "#FFE08A"; c.beginPath(); c.arc(222, 160, 48, Math.PI, 0); c.fill();
+      c.fillStyle = "#3D5FA8"; c.fillRect(0, 160, 320, 72);
+      c.fillStyle = "rgb(255 224 138 / 0.7)";
+      for (let i = 0; i < 5; i++) c.fillRect(186 + i * 6 + Math.sin(time * 2 + i) * 7, 168 + i * 11, 74 - i * 12, 4);
+      c.strokeStyle = "#2A1B3D"; c.lineWidth = 9; c.lineCap = "round";
+      c.beginPath(); c.moveTo(52, 190); c.quadraticCurveTo(58, 130, 82, 92); c.stroke();
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + Math.sin(time) * 0.05; c.lineWidth = 7; c.beginPath(); c.moveTo(82, 92); c.quadraticCurveTo(82 + Math.cos(a) * 30, 78 + Math.sin(a) * 16, 82 + Math.cos(a) * 46, 96 + Math.sin(a) * 26); c.stroke(); }
+      c.textAlign = "center"; c.font = '700 54px Burbank, "Arial Narrow", sans-serif';
+      c.lineWidth = 12; c.lineJoin = "round"; c.strokeText(title, 160, 62);
+      c.fillStyle = "#FFF6E0"; c.fillText(title, 160, 62);
+      screenPicture.needsUpdate = true;
+    }
+
+    // Changes the season outside. The names are in storage.js.
+    let season = null;
+    function setScene(name) {
+      if (name === season) return;
+      season = name;
+      street.map.dispose();
+      street.map = pictures.street(name);
+      daylight.color.set(SEASONS[name].light);
+      daylight.intensity = SEASONS[name].power;
+      fireworks.visible = name === "salubong";
+      rain.visible = name === "tagulan";
+      candles.visible = name === "undas";
+    }
+
+    return { walls, lively, glow, drawScreen, setScene };
+  }
+
+  return { build };
+})();

@@ -1,0 +1,127 @@
+/* The 3D sala. Colors and fonts are set in style.css. */
+
+/* While the 3D sala is open, the page itself never scrolls. */
+.in-3d, .in-3d body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.in-3d body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* One sala at a time */
+.in-3d .sala :is(.sala-view, .look, .home-below) { display: none; }
+:root:not(.in-3d) .sala-3d { display: none; }
+.in-3d .sala > .sign { position: fixed; }
+
+.sala-3d { position: fixed; inset: 0; overflow: hidden; contain: strict; background: #8F5533; }
+.view-3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.sala-3d .view-3d { touch-action: none; cursor: grab; }
+.sala-3d .view-3d.is-looking { cursor: grabbing; }
+
+/* The same room, seen while scrolling in */
+.walk-3d { position: absolute; inset: 0; }
+.room:not(.is-3d) .walk-3d, .room.is-3d .sala-scene { display: none; }
+
+.sala-loading { position: absolute; inset: 45% 1rem auto; margin: 0; color: #FFF6E0; font: 600 1.5rem/1.3 var(--heading-font); letter-spacing: 0.02em; text-align: center; }
+/* No joystick until there is a room to walk in */
+.sala-loading:not([hidden]) ~ :is(.how, .stick) { display: none; }
+
+/* A name floating over each thing */
+.spots { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
+.spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: none;
+  place-items: center;
+  will-change: transform;  /* moves without being drawn again */
+}
+.spot b {
+  padding: 0.2rem 0.75rem 0.15rem;
+  border: 2.5px solid var(--brown);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--brown);
+  color: var(--ink);
+  font: 600 1.2rem/1.2 var(--heading-font);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background 0.2s, scale 0.25s var(--bouncy);
+}
+/* Far away things show only a dot */
+.spot.is-far b { width: 18px; height: 18px; padding: 0; overflow: hidden; border-radius: 50%; color: transparent; }
+.spot.is-far:is(:hover, :focus-visible) b { width: auto; height: auto; padding: 0.2rem 0.75rem 0.15rem; border-radius: 12px; color: var(--ink); }
+.spot:is(:hover, .is-nearest) b { background: var(--mango); scale: 1.08; }
+
+/* The joystick. The space around the circle also counts as the joystick. */
+.stick {
+  position: fixed;
+  z-index: 2;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: calc(14px + env(safe-area-inset-left));
+  display: grid;
+  width: 156px;
+  height: 156px;
+  touch-action: none;
+  cursor: grab;
+  place-items: center;
+}
+.stick::before {
+  content: "";
+  width: 124px;
+  height: 124px;
+  border: 4px solid var(--brown);
+  border-radius: 50%;
+  background: rgb(255 248 232 / 0.55);
+  grid-area: 1 / 1;
+}
+.stick i {
+  width: 58px;
+  height: 58px;
+  border: 4px solid var(--brown);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #FFE4A3 0 14%, transparent 16%), var(--mango);
+  box-shadow: inset 0 -6px 0 #DD9A2C, 0 4px 0 var(--brown);
+  grid-area: 1 / 1;
+}
+
+.open-menu { position: fixed; z-index: 2; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+#near { position: fixed; z-index: 2; right: 14px; bottom: calc(18px + 3.6rem + env(safe-area-inset-bottom)); max-width: calc(100% - 196px); animation: pop 0.4s var(--bouncy); }
+
+.how {
+  position: fixed;
+  z-index: 2;
+  top: 5.5rem;
+  left: 50%;
+  width: max-content;
+  max-width: min(26rem, calc(100% - 1.5rem));
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: var(--outline);
+  border-radius: 14px;
+  background: var(--paper);
+  text-align: center;
+  translate: -50% 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.how.is-done { opacity: 0; }
+
+/* The joystick is at the bottom left, so "Stop sounds" moves up. */
+.in-3d .hush { top: 5.5rem; bottom: auto; }
+
+.house-menu { width: min(44rem, calc(100% - 1rem)); }
+.house-menu form { float: right; }
+.house-menu .sala-list { clear: both; margin-block: 0.5rem 1rem; }
+.sala .home-below #walk-in-3d { margin-bottom: 1.75rem; }
+
+/* On phones held upright, "Open" sits above the joystick */
+@media (max-width: 480px) {
+  #near { right: 14px; bottom: calc(178px + env(safe-area-inset-bottom)); left: 14px; width: fit-content; min-width: 0; max-width: calc(100% - 28px); margin-inline: auto; }
+}

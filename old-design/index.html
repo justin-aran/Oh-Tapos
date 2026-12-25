@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8FD8E8">
+  <meta name="description" content="Grow your 2027 resolutions as plants in the yard of a small Filipino home. Free, no account needed.">
+  <title>Tiny Year</title>
+  <link rel="icon" href="assets/parol.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&family=Pixelify+Sans:wght@500&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!--
+    The words are not written here. Each data-text="name" is filled in
+    from js/translations.js, in the language the visitor picked.
+  -->
+
+  <div class="languages" role="group" data-label="languageLabel">
+    <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
+    <button type="button" data-language="fil" lang="fil" aria-label="Filipino">FIL</button>
+  </div>
+
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <main>
+    <!-- Welcome screen -->
+    <section class="screen welcome" data-screen="welcome">
+      <img class="parol parol-left" src="assets/parol.svg" alt="">
+      <img class="parol parol-right" src="assets/parol.svg" alt="">
+
+      <div class="welcome-words">
+        <h1 tabindex="-1">Tiny Year</h1>
+        <p data-text="welcomeQuestion"></p>
+      </div>
+
+      <div class="yard">
+        <div class="yard-ground"></div>
+        <img class="yard-house" src="assets/house.svg" data-alt="houseAlt">
+        <img class="yard-sprout" src="assets/sprout.svg" alt="">
+        <img class="yard-pet" src="assets/pet-aspin.svg" data-alt="petAlt">
+      </div>
+
+      <div class="welcome-start">
+        <a class="button" href="#add" data-text="start"></a>
+        <p data-text="welcomeNote"></p>
+        <a class="plain-link" href="#about" data-text="aboutLink"></a>
+      </div>
+    </section>
+
+    <!-- My home -->
+    <section class="screen" data-screen="home" hidden>
+      <div class="scene">
+        <div class="scene-words">
+          <h1 tabindex="-1" data-text="homeTitle"></h1>
+          <p id="home-count"></p>
+          <button class="text-button" type="button" id="fruit-link"></button>
+        </div>
+        <div class="yard-ground"></div>
+        <img class="scene-house" src="assets/house.svg" alt="">
+        <div class="pet" id="pet">
+          <img src="assets/pet-aspin.svg" data-alt="petAlt">
+          <img class="pet-wag" src="assets/pet-aspin-wag.svg" alt="">
+          <img class="pet-blink" src="assets/pet-aspin-blink.svg" alt="">
+        </div>
+        <div class="scene-plants" id="home-plants" aria-hidden="true"></div>
+      </div>
+      <div class="home-below">
+        <ul class="plot" id="home-list"></ul>
+        <a class="button" id="home-add" href="#add" data-text="addButton"></a>
+        <p id="home-full" data-text="fullYard"></p>
+        <a class="plain-link" id="home-letter" href="#letter"></a>
+
+        <section class="fruits" aria-labelledby="fruits-title">
+          <h2 id="fruits-title" tabindex="-1" data-text="fruitsTitle"></h2>
+          <p data-text="fruitsHow"></p>
+          <div class="bilao" id="home-bilao"></div>
+          <p id="fruit-now"></p>
+        </section>
+        <a class="plain-link" href="#about" data-text="aboutLink"></a>
+      </div>
+    </section>
+
+    <!-- One form, used for both adding and editing -->
+    <section class="screen page" data-screen="form" hidden>
+      <a class="back" id="form-back" data-text="back"></a>
+      <h1 tabindex="-1" id="form-title"></h1>
+
+      <form id="form" novalidate autocomplete="off">
+        <div class="field">
+          <label for="goal" data-text="goalLabel"></label>
+          <p class="hint" id="goal-hint" data-text="goalHint"></p>
+          <input id="goal" type="text" maxlength="60" required aria-describedby="goal-hint goal-error">
+          <p class="error" id="goal-error" data-text="goalMissing" hidden></p>
+        </div>
+
+        <div class="field">
+          <label for="step" data-text="stepLabel"></label>
+          <p class="hint" id="step-hint" data-text="stepHint"></p>
+          <input id="step" type="text" maxlength="100" required aria-describedby="step-hint step-error">
+          <p class="error" id="step-error" data-text="stepMissing" hidden></p>
+        </div>
+
+        <fieldset class="field">
+          <legend data-text="plantLabel"></legend>
+          <div class="plants" id="plants"></div>
+        </fieldset>
+
+        <button class="button" type="submit" id="form-save"></button>
+      </form>
+    </section>
+
+    <!-- My letter: only one of the three parts shows at a time -->
+    <section class="screen page" data-screen="letter" hidden>
+      <h1 tabindex="-1" data-text="letterTitle"></h1>
+
+      <form id="letter-write" novalidate>
+        <p id="letter-intro"></p>
+        <div class="field">
+          <label for="letter-text" data-text="letterLabel"></label>
+          <textarea id="letter-text" class="paper" rows="9" maxlength="5000" required aria-describedby="letter-text-error letter-draft"></textarea>
+          <p class="error" id="letter-text-error" data-text="letterMissing" hidden></p>
+          <p class="hint" id="letter-draft" data-text="letterDraft"></p>
+        </div>
+        <button class="button" type="submit" data-text="sealButton"></button>
+        <p class="small-note" data-text="sealNote"></p>
+      </form>
+
+      <div id="letter-sealed">
+        <img class="envelope" src="assets/envelope.svg" alt="">
+        <h2 id="letter-status"></h2>
+        <p id="letter-date"></p>
+        <p class="days-left" id="letter-days"></p>
+        <button class="button" type="button" id="letter-open" data-text="openLetter"></button>
+        <a class="plain-link" id="letter-backup" href="#about" data-text="backupLink"></a>
+      </div>
+
+      <div id="letter-opened">
+        <img class="envelope" src="assets/envelope-open.svg" alt="">
+        <p class="paper" id="letter-words" tabindex="-1"></p>
+        <p id="letter-sealed-on"></p>
+        <h2 data-text="yourFruits"></h2>
+        <div class="bilao" id="letter-bilao"></div>
+      </div>
+
+      <button class="text-button" type="button" id="letter-delete" data-text="deleteLetter"></button>
+    </section>
+
+    <!-- About -->
+    <section class="screen page about" data-screen="about" hidden>
+      <a class="back" id="about-back" data-text="back"></a>
+      <h1 tabindex="-1" data-text="aboutTitle"></h1>
+      <p data-text="aboutIntro"></p>
+
+      <h2 data-text="aboutDataTitle"></h2>
+      <p data-text="aboutData"></p>
+      <ul>
+        <li data-text="aboutDevice"></li>
+        <li data-text="aboutClear"></li>
+        <li data-text="aboutSafari"></li>
+      </ul>
+
+      <h2 data-text="backupTitle"></h2>
+      <p data-text="backupText"></p>
+      <p class="small-note" id="backup-peek" data-text="backupPeek"></p>
+      <div class="actions">
+        <button class="button" type="button" id="backup-save" data-text="backupSave"></button>
+        <button class="button button-quiet" type="button" id="backup-restore" data-text="backupRestore"></button>
+      </div>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+      <p class="error" id="backup-error" role="alert"></p>
+
+      <h2 data-text="aboutLetterTitle"></h2>
+      <p data-text="aboutLetter"></p>
+
+      <h2 data-text="aboutOutsideTitle"></h2>
+      <p data-text="aboutOutside"></p>
+    </section>
+
+    <!-- One resolution -->
+    <section class="screen page" data-screen="resolution" hidden>
+      <a class="back" href="#home" data-text="homeTitle"></a>
+      <div class="plant-bed"><div id="resolution-plant"></div></div>
+      <p class="pixel-label" id="resolution-plant-name"></p>
+      <h1 tabindex="-1" id="resolution-goal"></h1>
+      <p class="status" id="resolution-status"></p>
+      <h2 data-text="firstStep"></h2>
+      <p id="resolution-step"></p>
+      <h2 data-text="history"></h2>
+      <div id="resolution-history"></div>
+      <p class="hint" id="resolution-date"></p>
+      <div class="actions">
+        <a class="button" id="resolution-edit" data-text="edit"></a>
+        <button class="button button-quiet" type="button" id="resolution-delete" data-text="delete"></button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Asks "are you sure?" before deleting or sealing -->
+  <dialog id="question" aria-labelledby="question-title" aria-describedby="question-text">
+    <h2 id="question-title"></h2>
+    <p id="question-text"></p>
+    <form method="dialog" class="actions">
+      <button class="button" id="question-no" value="no" autofocus></button>
+      <button class="button" id="question-yes" value="yes"></button>
+    </form>
+  </dialog>
+
+  <nav class="menu" id="menu" data-label="menuLabel">
+    <a href="#home"><img src="assets/menu-home.svg" alt=""><span data-text="menuHome"></span></a>
+    <a href="#add"><img src="assets/menu-add.svg" alt=""><span data-text="menuAdd"></span></a>
+    <a href="#letter"><img src="assets/menu-letter.svg" alt=""><span data-text="menuLetter"></span></a>
+  </nav>
+
+  <!-- Short messages, such as "Changes saved." -->
+  <p class="message" id="message" role="status"></p>
+
+  <noscript>
+    <p class="notice">Tiny Year needs JavaScript to work. / Kailangan ng Tiny Year ang JavaScript para gumana.</p>
+  </noscript>
+
+  <script src="js/translations.js"></script>
+  <script src="js/dates.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
