@@ -1,5 +1,5 @@
-// Moving the furniture of the 3D sala. You pick a piece up, it follows where
-// you look, and you put it down. It only lands where there is room for it.
+// Moving the furniture of the 3D sala. You drag a piece with a finger or the mouse,
+// or tap it and then rotate it. It only lands where there is room for it.
 // The pieces are made in sala3d-room.js, and where they stand is kept in data.house.places.
 
 const Move3D = (() => {
@@ -12,16 +12,16 @@ const Move3D = (() => {
     table: { tall: 1.2, has: ["bilao", "grapes"] },
     videoke: { tall: 1.95, has: ["videoke"] },
     radio: { tall: 1.35, has: ["sounds", "cabinet"] },
-    aparador: { tall: 2.15, has: ["jar", "aparador"] },
-    rice: { tall: 1, has: ["rice"] },
-    desk: { tall: 1.15, has: ["letter", "coins", "drawer"] },
+    aparador: { tall: 2.15, has: ["aparador"] },
+    rice: { tall: 1, has: [] },
+    desk: { tall: 1.15, has: ["letter", "drawer"] },
     plant1: { tall: 1.25, has: [] }, plant2: { tall: 1.3, has: [] }, plant3: { tall: 1.1, has: [] }
   };
   const quarterTurn = Math.PI / 2;
   const meets = (a, b) => a[0] < b[2] - 0.01 && a[2] > b[0] + 0.01 && a[1] < b[3] - 0.01 && a[3] > b[1] + 0.01;
 
   // "things" are the things you can open, and "hiders" what can stand in front of them (sala3d.js).
-  function make({ room, play, cat, things, hiders, me, save }) {
+  function make({ scene, room, play, cat, things, hiders, me, save }) {
     const all = Object.entries(room.pieces).map(([name, piece]) => {
       Object.assign(piece, PIECES[name], { name });
       const { homeX, homeZ, boxes } = piece;
@@ -58,7 +58,23 @@ const Move3D = (() => {
       return [turned[0] + x, turned[1] + z, turned[2] + x, turned[3] + z];
     }
 
-    let held = null;
+    let held = null;    // the piece you drag now
+    let chosen = null;  // the piece you touched last, which the buttons rotate
+
+    // A soft ring on the floor around the chosen piece
+    const ring = new T.Mesh(new T.TorusGeometry(0.96, 0.03, 6, 48), new T.MeshBasicMaterial({ color: "#FFC83D", transparent: true, opacity: 0.95, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.02;
+    ring.visible = false;
+    scene.add(ring);
+    function showRing() {
+      ring.visible = Boolean(chosen);
+      if (!chosen) return;
+      const [left, back, right, front] = shapeAt(chosen, chosen.x, chosen.z);
+      ring.position.x = (left + right) / 2;
+      ring.position.z = (back + front) / 2;
+      ring.scale.set((right - left) * 0.72 + 0.12, (front - back) * 0.72 + 0.12, 1);
+    }
 
     // Tells everyone else where this piece is now.
     function settle(piece) {
@@ -120,47 +136,77 @@ const Move3D = (() => {
       return null;
     }
 
-    // ---------- Picking up and putting down ----------
-    let grip = null;  // how far away you hold it, and how much to the side
-    // How far away on the floor you are looking
-    const reach = () => Math.min(4.5, 1.5 / Math.max(0.05, Math.tan(-me.tilt)));
-    function pick(piece) {
+    // ---------- Dragging and rotating ----------
+    let grip = null;  // where you hold it: { scale, x, z }, and the spot it should go to
+    // The spot of the floor under the finger, seen from where you stand.
+    // "scale" makes it start exactly at the place you grabbed, however high that was.
+    function under(ray, scale) {
+      const { origin, direction } = ray, flat = Math.hypot(direction.x, direction.z) || 0.001;
+      const far = direction.y < -0.05 ? Math.min(8, origin.y / -direction.y * flat) : 8;
+      return [origin.x + direction.x / flat * far * scale, origin.z + direction.z / flat * far * scale, far];
+    }
+    function choose(piece) {
+      chosen = piece;
+      showRing();
+    }
+    // "hit" is the point of the piece that you grabbed.
+    function pick(piece, ray, hit) {
+      choose(piece);
       held = piece;
-      const x = piece.x - me.x, z = piece.z - me.z;
-      grip = { more: Math.hypot(x, z) - reach(), side: Math.atan2(-x, -z) - me.turn };
+      const scale = Math.hypot(hit.x - ray.origin.x, hit.z - ray.origin.z) / under(ray, 1)[2];
+      const [x, z] = under(ray, scale);
+      grip = { scale, x: piece.x - x, z: piece.z - z, spot: null };
       settle(piece);
       cat.settle();
       room.shade(piece.name);
     }
-    function put() {
+    function drag(ray) {
       if (!held) return;
-      const piece = held;
-      held = null;
+      const [x, z] = under(ray, grip.scale);
+      grip.spot = [x + grip.x, z + grip.z];
+    }
+    // Everyone else makes room, and the new place is kept.
+    function land(piece) {
       settle(piece);
       play.settle();  // chairs and the ball get out of the way
       cat.settle();
       room.shade();
       all.filter((one) => one.chair).forEach(settle);
+      showRing();
       keep();
     }
-    function turn() {
+    function put() {
       if (!held) return;
-      if (held.chair) { held.chair.turn += Math.PI / 4; held.chair.moved = true; return; }
-      const { quarter, x, z } = held;
-      held.quarter = (quarter + 1) % 4;
-      const spot = free(held, x, z, 2.5);
-      if (!spot) { held.quarter = quarter; return; }  // no room to turn
-      [held.x, held.z] = spot;
-      held.angle += quarterTurn;
+      const piece = held;
+      held = null;
+      land(piece);
+    }
+    // "way" is 1 or -1. Returns false if there is no room to rotate.
+    function rotate(way) {
+      const piece = chosen;
+      if (!piece) return false;
+      if (piece.chair) { piece.chair.turn += way * Math.PI / 4; piece.chair.moved = true; }
+      else {
+        const { quarter, x, z } = piece;
+        piece.quarter = (quarter + way + 4) % 4;
+        const spot = free(piece, x, z, 2.5);
+        if (!spot) { piece.quarter = quarter; return false; }
+        [piece.x, piece.z] = spot;
+        piece.angle += way * quarterTurn;
+      }
+      if (!held) land(piece);
+      return true;
     }
     // Every frame. Returns true if shadows have to be drawn again.
     function step(seconds, isCalm) {
-      if (held) {
-        const far = Math.max(0.7, Math.min(5.5, reach() + grip.more)), way = me.turn + grip.side;
-        const spot = free(held, me.x - Math.sin(way) * far, me.z - Math.cos(way) * far);
+      if (held && grip.spot) {
+        const spot = free(held, ...grip.spot);
         if (spot) [held.x, held.z] = spot;
         if (held.chair) held.chair.moved = true;
+        grip.spot = null;
+        settle(held);
       }
+      if (chosen) showRing();
       let hasMoved = false;
       all.forEach((piece) => {
         if (piece.chair) { if (piece === held) hasMoved = true; return; }
@@ -197,16 +243,19 @@ const Move3D = (() => {
     }
     function reset() {
       held = null;
+      choose(null);
       stand({});
       save({});
     }
 
+    // What is under the finger: { piece, point }, or null
     const seen = (ray) => {
       play.chairs.forEach((chair, i) => settle(all.find((piece) => piece.name === `chair${i + 1}`)));  // you may have pushed them
-      return ray.intersectObjects(all.map((piece) => piece.box), false)[0]?.object.piece ?? null;
+      const hit = ray.intersectObjects(all.map((piece) => piece.box), false)[0];
+      return hit ? { piece: hit.object.piece, point: hit.point } : null;
     };
     all.forEach(settle);
-    return { pick, put, turn, step, stand, reset, seen, get held() { return held; } };
+    return { pick, drag, put, choose, rotate, step, stand, reset, seen, get held() { return held; }, get chosen() { return chosen; } };
   }
 
   return { make };

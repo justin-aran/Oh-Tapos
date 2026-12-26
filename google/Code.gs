@@ -31,7 +31,7 @@ var NO_LETTERS_TO = [];
 
 // ---------- Please leave the rest as it is ----------
 
-var PLACES = { jar: 200, rice: 200, coins: 200, yard: 140 };  // the longest post in each place
+var PLACES = { yard: 140 };  // the longest post in each place
 var PLANTS = ["sampaguita", "kalamansi", "gumamela"];
 var MOST_SHOWN = 200;
 var POST_COLUMNS = ["When", "Place", "Text", "Name", "Plant", "Hidden", "Reports", "Reported by", "Id", "Visitor"];

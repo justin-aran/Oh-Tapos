@@ -1,14 +1,8 @@
-// The posts everyone shares: little wins in the cookie tin, blessings in the
-// rice bin, achievements in the coin bank, and resolutions planted in the yard.
+// The resolutions everyone plants in the yard.
 // The words are in words.js. Sending and getting posts is in share.js.
-
-const WALLS = ["jar", "rice", "coins"];
 
 // Shown only until the site is connected to Google, and marked as examples.
 const EXAMPLES = {
-  jar: [["The rice was cooked just right today.", "Sample"], ["Lola laughed at my joke.", ""], ["Found a seat on the jeep on the first try.", "Sample"]],
-  rice: [["Everyone was home for Noche Buena this year.", "Sample"], ["Papa is healthy again.", ""], ["We have a new baby in the family!", "Sample"]],
-  coins: [["Finished my thesis after two years.", "Sample"], ["Paid off my first loan.", ""], ["Learned to drive at 45.", "Sample"]],
   yard: [["Walk every morning before work", "Sample", "kalamansi"], ["Call Mama every Sunday", "", "sampaguita"], ["Learn to cook adobo like Lola", "Sample", "gumamela"], ["Save a little every payday", "", "kalamansi"]]
 };
 
@@ -20,7 +14,7 @@ const writer = (post) => post.name || t("anonymous");
 const isSeen = (post) => !data.hidden.includes(post.id);
 const PAGE_SIZE = 24;
 
-// ---------- One list of posts: used by the walls and by the yard ----------
+// ---------- The list of posts ----------
 
 // Shows a place's posts, first the ones we have and then the newest.
 function makeList({ box, status, more, makeItem, onDraw }) {
@@ -104,7 +98,7 @@ async function sendForm(place, names, button, extra = {}) {
 let openPost = null;
 function showPost(place, post) {
   openPost = { place, post };
-  find("post-picture").replaceChildren(...(place === "yard" ? [plantPicture(post)] : []));
+  find("post-picture").replaceChildren(plantPicture(post));
   find("post-text").textContent = post.text;
   find("post-by").textContent = post.isExample ? t("exampleBy") : t("postBy", { name: writer(post), date: showDate(Dates.toDate(post.day), { month: "long", day: "numeric", year: "numeric" }) });
   const isMine = data.mine.includes(post.id);
@@ -122,8 +116,7 @@ function changePost(button, action, message) {
       await action(place, post.id);
       find("post").close();
       showMessage(t(message));
-      if (place === "yard") yardList.redraw();
-      else wallList.redraw();
+      yardList.redraw();
     } catch (error) {
       find("post-error").textContent = problemText(error);
     }
@@ -132,55 +125,6 @@ function changePost(button, action, message) {
 }
 changePost("post-remove", Share.remove, "postRemoved");
 changePost("post-report", Share.report, "postReported");
-
-// ---------- The tin, the rice bin and the coin bank ----------
-
-const wallList = makeList({
-  box: find("notes"),
-  status: find("wall-status"),
-  more: find("wall-more"),
-  makeItem(post) {
-    const note = makeButton("note", "", () => showPost(currentPlace().name, post));
-    note.append(make("span", "note-text", post.text), make("span", "note-by", post.isExample ? t("example") : writer(post)));
-    const item = make("li");
-    item.append(note);
-    return item;
-  }
-});
-
-let shownWall = "";
-function drawWall() {
-  const { name } = currentPlace();
-  document.querySelector('[data-screen="wall"]').dataset.wall = name;
-  find("wall-title").textContent = t(`${name}Title`);
-  find("wall-label").textContent = t(`${name}Ask`);
-  find("wall-text").placeholder = t(`${name}Hint`);
-  find("wall-send").textContent = t("storyShare");
-  find("wall-test").hidden = Share.isOn();
-  if (name !== shownWall) {
-    shownWall = name;
-    find("wall-text").value = "";
-    find("wall-error").hidden = true;
-  }
-  find("wall-others").replaceChildren(...WALLS.map((other) => {
-    const link = make("a", "", t(`${other}Title`));
-    link.href = `#${other}`;
-    if (other === name) link.setAttribute("aria-current", "page");
-    return link;
-  }));
-  wallList.open(name);
-}
-
-find("wall-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const { name } = currentPlace();
-  const post = await sendForm(name, { text: "wall-text", name: "wall-name", trap: "wall-trap", error: "wall-error" }, find("wall-send"));
-  if (currentPlace().name === name) find("wall-send").textContent = t("storyShare");
-  if (!post || currentPlace().name !== name) return;
-  Sound.once(name === "jar" ? "pop" : "clink");
-  wallList.showNew(post);
-  showMessage(t(Share.isOn() ? "posted" : "postedTest"));
-});
 
 // ---------- The yard ----------
 
@@ -271,4 +215,4 @@ find("pet").addEventListener("animationend", (event) => {
 // Leaving a screen closes what was open on it.
 window.addEventListener("hashchange", () => ["post", "planting"].forEach((id) => { if (find(id).open) find(id).close(); }), { capture: true });
 
-Object.assign(drawScreen, { wall: drawWall, home: drawYard });
+Object.assign(drawScreen, { home: drawYard });

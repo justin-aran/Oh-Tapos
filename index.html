@@ -7,10 +7,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFF3DC">
-  <meta name="description" content="Oh, Tapos? So, what’s next? Mix a Tita with a Tupperware and see what happens. A small Filipino home for the New Year, where everyone shares their little wins, blessings and resolutions, and plays Handaang Any-any.">
+  <meta name="description" content="Oh, Tapos? So, what’s next? Mix a Tita with a Tupperware and see what happens. A small Filipino home for the New Year, where everyone plants a resolution and plays Handaang Any-any.">
   <title>Oh, Tapos?</title>
   <script src="js/first.js"></script>
-  <link rel="icon" href="assets/parol.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-180.png" sizes="180x180" type="image/png">
+  <link rel="icon" href="assets/icon.svg" sizes="any" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="preload" href="js/lib/three.min.js" as="script">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/house.css">
@@ -26,8 +28,10 @@
   -->
 
   <div class="corner-switch">
-    <button class="light-switch" type="button" id="light-switch" data-label="darkMode"></button>
-    <button class="light-switch music-switch" type="button" id="music-switch" data-label="music"></button>
+    <button class="light-switch" type="button" id="light-switch" data-label="darkMode"><kbd>L</kbd></button>
+    <button class="light-switch music-switch" type="button" id="music-switch" data-label="music"><kbd>M</kbd></button>
+    <!-- Only in the 3D sala -->
+    <button class="light-switch move-switch" type="button" id="move-switch" data-label="moveThings" hidden><span data-text="furniture"></span><kbd>F</kbd></button>
   </div>
 
   <p class="notice" id="notice" role="status" hidden></p>
@@ -38,9 +42,8 @@
       <div class="stage is-loading is-arriving" id="stage">
       <div class="walk-3d" id="walk-3d" aria-hidden="true"></div>
       <div class="clouds"></div>
-      <div class="banderitas"></div>
-      <img class="parol parol-left" src="assets/parol.svg" alt="">
-      <img class="parol parol-right" src="assets/parol.svg" alt="">
+      <div class="parol parol-left"><img src="assets/parol-3d.webp" width="400" height="560" alt=""></div>
+      <div class="parol parol-right"><img src="assets/parol-3d.webp" width="400" height="560" alt=""></div>
       <div class="corner-leaves"></div>
       <div class="corner-leaves corner-leaves-right"></div>
       <div class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -67,7 +70,7 @@
 
       <!-- Shown until the 3D yard is ready -->
       <div class="loader">
-        <img src="assets/parol.svg" alt="">
+        <img src="assets/parol-3d.webp" width="400" height="560" alt="">
         <p data-text="yardLoading"></p>
         <span class="loader-bar"><i id="loader-bar"></i></span>
       </div>
@@ -82,20 +85,24 @@
 
     <!-- The sala: the 3D room you land in (js/sala3d.js) -->
     <section class="screen sala" data-screen="sala" hidden>
-      <!-- Point at the name, or tap it, and the dog looks out from behind -->
-      <div class="site-sign" id="site-sign">
-        <img src="assets/dog.svg" alt="">
-        <h1 class="sign site-name" tabindex="-1">Oh, Tapos?</h1>
-      </div>
+      <h1 class="unseen" tabindex="-1" data-text="menuSala"></h1>
       <div class="sala-3d" id="sala-3d">
         <p class="sala-loading" data-text="salaLoading"></p>
         <!-- For walking. It moves to the yard when you do. -->
         <div class="walk-ui" id="walk-ui">
           <p class="how" id="how"></p>
-          <div class="moving" role="status">
-            <p id="moving-text"></p>
-            <button class="chip" type="button" id="moving-turn" data-text="moveTurn"></button>
-            <button class="chip" type="button" id="moving-done" data-text="moveDone"></button>
+          <!-- While you move the furniture -->
+          <div class="moving-tip">
+            <p id="moving-text" role="status"></p>
+            <button class="text-button" type="button" id="moving-back" data-text="moveBack"></button>
+          </div>
+          <div class="moving-tools">
+            <div class="rotate">
+              <button type="button" id="rotate-left" data-label="rotateLeft"></button>
+              <span data-text="rotate" aria-hidden="true"></span>
+              <button type="button" id="rotate-right" data-label="rotateRight"></button>
+            </div>
+            <button class="button" type="button" id="moving-done" data-text="moveDone"></button>
           </div>
           <i class="dot" id="dot" aria-hidden="true"></i>
           <div class="stick" id="stick" aria-hidden="true"><i id="knob"></i></div>
@@ -109,7 +116,6 @@
         <button class="button button-small" type="button" id="retry-3d" data-text="tryAgain"></button>
         <h2 data-text="salaList"></h2>
         <ul class="sala-list" id="sala-list"></ul>
-        <a class="button" href="#story" data-text="storyLink"></a>
         <a class="plain-link" href="#about" data-text="aboutLink"></a>
       </div>
     </section>
@@ -143,7 +149,6 @@
           <p class="status" id="vibe-count"></p>
           <div id="grape-wishes"></div>
           <div class="actions">
-            <a class="button" href="#story" data-text="storyLink"></a>
             <button class="button button-quiet" type="button" id="grape-again" data-text="grapeAgain"></button>
           </div>
         </div>
@@ -252,54 +257,6 @@
           <p id="tradition-text"></p>
           <ul class="holidays" id="month-holidays"></ul>
           <p class="status" id="month-scene"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Posts from everyone: #jar (little wins), #rice (blessings) and #coins (achievements) -->
-    <section class="screen page wall" data-screen="wall" hidden>
-      <a class="back" href="#sala" data-text="backToSala"></a>
-      <h1 class="sign" tabindex="-1" id="wall-title"></h1>
-      <nav class="wall-tabs" id="wall-others" data-label="otherWalls"></nav>
-      <form class="wall-form" id="wall-form" novalidate autocomplete="off">
-        <label for="wall-text" id="wall-label"></label>
-        <textarea id="wall-text" rows="3" maxlength="200" aria-describedby="wall-error"></textarea>
-        <p class="error" id="wall-error" role="alert" hidden></p>
-        <div class="wall-row">
-          <input id="wall-name" type="text" maxlength="30" data-hint="nameHint" data-label="yourName">
-          <button type="submit" id="wall-send"></button>
-        </div>
-        <div class="trap" aria-hidden="true"><input id="wall-trap" type="text" name="website" tabindex="-1"></div>
-      </form>
-      <p class="wall-test" id="wall-test" data-text="testNote"></p>
-      <ul class="notes" id="notes"></ul>
-      <div class="post-status" id="wall-status" role="status"></div>
-      <button class="text-button wall-more" type="button" id="wall-more" data-text="showMore" hidden></button>
-    </section>
-
-    <!-- Story card -->
-    <section class="screen page wide" data-screen="story" hidden>
-      <a class="back" href="#sala" data-text="backToSala"></a>
-      <h1 class="sign" tabindex="-1" data-text="storyHeading"></h1>
-      <div class="split">
-        <canvas class="story-canvas" id="story-canvas" width="1080" height="1920" role="img"></canvas>
-        <div class="sheet">
-          <p id="story-empty" data-text="storyEmpty" hidden></p>
-          <h2 data-text="storyKind"></h2>
-          <div class="chips">
-            <button class="chip" type="button" id="story-card" data-text="storyCard"></button>
-            <button class="chip" type="button" id="story-sticker" data-text="storySticker"></button>
-          </div>
-          <p class="hint" data-text="storyHint"></p>
-          <fieldset class="field">
-            <legend data-text="storyShow"></legend>
-            <div class="ticks" id="story-parts"></div>
-          </fieldset>
-          <div class="actions">
-            <button class="button" type="button" id="story-share" data-text="storyShare"></button>
-            <button class="button button-quiet" type="button" id="story-save" data-text="storySave"></button>
-          </div>
-          <p class="small-note" data-text="storyNote"></p>
         </div>
       </div>
     </section>
@@ -513,7 +470,7 @@
     <div class="reveal-extra" id="reveal-extra"></div>
     <p class="reveal-near" id="reveal-near"></p>
     <form method="dialog" class="actions">
-      <button class="button button-quiet button-small" type="button" id="reveal-share" data-text="storyShare"></button>
+      <button class="button button-quiet button-small" type="button" id="reveal-share" data-text="share"></button>
       <button class="button button-small" autofocus data-text="keepMixing"></button>
     </form>
     <p class="reveal-note" id="reveal-note" role="status"></p>
@@ -530,8 +487,8 @@
     <p class="saved-note" id="saved-note" role="status"></p>
     <a id="saved-link" hidden></a>
     <form method="dialog" class="actions">
-      <button class="button button-small" type="button" id="saved-share" data-text="storyShare" hidden></button>
-      <button class="button button-small" type="button" id="saved-save" data-text="storySave" autofocus></button>
+      <button class="button button-small" type="button" id="saved-share" data-text="share" hidden></button>
+      <button class="button button-small" type="button" id="saved-save" data-text="savePicture" autofocus></button>
       <button class="button button-quiet button-small" data-text="close"></button>
     </form>
   </dialog>
@@ -588,28 +545,39 @@
     </form>
   </dialog>
 
-  <!-- The menu of the 3D sala: everything, without walking -->
+  <!-- The settings of the 3D sala and yard. The lights, the music and the furniture have
+       their own buttons in the corner, and those still work while this is open. -->
+  <div class="house-shade" id="house-shade"></div>
   <dialog class="house-menu" id="house-menu" aria-labelledby="house-menu-title">
-    <form method="dialog"><button class="chip" data-text="closeMenu"></button></form>
-    <!-- Lights, music and the rest are here only on computers, where the cursor is hidden in the room -->
-    <div class="settings">
-      <h2 data-text="settings"></h2>
-      <div class="chips">
-        <button class="chip" type="button" id="menu-move"></button>
-        <button class="chip" type="button" id="menu-back" data-text="moveBack"></button>
-        <button class="chip" type="button" id="menu-lights"></button>
-        <button class="chip" type="button" id="menu-music"></button>
-        <button class="chip" type="button" id="menu-hush" data-text="hush"></button>
-        <button class="chip" type="button" id="menu-plant" data-text="plantYours"></button>
-        <button class="chip" type="button" id="menu-more" data-text="gardenMore"></button>
-      </div>
-    </div>
-    <h2 id="house-menu-title" data-text="salaList"></h2>
-    <ul class="sala-list" id="house-list"></ul>
-    <div class="chips">
-      <a class="chip" href="#story" data-text="storyLink"></a>
-      <a class="chip" href="#about" data-text="aboutLink"></a>
-    </div>
+    <form class="house-top" method="dialog">
+      <h2 id="house-menu-title" data-text="settings"></h2>
+      <button class="chip" data-text="close"></button>
+    </form>
+
+    <section class="house-yard" id="menu-yard">
+      <button class="button button-small" type="button" id="menu-plant" data-text="plantYours"></button>
+      <button class="button button-quiet button-small" type="button" id="menu-more" data-text="gardenMore"></button>
+    </section>
+
+    <section>
+      <h3 data-text="goSomewhere"></h3>
+      <ul class="places" id="house-list"></ul>
+    </section>
+
+    <section>
+      <h3 data-text="options"></h3>
+      <ul class="options">
+        <li><span data-text="motionTitle"></span><button class="switch" type="button" role="switch" id="menu-motion" data-label="motionTitle"></button></li>
+        <li id="menu-hush-row"><span data-text="soundsPlaying"></span><button class="chip" type="button" id="menu-hush" data-text="hush"></button></li>
+      </ul>
+    </section>
+
+    <section>
+      <h3 data-text="controls"></h3>
+      <dl class="controls" id="controls"></dl>
+    </section>
+
+    <a class="plain-link" href="#about" data-text="aboutLink"></a>
   </dialog>
 
   <nav class="menu" id="menu" data-label="menuLabel">
@@ -642,7 +610,6 @@
   <script src="js/wall.js"></script>
   <script src="js/letter.js"></script>
   <script src="js/picture.js"></script>
-  <script src="js/story.js"></script>
   <script src="js/handaan.js"></script>
   <script src="js/sala3d.js"></script>
   <script src="js/start.js"></script>

@@ -2,7 +2,7 @@
 
 // Each thing in the room. Where it stands is in PLACES in sala3d.js.
 // Its name is in words.js: "thingVideoke", "thingSounds" and so on.
-const THINGS = ["grapes", "bilao", "videoke", "sounds", "window", "jar", "rice", "calendar", "letter", "coins"];
+const THINGS = ["grapes", "bilao", "videoke", "sounds", "window", "calendar", "letter"];
 
 const thingLabel = (name) => t(`thing${name[0].toUpperCase()}${name.slice(1)}`);
 
@@ -27,24 +27,43 @@ function showScene() {
   document.documentElement.dataset.scene = data.house.scene;
 }
 
-// The list of everything, in the menu and on devices without 3D.
+const thingLink = (name) => {
+  const link = make("a", "", thingLabel(name));
+  link.href = name === "window" ? "#home" : `#${name}`;
+  return link;
+};
+const inList = (link) => {
+  const item = make("li");
+  item.append(link);
+  return item;
+};
+
+// The list of everything, for devices without 3D
 function drawSala() {
-  ["sala-list", "house-list"].forEach((id) => find(id).replaceChildren(...THINGS.map((name) => {
-    const link = make("a", "", thingLabel(name));
-    link.href = name === "window" ? "#home" : `#${name}`;
+  find("sala-list").replaceChildren(...THINGS.map((name) => {
+    const link = thingLink(name);
     link.append(make("small", "", t(`${name}About`)));
-    const item = make("li");
-    item.append(link);
-    return item;
-  })));
+    return inList(link);
+  }));
 }
 
-// A finger cannot point without touching, so a tap also calls the dog.
-let peekTimer;
-find("site-sign").addEventListener("click", () => {
-  clearTimeout(peekTimer);
-  find("site-sign").classList.add("is-peeking");
-  peekTimer = setTimeout(() => find("site-sign").classList.remove("is-peeking"), 2200);
-});
+// The same places with a picture, in the settings of the 3D sala and yard
+const THING_PICTURES = {
+  bilao: "icons/shanghai.png", grapes: "grapes.svg", videoke: "icons/videoke.png", sounds: "icons/torotot.png",
+  window: "plant-kalamansi-3.svg", calendar: "calendar.svg", letter: "menu-letter.svg", sala: "menu-home.svg"
+};
+function drawPlaces(isYard) {
+  const names = ["bilao", ...THINGS.filter((name) => name !== "bilao" && !(isYard && name === "window"))];
+  if (isYard) names.unshift("sala");
+  find("house-list").replaceChildren(...names.map((name) => {
+    const link = name === "sala" ? make("a", "", t("menuSala")) : thingLink(name);
+    if (name === "sala") link.href = "#sala";
+    const picture = make("img", THING_PICTURES[name].startsWith("icons") ? "icon" : "");
+    picture.src = `assets/${THING_PICTURES[name]}`;
+    picture.alt = "";
+    link.prepend(picture);
+    return inList(link);
+  }));
+}
 
 Object.assign(drawScreen, { sala: drawSala });

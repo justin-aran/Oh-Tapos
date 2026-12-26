@@ -107,16 +107,15 @@ window.addEventListener("storage", (event) => {
 
 // Screens whose address is the same as their name
 const HOUSE_SCREENS = [
-  "sala", "home", "letter", "about", "grapes", "videoke", "sounds", "calendar", "story", "bilao", "book"
+  "sala", "home", "letter", "about", "grapes", "videoke", "sounds", "calendar", "bilao", "book"
 ];
 // Older addresses that now lead to the yard
 const YARD_NAMES = ["window", "add", "edit", "resolution"];
 
 // The part of the address after # says where we are:
-//   #welcome   #sala   #bilao   #book   #home (the yard)   #jar   #rice   #coins   #letter   #about
+//   #welcome   #sala   #bilao   #book   #home (the yard)   #letter   #about
 function currentPlace() {
   const name = location.hash.slice(1).split("/")[0];
-  if (["jar", "rice", "coins"].includes(name)) return { screen: "wall", name };
   if (YARD_NAMES.includes(name)) return { screen: "home", name: "home" };
   if (HOUSE_SCREENS.includes(name)) return { screen: name, name };
   if (name && name !== "welcome" && hasStarted()) return { screen: "sala", name: "sala" };

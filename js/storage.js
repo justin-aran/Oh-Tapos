@@ -46,8 +46,8 @@ const TinyStorage = (() => {
       songs: [], stars: [], anthem: null,         // videoke
       rice: { name: "", goal: 0, added: [] },     // savings, in pesos
       places: {},                                 // furniture you moved: { name: [x, z, turn] }
-      jar: [],                                    // little wins: { text, day }
-      habit: { name: "", days: [] },              // coin bank
+      // From older versions. Kept, but not shown.
+      jar: [], habit: { name: "", days: [] },
       candles: []                                 // names, for Undas
     };
   }

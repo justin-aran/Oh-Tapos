@@ -2,27 +2,6 @@
 
 /* ---------- The sala ---------- */
 .sala { position: relative; }
-/* The name of the site, in the corner of the room, with a dog behind it */
-.site-sign { position: absolute; z-index: 3; top: 12px; left: 12px; }
-.site-name { position: relative; margin: 0; padding: 2px 4px 4px; font: 400 min(1.6rem, 7.4vw)/1.25 var(--title-font); letter-spacing: 0; white-space: nowrap; }
-.site-sign img {
-  position: absolute;
-  top: -8px;
-  right: 0;
-  width: 76px;
-  height: 66px;
-  object-fit: cover;
-  object-position: 50% 0;
-  border-radius: 0 0 38px 38px;
-  opacity: 0;
-  transform: translateX(-12px);
-  transition: transform 0.3s, opacity 0s 0.3s;
-}
-.site-name { transition: transform 0.3s var(--bouncy); }
-/* The dog leans out from behind the right side. The sign stays, and only pops a little. */
-.site-sign:is(:hover, .is-peeking) img { opacity: 1; transform: translateX(min(68px, 17vw)) rotate(14deg); transition: transform 0.45s var(--bouncy); }
-.site-sign:is(:hover, .is-peeking) .site-name { transform: scale(1.04); }
-
 @keyframes ring { to { rotate: 360deg; } }
 
 /* Arrows of the calendar */
@@ -372,14 +351,11 @@ summary { padding: 0.5rem 0; font-weight: 700; cursor: var(--hand); }
 .holidays li { padding: 0.25rem 0; }
 .holidays b { display: inline-block; min-width: 2rem; color: #B5281F; font: 700 1.3rem var(--heading-font); }
 
-/* ---------- Letter stamp and story card ---------- */
+/* ---------- Letter ---------- */
 .stamp { float: right; width: 78px; height: auto; margin: 0 0 0.5rem 0.75rem; rotate: 4deg; }
 #letter-write > .field { clear: none; }
 #letter-dear { text-align: left; }
 
-.story-canvas { display: block; width: min(100%, 21rem); height: auto; margin: 0 auto; border: var(--outline); border-radius: 18px; }
-/* Squares show which part of the sticker is see-through */
-.story-canvas.is-sticker { background: repeating-conic-gradient(#CDBB9A 0 25%, #E9DBBC 0 50%) 0 0 / 28px 28px; }
 .ticks { display: grid; gap: 0.2rem; margin-top: 0.4rem; }
 .field .tick { display: flex; gap: 0.6rem; align-items: center; min-height: 44px; font: 500 1.0625rem/1.3 var(--text-font); letter-spacing: 0; cursor: var(--hand); }
 .tick input { width: 1.4rem; height: 1.4rem; margin: 0; accent-color: #B4513D; }

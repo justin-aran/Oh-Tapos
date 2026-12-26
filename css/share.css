@@ -1,4 +1,4 @@
-/* What everyone shares: the tin, the rice bin, the coin bank and the yard.
+/* What everyone shares: the resolutions in the yard.
    Colors and fonts are set in style.css. */
 
 /* A field only robots see */
@@ -9,36 +9,6 @@
 .test-note { max-width: 34rem; margin-block: 1.25rem; font-weight: 500; }
 .post-status p { margin: 2rem 0 1rem; font-weight: 700; text-align: center; }
 .post-status .chip { display: block; margin: 0 auto; }
-
-/* ---------- The three walls: write one thing, read the rest ---------- */
-.wall { max-width: 40rem; }
-.wall-tabs { display: flex; gap: 0.25rem; margin: 1.25rem 0 1.5rem; border-bottom: 2px solid #DCC199; }
-.wall-tabs a { flex: 1; min-height: 48px; padding: 0.6rem 0.2rem; border-bottom: 4px solid transparent; margin-bottom: -2px; color: var(--ink); font: 600 min(1.2rem, 4.9vw)/1.4 var(--heading-font); letter-spacing: 0.02em; text-align: center; text-decoration: none; opacity: 0.75; }
-.wall-tabs a:hover { opacity: 1; }
-.wall-tabs a[aria-current] { border-color: var(--coral); opacity: 1; }
-.wall-form label { display: block; margin-bottom: 0.5rem; font: 600 1.55rem/1.25 var(--heading-font); letter-spacing: 0.02em; }
-.wall-form :is(textarea, input) { display: block; width: 100%; border: 2px solid #C9A877; border-radius: 12px; background: #FFF; box-shadow: none; color: #4F2B1B; font: 500 1.125rem/1.4 var(--text-font); }
-.wall .wall-form :is(input, textarea)::placeholder { color: #75655B; opacity: 1; }
-.wall-form textarea { padding: 0.7rem 0.9rem; }
-.wall-form input { min-height: 50px; padding: 0 0.9rem; }
-.wall-form textarea { resize: none; }
-.wall-row { display: flex; gap: 0.6rem; margin-top: 0.6rem; }
-.wall-row input { flex: 1; min-width: 0; }
-.wall-row button { flex: none; min-width: 6rem; min-height: 50px; padding: 0 1.2rem; border: 0; border-radius: 12px; background: var(--mango); color: #4F2B1B; font: 600 1.3rem/1 var(--heading-font); letter-spacing: 0.02em; cursor: var(--hand); }
-.wall-row button:hover { background: #FFCF5C; }
-.wall-row button:disabled { opacity: 0.6; cursor: var(--arrow); }
-.wall-test { margin: 1rem 0 0; font-size: 1rem; }
-
-.notes { margin: 1.75rem 0 0; padding: 0; list-style: none; }
-.notes:empty, .plots:empty { display: none; }
-.notes li { border-top: 2px solid #E6D0AC; }
-.note { display: block; width: 100%; padding: 1rem 0.25rem; border: 0; background: none; color: var(--ink); font: 500 1.125rem/1.45 var(--text-font); text-align: left; overflow-wrap: anywhere; cursor: var(--hand); }
-.note:hover .note-text { text-decoration: underline 2px; text-underline-offset: 4px; }
-.note-text, .note-by { display: block; }
-.note-by { margin-top: 0.25rem; font-size: 1rem; opacity: 0.8; }
-.notes .is-new { animation: settle-in 0.5s var(--bouncy); }
-.wall-more { display: block; margin: 1rem auto 0; }
-.dark .wall-tabs, .dark .notes li { border-color: #5A434A; }
 
 .post #post-by { margin-top: 0.4rem; }
 .post #post-text { margin: 0; overflow-wrap: anywhere; }

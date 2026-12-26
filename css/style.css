@@ -176,7 +176,7 @@ button:focus-visible {
   max-width: 100%;
   margin: 0 auto;
   border: solid transparent;
-  border-width: 14px 44px 15px;
+  border-width: 9px 44px 19px;  /* the tails hang lower, so the words sit higher */
   border-image: url("../assets/ribbon.svg") 32 92 32 fill / 16px 46px 16px stretch;
   font: 600 1.4rem/1.25 var(--heading-font);
   letter-spacing: 0.02em;
@@ -290,7 +290,11 @@ button:focus-visible {
 .music-switch { margin-top: 3px; background-image: url("../assets/music-on.svg"); background-size: 34px; }
 .dark .music-switch { background-image: url("../assets/music-on.svg"); }
 .music-switch[aria-pressed="false"] { background-image: url("../assets/music-off.svg"); }
+/* Its key, shown only in the 3D house on a computer */
+.corner-switch kbd { display: none; }
 /* Side by side where there is room */
+:where(.in-3d, :root:has(#landing:not([hidden]))) .corner-switch { display: flex; gap: 3px; }
+:where(.in-3d, :root:has(#landing:not([hidden]))) .music-switch { margin-top: 0; }
 @media (min-width: 700px) {
   .corner-switch { display: flex; gap: 3px; }
   .music-switch { margin-top: 0; }
@@ -364,6 +368,8 @@ button:focus-visible {
   .stage { --bar: calc(100lvh - 100svh); min-height: 100lvh; }
 }
 
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 .has-walk .stage { position: sticky; top: 0; }
 .walk { display: none; }
 .has-walk .walk { display: block; height: 130vh; }  /* how long the walk is */
@@ -372,35 +378,29 @@ button:focus-visible {
 .welcome-words, .welcome-start { opacity: calc(1 - var(--aside)); }
 .welcome-words { translate: 0 calc(var(--aside) * -5rem); }
 .welcome-start { translate: 0 calc(var(--aside) * 5rem); }
-.banderitas, .stage::before, .stage::after { translate: 0 calc(var(--aside) * -130%); }
 .stage .parol-left { translate: calc(var(--aside) * -160%) calc(var(--aside) * -90%); }
 .stage .parol-right { translate: calc(var(--aside) * 160%) calc(var(--aside) * -90%); }
 .corner-leaves { translate: calc(var(--aside) * -70%) calc(var(--aside) * 60%); }
 .corner-leaves-right { translate: calc(var(--aside) * 70%) calc(var(--aside) * 60%); }
 /* While you scroll, the scenery holds still so the walk stays smooth. */
-.is-walking :is(.clouds, .banderitas, .parol, .corner-leaves, .petals i) { animation-play-state: paused; }
+.is-walking :is(.clouds, .parol, .corner-leaves, .petals i) { animation-play-state: paused; }
 .has-walk :is(.welcome-words, .welcome-start) { will-change: transform; }
-.is-cleared :is(.welcome-words, .welcome-start, .petals, .parol, .banderitas) { visibility: hidden; }
+.is-cleared :is(.welcome-words, .welcome-start, .petals, .parol) { visibility: hidden; }
 
-.banderitas {
-  position: absolute;
-  top: -6px;
-  right: 0;
-  left: 0;
-  height: 84px;
-  background: url("../assets/banderitas.svg") center top / 350px auto repeat-x;
-  transform-origin: 50% 0;
-  animation: flutter 5s ease-in-out infinite;
-}
-
+/* The parols hang from the top edge on a string, and turn a little in the wind. */
 .parol {
   position: absolute;
   z-index: 1;
-  top: 4.4rem;
-  width: 84px;
+  top: 0;
+  width: 88px;
+  padding-top: 3.3rem;
   transform-origin: 50% 0;
-  animation: sway 5s ease-in-out infinite;
+  animation: parol 6s ease-in-out infinite;
+  pointer-events: none;
 }
+.parol::before { content: ""; position: absolute; top: 0; left: calc(50% - 1px); width: 2px; height: 3.4rem; background: #55301D; }
+.parol img { display: block; width: 100%; height: auto; }
+.dark .parol img { filter: drop-shadow(0 0 12px rgb(255 190 70 / 0.75)); }
 
 .parol-left { left: 0.3rem; }
 .parol-right { right: 0.3rem; animation-delay: -2.1s; }
@@ -434,20 +434,6 @@ button:focus-visible {
 .petals i:nth-child(4) { left: 90%; animation-duration: 19s; animation-delay: 8s; }
 
 .welcome-words { position: relative; padding: 4.6rem 1rem 0; text-align: center; }
-
-/* The strings the parols hang from */
-.stage::before,
-.stage::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: calc(0.3rem + 41px);
-  width: 2px;
-  height: 4.6rem;
-  background: var(--brown);
-}
-
-.stage::after { right: calc(0.3rem + 41px); left: auto; }
 
 /* The name: cream letters standing on one dark, chunky base */
 .logo {
@@ -584,10 +570,7 @@ button:focus-visible {
 
 /* Short phones: shrink things so the hint to scroll stays in view */
 @media (max-height: 760px) {
-  .banderitas { background-size: 280px auto; }
-  .parol { top: 3.6rem; width: 66px; }
-  .stage::before { left: calc(0.3rem + 32px); height: 3.8rem; }
-  .stage::after { right: calc(0.3rem + 32px); height: 3.8rem; }
+  .parol { width: 70px; }
   .welcome-words { padding-top: 3.9rem; }
   .logo { margin-bottom: 0.4rem; font-size: 4rem; }
   .word::before { -webkit-text-stroke-width: 14px; }
@@ -916,8 +899,8 @@ dialog p { overflow-wrap: anywhere; }
 
 /* ---------- Movements ---------- */
 @keyframes sway { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes parol { 0%, 100% { transform: perspective(600px) rotate(-3deg) rotateY(-24deg); } 50% { transform: perspective(600px) rotate(3deg) rotateY(24deg); } }
 @keyframes sway-little { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 2deg; } }
-@keyframes flutter { 0%, 100% { transform: skewX(-1.5deg); } 50% { transform: skewX(1.5deg) scaleY(1.04); } }
 @keyframes plant-sway { 0%, 100% { transform: skewX(-1.6deg); } 50% { transform: skewX(1.6deg); } }
 @keyframes float { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
 @keyframes nod { 0%, 100% { translate: 0 -3px; opacity: 0.55; } 50% { translate: 0 4px; opacity: 1; } }
@@ -982,8 +965,7 @@ dialog p { overflow-wrap: anywhere; }
   .ribbon { font-size: 1.5rem; }
   .yard { width: 44rem; max-height: 32rem; }
   .yard-house { width: 100%; }
-  .parol { top: 2.6rem; width: 104px; }
-  .stage::before, .stage::after { display: none; }
+  .parol { width: 150px; padding-top: 1.5rem; }
   .stage .parol-left { left: max(2rem, 50% - 34rem); }
   .stage .parol-right { right: max(2rem, 50% - 34rem); }
   .welcome-start { padding-top: 1rem; }

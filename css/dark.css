@@ -44,12 +44,12 @@
 
 /* ---------- First page ---------- */
 .dark .stage { background: linear-gradient(#0B1230, #1B2350 42%, #3A3A6B 68%); }
-.dark .stage > :is(.clouds, .banderitas, .corner-leaves, .petals), .dark .lawn { filter: brightness(0.5); }
+.dark .stage > :is(.clouds, .corner-leaves, .petals), .dark .lawn { filter: brightness(0.5); }
 .dark .welcome-start { text-shadow: 0 1px 3px #0B1230, 0 0 6px #0B1230; }
 .dark .come-in::after { border-color: var(--coral); }
 .dark .door-wait { background: var(--paper); }
 
-/* ---------- The yard and the shared notes ---------- */
+/* ---------- The yard ---------- */
 .dark .shared-yard { background: #24402F; }
 .dark .yard-sky { background: linear-gradient(#0F1840, #37406F 80%); }
 .dark .yard-sky > *, .dark .pet { filter: brightness(0.55); }
@@ -57,7 +57,6 @@
 .dark .plot { color: #F8E7C9; }
 .dark .plot-sign { color: #4F2B1B; background: #E8D3AC; }
 .dark .plot-plant { filter: brightness(0.85); }
-.dark .note { filter: brightness(0.86); }
 
 /* ---------- The corners ---------- */
 .dark .sala-list a { border-color: #7D5A48; }

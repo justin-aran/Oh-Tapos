@@ -13,11 +13,8 @@ const Sala3D = (() => {
     { name: "bilao", at: [0, 1.32, -0.4], tap: [1.1, 0.45, 1], middle: [0, 1, -0.4] },
     { name: "sounds", at: [-2.88, 1.45, -3.0], tap: [0.8, 0.6, 0.4], middle: [-2.88, 1.05, -3.05] },
     { name: "window", at: [0, 1.85, -3.3], tap: [2.4, 1.3, 0.2], middle: [0, 1.7, -3.4] },
-    { name: "jar", at: [2.07, 1.3, -2.95], tap: [0.6, 0.45, 0.55], middle: [2.07, 1.06, -3] },
-    { name: "rice", at: [3.5, 1.14, -2.9], tap: [0.6, 1, 0.6], middle: [3.55, 0.5, -2.95] },
     { name: "calendar", at: [3.85, 2.24, -0.5], tap: [0.2, 0.8, 0.6], middle: [3.95, 1.74, -0.5] },
     { name: "letter", at: [3.55, 1.0, -0.85], tap: [0.8, 0.3, 0.7], middle: [3.6, 0.85, -0.85] },
-    { name: "coins", at: [3.6, 1.28, 0.02], tap: [0.6, 0.5, 0.6], middle: [3.6, 1, 0.02] },
     // These open right here, instead of going to a page (sala3d-cabinets.js)
     { name: "cabinet", at: [-2.5, 0.62, -2.7], tap: [1.56, 0.54, 0.1], middle: [-2.5, 0.46, -2.76] },
     { name: "aparador", at: [2.35, 0.6, -2.7], tap: [1.3, 0.78, 0.1], middle: [2.35, 0.45, -2.76] },
@@ -26,7 +23,7 @@ const Sala3D = (() => {
   // Big things that can hide other things behind them: the lowest and highest corner.
   const HIDERS = [
     { name: "table", piece: "table", from: [-1.15, 0.7, -1.0], to: [1.15, 0.84, 0.2] },
-    { name: "jar", piece: "aparador", from: [1.68, 0, -3.35], to: [3.02, 0.88, -2.85] },
+    { name: "aparador", piece: "aparador", from: [1.68, 0, -3.35], to: [3.02, 0.88, -2.85] },
     { name: "videoke", piece: "videoke", from: [-3.9, 0, -1.1], to: [-3.12, 1.92, -0.08] }
   ];
 
@@ -48,7 +45,7 @@ const Sala3D = (() => {
   let yard = null;        // the house seen from outside, once it is ready
   let movers = null;      // moves the furniture (sala3d-move.js)
   let isMoving = false;   // true while you rearrange the sala
-  let target = null;      // the furniture you could pick up now
+  let target = null;      // the furniture whose name is shown
   let hovered = null;     // the thing under the dot in the middle (computers)
   let nearest = null;
   let isOpen = false;     // true while the 3D sala or yard is the page being shown
@@ -89,6 +86,8 @@ const Sala3D = (() => {
       }
       await build();
       state = "ready";
+      // Pictures of buttons that are not on the screen yet, so they never appear blank
+      ["rotate.svg", "rotate-left.svg", "button.svg", "furniture.svg"].forEach((name) => { new Image().src = `assets/${name}`; });
     } catch (error) {
       state = "failed";
     }
@@ -166,7 +165,7 @@ const Sala3D = (() => {
       thing.box.updateMatrixWorld();
       thing.box.thing = thing;
     });
-    movers = Move3D.make({ room, play, cat, things: PLACES, hiders: HIDERS, me, save(places) { data.house.places = places; saveData(); } });
+    movers = Move3D.make({ scene, room, play, cat, things: PLACES, hiders: HIDERS, me, save(places) { data.house.places = places; saveData(); } });
     if (Object.keys(data.house.places).length) movers.stand(data.house.places);
     // Let the graphics chip get ready in the background before anything is drawn.
     room.setDark(data.dark ? 1 : 0);
@@ -262,7 +261,9 @@ const Sala3D = (() => {
     document.documentElement.classList.toggle("in-3d", isOpen);
     document.querySelectorAll(".sala-loading").forEach((words) => { words.hidden = isYard ? Boolean(garden) : state === "ready"; });
     if (screen === "sala" || isYard) find("menu").hidden = isOpen;  // the 3D places have their own menu
-    if (get("house-menu").open && !isOpen) get("house-menu").close();
+    document.documentElement.classList.toggle("in-sala", isOpen && !isYard);
+    get("move-switch").hidden = !(isOpen && !isYard && state === "ready");
+    if (get("house-menu").open) get("house-menu").close();
     letGo();
     if (isMoving && (!isOpen || isYard)) stopMoving();
     if (!isOpen) freeMouse();
@@ -524,18 +525,30 @@ const Sala3D = (() => {
     KeyW: "go", ArrowUp: "go", KeyS: "back", ArrowDown: "back", KeyA: "left", KeyD: "right",
     KeyQ: "turnLeft", ArrowLeft: "turnLeft", KeyR: "turnRight", ArrowRight: "turnRight"
   };
+  // The three buttons in the corner have a key too, because the cursor is hidden in the room.
+  const CORNER = {
+    KeyL: () => get("light-switch").click(),
+    KeyM: () => get("music-switch").click(),
+    KeyF: () => { if (!get("move-switch").hidden) get("move-switch").click(); }
+  };
   addEventListener("keydown", (event) => {
-    if (!isOpen || document.querySelector("dialog[open]") || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!isOpen || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (get("house-menu").open && !get("question").open) {  // the settings: Esc closes them, and the corner keys still work
+      if (event.code === "Escape" && performance.now() - openedAt > 300) { event.preventDefault(); get("house-menu").close(); }
+      else if (!event.repeat) CORNER[event.code]?.();
+      return;
+    }
+    if (document.querySelector("dialog[open]")) return;
     if (event.code === "Escape") {
       event.preventDefault();
       openMenu();
       return;
     }
+    if (CORNER[event.code]) { if (!event.repeat) CORNER[event.code](); return; }
     lockMouse();
     if (isMoving) {
       if (event.code === "Enter" || event.code === "NumpadEnter") { event.preventDefault(); stopMoving(); return; }
-      if (event.code === "KeyE" && !event.repeat) pickOrPut(...middle());
-      if (event.code === "KeyR" && movers.held) { if (!event.repeat) movers.turn(); return; }
+      if (event.code === "KeyR") { if (!event.repeat) rotate(event.shiftKey ? 1 : -1); return; }
     } else if (event.code === "KeyE" && !event.repeat) {
       if (where === "sala" && cat?.held) cat.drop(me);
       else if (nearest) use(nearest);
@@ -596,7 +609,7 @@ const Sala3D = (() => {
   const isLocked = () => document.pointerLockElement === page;
   const hasDialog = () => Boolean(document.querySelector("dialog[open]"));
   function lockMouse() {
-    if (!usesDot || !isOpen || isLocked() || hasDialog() || !page.requestPointerLock) return;
+    if (!usesDot || !isOpen || isMoving || isLocked() || hasDialog() || !page.requestPointerLock) return;
     try {
       Promise.resolve(page.requestPointerLock()).catch(() => {});  // too early: the next click or key tries again
     } catch (error) { /* the same */ }
@@ -604,29 +617,36 @@ const Sala3D = (() => {
   function freeMouse() {
     if (isLocked()) document.exitPointerLock();
   }
-  function showSwitches() {
-    get("menu-lights").textContent = t(data.dark ? "lightsOff" : "lightsOn");
-    get("menu-music").textContent = t(data.music ? "musicOn" : "musicOff");
-  }
+  let openedAt = 0;
   function openMenu() {
+    if (get("house-menu").open) return;
     letGo();
-    showSwitches();
-    get("menu-hush").hidden = get("hush").hidden;
-    get("menu-plant").hidden = where !== "yard";
-    get("menu-move").hidden = where !== "sala" || !movers;
-    get("menu-move").textContent = t(isMoving ? "moveDone" : "moveThings");
-    get("menu-back").hidden = where !== "sala" || !Object.keys(data.house.places).length;
-    get("menu-more").hidden = where !== "yard" || get("garden-more").hidden;
-    if (!get("house-menu").open) get("house-menu").showModal();
+    drawPlaces(where === "yard");
+    get("controls").replaceChildren(...WORDS[isPhone ? "controlsTouch" : "controlsKeys"]
+      .filter(([, what]) => where === "sala" || !/cat/.test(press + what))
+      .flatMap(([press, what]) => [make("dt", "", press), make("dd", "", what)]));
+    get("menu-hush-row").hidden = get("hush").hidden;
+    get("menu-yard").hidden = where !== "yard";
+    get("menu-more").hidden = get("garden-more").hidden;
+    showMotion();
+    openedAt = performance.now();
+    // Not a "modal" window, so the buttons in the corner can still be pressed.
+    get("house-menu").show();
+    get("house-menu").scrollTop = 0;
+    document.querySelector("main").inert = true;
   }
+  const showMotion = () => get("menu-motion").setAttribute("aria-checked", String(!data.still));
+  get("house-menu").addEventListener("close", () => { document.querySelector("main").inert = false; });
+  get("house-shade").addEventListener("click", () => get("house-menu").close());
   // Esc gives the cursor back. The browser does that part, then the menu opens.
   document.addEventListener("pointerlockchange", () => {
-    if (!isLocked() && isOpen && !hasDialog()) openMenu();
+    if (isLocked() && isMoving) freeMouse();  // it was asked for just before
+    if (!isLocked() && isOpen && !isMoving && !hasDialog()) openMenu();
   });
   document.addEventListener("close", () => setTimeout(lockMouse), true);  // after any window closes
 
   const press = { since: 0, last: -1000, grabs: false };
-  const isDotMouse = (event) => usesDot && isOpen && event.pointerType === "mouse" && !hasDialog() && (isLocked() || event.target === canvas);
+  const isDotMouse = (event) => usesDot && isOpen && !isMoving && event.pointerType === "mouse" && !hasDialog() && (isLocked() || event.target === canvas);
   const middle = () => [size[0] / 2, size[1] / 2];
   addEventListener("pointermove", (event) => {
     if (!isDotMouse(event)) return;
@@ -638,7 +658,7 @@ const Sala3D = (() => {
     if (!isDotMouse(event) || event.button !== 0) return;
     lockMouse();
     press.since = event.timeStamp;
-    press.grabs = where === "sala" && !isMoving && !cat.held && thingAt(...middle()) === cat.thing;
+    press.grabs = where === "sala" && !cat.held && thingAt(...middle()) === cat.thing;
   });
   addEventListener("pointerup", (event) => {
     if (!isDotMouse(event) || event.button !== 0 || !press.since) return;
@@ -659,16 +679,21 @@ const Sala3D = (() => {
   // ---------- Drag to look, tap to open ----------
   const eye = { finger: null, x: 0, y: 0, moved: 0, since: 0, onCat: false };
   canvas.addEventListener("pointerdown", (event) => {
-    if (!isOpen || eye.finger !== null || (usesDot && event.pointerType === "mouse")) return;
+    if (!isOpen || eye.finger !== null || (usesDot && !isMoving && event.pointerType === "mouse")) return;
     Object.assign(eye, { finger: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, since: event.timeStamp, onCat: where === "sala" && !isMoving && !cat.held && thingAt(event.clientX, event.clientY) === cat.thing });
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add("is-looking");
+    if (isMoving) grab(event.clientX, event.clientY);
   });
   canvas.addEventListener("pointermove", (event) => {
-    if (event.pointerId !== eye.finger) return;
+    if (event.pointerId !== eye.finger) {
+      if (isMoving) hover = [event.clientX, event.clientY];
+      return;
+    }
     const x = event.clientX - eye.x, y = event.clientY - eye.y;
     Object.assign(eye, { x: event.clientX, y: event.clientY, moved: eye.moved + Math.abs(x) + Math.abs(y) });
     if (eye.moved <= 6) return;
+    if (movers?.held) { pointAt(eye.x, eye.y); movers.drag(pointer.ray); return; }
     // A finger that started on the cat carries it. Your other hand can walk.
     if (eye.onCat) cat.lift("drag");
     if (cat?.held === "drag") return;
@@ -681,6 +706,12 @@ const Sala3D = (() => {
     eye.finger = null;
     canvas.classList.remove("is-looking");
     const isTap = name === "pointerup" && eye.moved <= 6 && event.timeStamp - eye.since < 500;
+    if (isMoving) {
+      if (movers.held) { movers.put(); Sound.footstep("wood"); }
+      else if (isTap) movers.choose(null);  // a tap on nothing
+      showMoving();
+      return;
+    }
     if (cat?.held === "drag") {
       cat.drop(me);
       if (isTap) cat.pet();  // a slow phone may lift it before it notices your tap
@@ -713,7 +744,6 @@ const Sala3D = (() => {
     return hit?.object.thing ?? null;
   }
   function tap(x, y) {
-    if (isMoving) { pickOrPut(x, y); return; }
     if (where === "sala" && cat.held) {  // puts the cat down right there
       pointAt(x, y);
       cat.drop(me, pointer.ray);
@@ -725,52 +755,77 @@ const Sala3D = (() => {
   }
 
   // ---------- Moving the furniture ----------
+  // The cursor comes back here, so you can drag things and press the buttons.
+  let hover = null;  // where the mouse is, if it presses nothing
   function startMoving() {
     if (where !== "sala" || !movers) return;
     if (seat) stand();
     cat.drop(me);
     isMoving = true;
-    nearest = null;
+    letGo();
+    freeMouse();
+    hover = nearest = hovered = null;
     title.show("");
     showMoving();
   }
   function stopMoving() {
-    movers.put();
+    if (movers.held) movers.put();
+    movers.choose(null);
     isMoving = false;
     target = nearest = null;
+    canvas.classList.remove("is-over");
     title.show("");
     showMoving();
+    lockMouse();
   }
-  function pickOrPut(x, y) {
-    if (movers.held) movers.put();
-    else {
-      pointAt(x, y);
-      const piece = movers.seen(pointer);
-      if (piece) movers.pick(piece);
-    }
-    Sound.footstep("wood");
+  function grab(x, y) {
+    pointAt(x, y);
+    const found = movers.seen(pointer);
+    if (!found) return;
+    movers.pick(found.piece, pointer.ray, found.point);
     showMoving();
   }
-  function showMoving() {
-    get("walk-ui").classList.toggle("is-moving", isMoving);
-    get("moving-text").textContent = t(`${movers.held ? "holding" : "moving"}${isPhone ? "Touch" : "Keys"}`);
-    get("moving-turn").hidden = !movers.held;
+  function rotate(way) {
+    if (!movers.chosen) return;
+    if (movers.rotate(way)) Sound.footstep("wood");
+    else showMessage(t("noRoomToRotate"));
+    shadowsLate = true;
   }
-  // Shows the name of the piece you point at
+  const pieceName = ({ name }) => t(`piece${name[0].toUpperCase()}${name.slice(1).replace(/\d/, "")}`);
+  function showMoving() {
+    const one = movers.chosen;
+    document.documentElement.classList.toggle("is-arranging", isMoving);
+    get("moving-text").textContent = one ? t("movingOne", { name: pieceName(one) }) : t("movingStart");
+    ["rotate-left", "rotate-right"].forEach((id) => { get(id).disabled = !one; });
+    get("moving-back").hidden = !Object.keys(data.house.places).length;
+  }
+  // Shows the name of the piece under the cursor, or of the one you chose
   function showTarget(seconds, time) {
-    pointAt(...middle());
-    const now = movers.held ? null : movers.seen(pointer);
-    get("dot").classList.toggle("is-over", Boolean(now));
+    if (hover && eye.finger === null) pointAt(...hover);
+    const now = movers.held ?? (hover && eye.finger === null ? movers.seen(pointer)?.piece : null) ?? movers.chosen;
+    canvas.classList.toggle("is-over", Boolean(now) && now !== movers.chosen || Boolean(movers.held));
     if (now !== target) {
       target = now;
-      title.show(target ? t(`piece${target.name[0].toUpperCase()}${target.name.slice(1).replace(/\d/, "")}`) : "");
+      title.show(target ? pieceName(target) : "");
     }
-    const lit = movers.held ?? target;
-    PLACES.forEach((thing) => { if (!thing.chair) room.lightUp(thing.name, lit?.has.includes(thing.name) ? 1 : 0); });
+    PLACES.forEach((thing) => { if (!thing.chair) room.lightUp(thing.name, target?.has.includes(thing.name) ? 1 : 0); });
     title.step(seconds, time, camera, target?.spot, isCalm());
   }
-  get("moving-turn").addEventListener("click", () => movers.turn());
+  get("move-switch").addEventListener("click", () => {
+    get("house-menu").close();
+    if (isMoving) stopMoving(); else startMoving();
+  });
+  get("rotate-left").addEventListener("click", () => rotate(1));
+  get("rotate-right").addEventListener("click", () => rotate(-1));
   get("moving-done").addEventListener("click", stopMoving);
+  get("moving-back").addEventListener("click", () => askFirst({
+    title: t("moveBackTitle"), text: t("moveBackText"), no: t("moveBackNo"), yes: t("moveBackYes")
+  }, () => {
+    movers.reset();
+    if (isBlocked(me.x, me.z)) Object.assign(me, { x: 0, z: ARRIVE });
+    shadowsLate = true;
+    showMoving();
+  }));
 
   // The C key picks up the cat, and puts it down again.
   function carry() {
@@ -806,27 +861,10 @@ const Sala3D = (() => {
   get("house-menu").addEventListener("click", (event) => {
     if (event.target.closest("a")) get("house-menu").close();
   });
-  get("menu-move").addEventListener("click", () => {
-    get("house-menu").close();
-    if (isMoving) stopMoving(); else startMoving();
-  });
-  get("menu-back").addEventListener("click", () => {
-    get("house-menu").close();
-    movers.reset();
-    if (seat) stand();
-    if (isBlocked(me.x, me.z)) Object.assign(me, { x: 0, z: ARRIVE });
-    shadowsLate = true;
-    if (isMoving) showMoving();
-  });
-  // The menu presses the same buttons that lie over the room on a phone.
-  Object.entries({ "menu-lights": "light-switch", "menu-music": "music-switch", "menu-hush": "hush", "menu-plant": "plant-open", "menu-more": "garden-more" }).forEach(([own, real]) => {
-    get(own).addEventListener("click", () => {
-      if (own === "menu-plant" || own === "menu-more") get("house-menu").close();
-      get(real).click();
-      showSwitches();
-      if (own === "menu-hush") get(own).hidden = true;
-    });
-  });
+  get("menu-plant").addEventListener("click", () => { get("house-menu").close(); get("plant-open").click(); });
+  get("menu-more").addEventListener("click", () => { get("house-menu").close(); get("garden-more").click(); });
+  get("menu-motion").addEventListener("click", () => { get("motion").click(); showMotion(); });
+  get("menu-hush").addEventListener("click", () => { get("hush").click(); get("menu-hush-row").hidden = true; });
 
   // ---------- Every frame ----------
   // Finds what you are near and looking at, and lights it up.
