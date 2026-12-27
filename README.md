@@ -6,7 +6,7 @@
 
 *A small bahay kubo on the internet, where the New Year never quite ends.*
 
-![The sala: a warm wooden room with a table, a capiz lamp, banderitas and grapes under the table](docs/sala.jpg)
+![The sala: a warm wooden room with a table, a capiz lamp, a parol and grapes under the table](docs/sala.jpg)
 
 </div>
 
@@ -23,7 +23,7 @@ There is a bilao on the table, a videoke machine that scores everyone too kindly
 | **Under the table** | Eat 12 grapes and play Never Have I Ever |
 | **The videoke** | Pick a song from the songbook and get your score |
 | **The radio** | Press torotot, kwitis, taho, balut and eight more |
-| **The cookie tin, the rice bin and the coins** | Share little wins, blessings and achievements |
+| **The calendar** | Read about a Filipino tradition for every month |
 | **The letter** | Write to someone, or to yourself, for a day in the future |
 | **The cat** | Pet it. Pick it up. Put it on the table. It does not mind |
 
@@ -56,10 +56,15 @@ Everyone who visits can plant a resolution. It starts as a sprout, and grows as 
 | Open something | Tap it | Point the dot at it and double-click, or press `E` |
 | Sit on a chair | Tap it. Walk to stand up | Double-click it. Walk to stand up |
 | Carry the cat | Drag it | Hold the button on it, or press `C` near it |
-| Move the furniture | **Menu**, then **Move the furniture**. Tap to pick up and put down | `Esc`, then **Move the furniture**. Double-click to pick up and put down, `R` to turn |
-| Settings and menu | **Menu**, bottom right | `Esc` |
+| Lights and music | The lamp and the note, top right | `L` and `M` |
+| Move the furniture | **Furniture**, top right | `F` |
+| Settings | **Menu**, bottom right | `Esc` |
 
-The lamp in the corner turns off the lights. The note beside it turns off the music. On the About page you can stop all the animations. If a device cannot show 3D, it gets a simple list of the whole house instead.
+### Make the sala yours
+
+Press **Furniture** and the cursor comes back. Drag the table, the videoke, the radio, the chairs or the plants anywhere there is room. Tap a piece first, then use the two **Rotate** buttons (or `R`). Press **Done** when you like it. Your sala stays that way in your browser, and **Put everything back** undoes it all.
+
+The settings have a shortcut to every part of the house, a switch that stops the animations, and the list of controls. If a device cannot show 3D, it gets a simple list of the whole house instead.
 
 ## Run it yourself
 
@@ -95,7 +100,7 @@ There are no sound files. The browser makes every sound itself, from the meow to
 ## Privacy and safety
 
 - There are no accounts, ads or trackers. Your discoveries and settings stay in your own browser.
-- What you post in the yard, tin, rice bin or coins is public. Please do not post anything private.
+- What you plant in the yard is public. Please do not post anything private.
 - A letter sent by email waits in the site owner's private Google Sheet, and is erased once it is sent.
 - Videoke songs play from YouTube, which only loads after you pick one.
 - Posts are always shown as plain words, never as code. The page only loads its own files, the owner's Google script and YouTube videos.

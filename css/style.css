@@ -63,7 +63,7 @@
 
 /* ---------- Basics ---------- */
 /* Keeps the bottom menu from covering whatever the keyboard lands on */
-/* The cursor is a kwitis, a New Year rocket. Its tip points, and over buttons it is lit. */
+/* The usual arrow, in the colors of the house. Over buttons it turns yellow. */
 html { --arrow: auto; --hand: pointer; cursor: var(--arrow); }
 @supports (cursor: image-set(url("a.png") 1x) 2 2, auto) {
   html {
@@ -606,6 +606,7 @@ button:focus-visible {
 .page > .sign { margin: 0; }
 /* Leaves room for the light switch in the corner */
 .page > .sign:first-child { max-width: calc(100% - 76px); }
+@media (max-width: 699px) { .page > .back + .sign { max-width: calc(100% - 64px); } }
 
 /* A wooden signpost that points the way back */
 .back {

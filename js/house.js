@@ -54,7 +54,7 @@ const THING_PICTURES = {
 };
 function drawPlaces(isYard) {
   const names = ["bilao", ...THINGS.filter((name) => name !== "bilao" && !(isYard && name === "window"))];
-  if (isYard) names.unshift("sala");
+  if (isYard) names.splice(1, 0, "sala");
   find("house-list").replaceChildren(...names.map((name) => {
     const link = name === "sala" ? make("a", "", t("menuSala")) : thingLink(name);
     if (name === "sala") link.href = "#sala";

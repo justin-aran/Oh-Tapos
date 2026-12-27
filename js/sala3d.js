@@ -86,8 +86,6 @@ const Sala3D = (() => {
       }
       await build();
       state = "ready";
-      // Pictures of buttons that are not on the screen yet, so they never appear blank
-      ["rotate.svg", "rotate-left.svg", "button.svg", "furniture.svg"].forEach((name) => { new Image().src = `assets/${name}`; });
     } catch (error) {
       state = "failed";
     }
@@ -252,6 +250,15 @@ const Sala3D = (() => {
 
   // ---------- Which sala to show ----------
 
+  // Pictures of the settings and buttons, fetched before you need them so they never appear blank
+  let isFetched = false;
+  function fetchPictures() {
+    if (isFetched) return;
+    isFetched = true;
+    ["paper.svg", "paper-dark.svg", "rotate.svg", "rotate-left.svg", "button.svg", "button-quiet.svg", ...Object.values(THING_PICTURES)]
+      .forEach((name) => { new Image().src = `assets/${name}`; });
+  }
+
   // Called whenever a screen opens, and after a change of season.
   function refresh() {
     const { screen } = currentPlace();
@@ -259,6 +266,7 @@ const Sala3D = (() => {
     const isYard = screen === "home";
     isOpen = (screen === "sala" || isYard) && wanted;
     document.documentElement.classList.toggle("in-3d", isOpen);
+    if (isOpen) fetchPictures();
     document.querySelectorAll(".sala-loading").forEach((words) => { words.hidden = isYard ? Boolean(garden) : state === "ready"; });
     if (screen === "sala" || isYard) find("menu").hidden = isOpen;  // the 3D places have their own menu
     document.documentElement.classList.toggle("in-sala", isOpen && !isYard);

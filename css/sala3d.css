@@ -193,6 +193,7 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 .rotate button:active { translate: 0 2px; }
 .rotate button:disabled { opacity: 0.4; cursor: var(--arrow); }
 .moving-tools .button { min-width: 0; width: 100%; margin: 0; }
+@media (max-width: 380px) { .rotate span { display: none; } }
 
 @media not all and (pointer: coarse) {
   /* No cursor in the room, only a dot. Esc opens the menu, which has these buttons. */
@@ -217,7 +218,7 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 .house-shade { display: none; }
 .house-shade:has(+ .house-menu[open]) { position: fixed; z-index: 5; inset: 0; display: block; background: rgb(63 32 19 / 0.6); }
 .dark .house-shade { background: rgb(10 7 12 / 0.7); }
-.house-menu { position: fixed; z-index: 5; inset: 88px 0 12px; width: min(50rem, calc(100% - 1rem)); height: fit-content; max-height: calc(100dvh - 100px); margin: auto; padding: 0.25rem 0.5rem 0.75rem; overflow: auto; overscroll-behavior: contain; }
+.house-menu { position: fixed; z-index: 5; inset: 88px 0 12px; width: min(50rem, calc(100% - 1rem)); height: fit-content; max-height: calc(100dvh - 100px); margin: auto; padding: 0.25rem 0.5rem 0.75rem; overflow: auto; overscroll-behavior: contain; background: var(--paper) padding-box; }
 .house-top { display: flex; align-items: center; justify-content: space-between; }
 .house-top h2 { margin: 0; font-size: 2.2rem; }
 .house-menu section { margin-top: 1.6rem; }
@@ -226,7 +227,8 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 .house-yard[hidden], .options [hidden] { display: none; }
 
 .places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
-.places a { display: flex; gap: 0.7rem; align-items: center; min-height: 64px; padding: 0.4rem 0.7rem; border: 2.5px solid #C79B6B; border-radius: 14px; background: #FFF9EA; color: var(--ink); font: 600 1.25rem/1.15 var(--heading-font); letter-spacing: 0.02em; text-decoration: none; }
+.places li:first-child { grid-column: span 2; }  /* the main game */
+.places a { display: flex; box-sizing: border-box; height: 100%; gap: 0.7rem; align-items: center; min-height: 64px; padding: 0.4rem 0.7rem; border: 2.5px solid #C79B6B; border-radius: 14px; background: #FFF9EA; color: var(--ink); font: 600 1.25rem/1.15 var(--heading-font); letter-spacing: 0.02em; text-decoration: none; }
 .places a:hover { border-color: var(--brown); background: #FFE4A3; }
 .places img { flex: none; width: 40px; height: 40px; object-fit: contain; }
 .places img.icon { image-rendering: pixelated; }
@@ -248,7 +250,7 @@ html:has(.loader p:empty) nav { visibility: hidden; }
   .places { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .controls { grid-template-columns: max-content 1fr max-content 1fr; }
 }
-@media (max-width: 380px) { .places a { gap: 0.4rem; padding-inline: 0.45rem; font-size: 1.1rem; } .places img { width: 32px; height: 32px; } }
+@media (max-width: 420px) { .house-menu { padding-inline: 0; } .places { gap: 0.6rem; } .places a { gap: 0.45rem; padding-inline: 0.5rem; font-size: 1.15rem; overflow-wrap: normal; } .places img { width: 32px; height: 32px; } }
 
-.sala .home-below { padding-top: 6rem; }
+.sala .home-below { padding-top: 8.2rem; }
 .sala #retry-3d { margin-block: 1rem 1.75rem; }

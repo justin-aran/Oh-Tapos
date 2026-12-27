@@ -49,8 +49,8 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 
 ## Check before sharing the link
 
-- [ ] The "Test mode" note is gone from the yard, little wins, blessings and achievements.
-- [ ] Post something on your phone, and see it on your computer. Then take it back.
+- [ ] The "Test mode" note is gone from the yard.
+- [ ] Plant something on your phone, and see it on your computer. Then take it back.
 - [ ] A post with a bad word or a link is turned away.
 - [ ] A letter dated tomorrow arrives in your email the next morning. Look in spam too.
 - [ ] You know how to delete a post in the Sheet (see `google/SETUP.md`).
@@ -62,7 +62,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The 3D sala: on a phone, the joystick walks and dragging looks around. On a computer, there is no cursor: moving the mouse looks around, double-clicking opens what the dot points at, and `Esc` opens the settings. Tap a chair to sit, and walk to stand up.
 - [ ] Walking up to a thing turns its green outline yellow and shows its name. Tapping the thing opens it.
 - [ ] The cat in the sala: tap to pet it, and drag it onto the table. You never get stuck on it.
-- [ ] **Menu**, then **Move the furniture**: you can pick up the table, turn it, put it down, and it is still there after refreshing. **Put everything back** undoes it.
+- [ ] **Furniture**, top right (or the `F` key): you can drag the table, rotate it and press **Done**, and it is still there after refreshing. **Put everything back** undoes it.
 - [ ] The yard is in 3D. You can walk, tap a sign to read it, and see your own plant grow after you plant it.
 - [ ] After loading, the flight to the house starts by itself. The wind can be heard during that zoom, or during the walk through the door, whichever comes after the first tap.
 - [ ] The copyright words on the About page (in `js/words.js`) and in `LICENSE.md` say what you want. You can put your own name there.
@@ -77,7 +77,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The QR code uses the address the site is opened from. If your address is not `justin-aran.github.io/TinyYear`, also change `SITE_ADDRESS` at the top of `js/picture.js`. That one is only used for pictures made on your own computer.
 - [ ] Videoke: a song plays, and **Open on YouTube** works. Song owners can remove a video or stop it from playing on other sites, so check the songbook now and then. The list is at the top of `js/games.js`.
 - [ ] Sounds: listen to all 12 on a real phone. Check that an iPhone in silent mode behaves the way you expect.
-- [ ] Story card: **Save picture** and **Share** both work on a phone. If a browser blocks the download, the picture is on the screen: press and hold it to save it.
+- [ ] Handaang Any-any: **Save picture** works on a phone too. If a browser blocks the download, the picture is on the screen: press and hold it to save it.
 - [ ] On the About page, **Stop animations** stops all movement, and **Play animations** brings it back.
 - [ ] On the About page, **Save a copy** downloads a file, and **Restore a copy** brings it back. Try this on the iPhone too.
 - [ ] Adding `?today=2027-12-01` to the online address does **nothing**. It only works on your own computer.

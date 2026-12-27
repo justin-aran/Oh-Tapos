@@ -3,7 +3,7 @@
 // as they are: the site fills them in.
 
 const WORDS = {
-  welcomeQuestion: "Every mix gets a reaction!",
+  welcomeQuestion: "Tita + Tupperware = trouble",
   scrollIn: "Scroll to come in",
   comeIn: "Come in",
   welcomeNote: "No account needed. Come in, play, and share something good.",
@@ -92,7 +92,7 @@ const WORDS = {
   rotateRight: "Rotate right",
   noRoomToRotate: "There is no room to rotate it here.",
   movingStart: "Drag any furniture to a new place.",
-  movingOne: "{name}: drag to move it, or rotate it below.",
+  movingOne: "{name}: drag to move, or rotate.",
   pieceTable: "Table",
   pieceVideoke: "Videoke",
   pieceRadio: "Radio",

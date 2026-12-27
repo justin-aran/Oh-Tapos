@@ -6,7 +6,7 @@ This covers the original parts of this project: the code, the writing, the drawi
 
 You are welcome to visit the site, share its link, and post pictures of it. Please ask first if you want to copy, change, sell or publish any part of it as your own.
 
-What visitors write in the yard, the tin, the rice bin and the coins belongs to the people who wrote it.
+What visitors write in the yard belongs to the people who wrote it.
 
 ## Things made by others
 
