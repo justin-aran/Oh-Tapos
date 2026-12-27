@@ -3,7 +3,7 @@
 // as they are: the site fills them in.
 
 const WORDS = {
-  welcomeQuestion: "Tita + Tupperware = trouble",
+  welcomeQuestion: "Kain na.\nMay natira pang shanghai.",
   scrollIn: "Scroll to come in",
   comeIn: "Come in",
   welcomeNote: "No account needed. Come in, play, and share something good.",

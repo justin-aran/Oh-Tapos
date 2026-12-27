@@ -989,8 +989,9 @@ dialog p { overflow-wrap: anywhere; }
   .petals { display: none; }
 }
 
-/* Very small phones: the ribbon stays on one line */
-@media (max-width: 380px) { .ribbon { border-inline-width: 34px; font-size: min(1.25rem, 5.6vw); white-space: nowrap; } }
+/* On phones, the line break written in words.js (\n) is used. Very small phones get a narrower ribbon. */
+@media (max-width: 480px) { .welcome .ribbon { padding-block: 6px 7px; line-height: 1.12; white-space: pre-line; } }
+@media (max-width: 380px) { .ribbon { border-inline-width: 34px; font-size: min(1.25rem, 5.6vw); } }
 
 /* A picture to save. Here, pressing and holding must work. */
 .saved { max-height: calc(100% - 1.5rem); overflow: auto; text-align: center; }
