@@ -31,7 +31,7 @@ const TinyStorage = (() => {
       letter: null,
       still: false,   // true if animations are turned off
       dark: false,    // true in dark mode, with the lights of the sala off
-      music: true,    // the quiet guitar and voices in the background
+      music: true,    // the ukulele tune and voices in the background
       steps: true,    // the sound of your steps in 3D
       look: 3,        // how fast you look around in 3D, from 1 to 5
       house: emptyHouse(),

@@ -12,7 +12,7 @@
 
 The gate is open and the dog has already seen you. Leave your tsinelas by the door and come in.
 
-There is a bilao on the table, a videoke machine that scores everyone too kindly, and a cat who will let you carry it. Someone is playing the guitar. In the next room people are talking, but you can never quite make out what they say. It is probably about you.
+There is a bilao on the table, a videoke machine that scores everyone too kindly, and a cat who will let you carry it. Someone is playing the ukulele, someone else is whistling along. In the next room people are talking, but you can never quite make out what they say. It is probably about you.
 
 ## What is in the house
 
@@ -93,7 +93,7 @@ js/sala3d*.js        the 3D house, yard, cat and garden
 js/sounds.js         the sounds, made by the browser
 js/handaan-guests.js the guests who knock while you play
 js/handaan-sounds.js the sounds of Handaang Any-any
-js/music.js          the guitar and the people in the next room
+js/music.js          the ukulele, the whistling and the people in the next room
 js/share.js          sends and gets posts
 assets/data/         the things you mix and what comes out (spoilers!)
 google/              the small helper that keeps posts and sends letters
