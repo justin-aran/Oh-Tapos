@@ -979,7 +979,16 @@ const Room3D = (() => {
       for (let i = 0; i < 5; i++) b.ball("#FFFFFF", 0.04, Math.sin(i * 1.257) * 0.055, 0.07 + Math.cos(i * 1.257) * 0.055, 0.036, { size: [1, 1, 0.2], line: false });
       b.ball(MANGO, 0.025, 0, 0.07, 0.042, { size: [1, 1, 0.3], line: false });
     });
-    frame(-3.1, 1.85, -3.36, 0);
+    // The one who made this site. Clicking the picture opens #maker.
+    b.thing("maker", () => b.box(DARK, 0.56, 0.68, 0.05, -3.1, 1.95, -3.36));
+    const portrait = belongs(surface(new T.PlaneGeometry(0.46, 0.575), new T.MeshBasicMaterial({ color: "#F7E6BF" }), -3.1, 1.95, -3.33), "maker");
+    const photo = new Image();
+    photo.onload = () => {
+      portrait.material.map = paint(480, 600, (c) => c.drawImage(photo, 0, 0, 480, 600));
+      portrait.material.color.set("#FFF6E8").multiplyScalar(1.35);
+      portrait.material.needsUpdate = true;
+    };
+    photo.src = "assets/maker.jpg";
     frame(3.96, 1.75, 1.5, -Math.PI / 2);
     const plant = (name, x, z, tall) => {
       piece(name, x, z);
@@ -1174,7 +1183,9 @@ const Room3D = (() => {
 
     // Colors the outline of a thing: 0 is green, 1 is yellow.
     const far = new T.Color("#35E065").multiplyScalar(0.9), close = new T.Color("#FFD23A").multiplyScalar(2.2);
-    function lightUp(name, amount) {
+    // Cabinets and drawers have no outline, except the one you are about to move.
+    function lightUp(name, amount, isMoving = false) {
+      things[name].material.visible = !(name in cabinets) || (isMoving && amount > 0);
       const { color, wide } = things[name].material.uniforms;
       color.value.copy(far).lerp(close, amount);
       wide.value = 0.0045 + 0.0025 * amount;

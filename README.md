@@ -25,6 +25,7 @@ There is a bilao on the table, a videoke machine that scores everyone too kindly
 | **The radio** | Press torotot, kwitis, taho, balut and eight more |
 | **The calendar** | Read about a Filipino tradition for every month |
 | **The letter** | Write to someone, or to yourself, for a day in the future |
+| **The picture on the wall** | Meet the one who made this place |
 | **The cat** | Pet it. Pick it up. Put it on the table. It does not mind |
 
 ## Handaang Any-any

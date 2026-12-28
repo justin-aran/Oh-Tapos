@@ -457,6 +457,7 @@
 
       <h2 data-text="aboutRightsTitle"></h2>
       <p data-text="aboutRights"></p>
+      <button class="chip" type="button" data-maker data-text="makerOpen"></button>
       <p data-text="aboutPosts"></p>
       <p data-text="aboutCredits"></p>
       </div>
@@ -534,6 +535,20 @@
     </form>
   </dialog>
 
+  <!-- Who made this site: the picture on the wall of the sala -->
+  <dialog class="maker" id="maker" aria-labelledby="maker-title">
+    <img src="assets/maker.jpg" width="480" height="600" loading="lazy" alt="" data-alt="makerPhoto">
+    <h2 id="maker-title" data-text="makerTitle"></h2>
+    <p class="maker-who" data-text="makerWho"></p>
+    <p data-text="makerWhy"></p>
+    <p data-text="makerEnd"></p>
+    <p class="maker-links">
+      <a class="chip" href="https://www.linkedin.com/in/justinjhonaran" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="chip" href="https://github.com/justin-aran" target="_blank" rel="noopener">GitHub</a>
+    </p>
+    <form method="dialog" class="actions"><button class="button button-small" autofocus data-text="close"></button></form>
+  </dialog>
+
   <!-- Planting a resolution in the yard -->
   <dialog id="planting" aria-labelledby="planting-title">
     <h2 id="planting-title" data-text="plantTitle"></h2>
@@ -590,6 +605,11 @@
       <h3 data-text="controls"></h3>
       <dl class="controls" id="controls"></dl>
     </section>
+
+    <button class="made-by" type="button" data-maker>
+      <img src="assets/maker.jpg" width="480" height="600" loading="lazy" alt="">
+      <span><b data-text="madeBy"></b><small data-text="makerOpen"></small></span>
+    </button>
 
     <p class="visitors" data-visitors hidden></p>
     <a class="plain-link" href="#about" data-text="aboutLink"></a>

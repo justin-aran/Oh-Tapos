@@ -4,6 +4,8 @@ Copyright © 2026 the maker of "Oh, Tapos?". All rights reserved.
 
 This covers the original parts of this project: the code, the writing, the drawings, the pixel icons, the 3D house and yard, the music, the sounds, and the recipes of Handaang Any-any.
 
+The photo of the maker, in `assets/maker.jpg`, is private property too. Please do not use it anywhere else.
+
 You are welcome to visit the site, share its link, and post pictures of it. Please ask first if you want to copy, change, sell or publish any part of it as your own.
 
 What visitors write in the yard belongs to the people who wrote it.

@@ -14,6 +14,7 @@ const Sala3D = (() => {
     { name: "sounds", at: [-2.88, 1.45, -3.0], tap: [0.8, 0.6, 0.4], middle: [-2.88, 1.05, -3.05] },
     { name: "window", at: [0, 1.85, -3.3], tap: [2.4, 1.3, 0.2], middle: [0, 1.7, -3.4] },
     { name: "calendar", at: [3.85, 2.24, -0.5], tap: [0.2, 0.8, 0.6], middle: [3.95, 1.74, -0.5] },
+    { name: "maker", at: [-3.1, 2.42, -3.3], tap: [0.6, 0.72, 0.12], middle: [-3.1, 1.95, -3.36] },
     { name: "letter", at: [3.55, 1.0, -0.85], tap: [0.8, 0.3, 0.7], middle: [3.6, 0.85, -0.85] },
     // These open right here, instead of going to a page (sala3d-cabinets.js)
     { name: "cabinet", at: [-2.5, 0.62, -2.7], tap: [1.56, 0.54, 0.1], middle: [-2.5, 0.46, -2.76] },
@@ -818,6 +819,7 @@ const Sala3D = (() => {
   function use(thing) {
     const { name } = thing;
     if (thing.post) showPost("yard", thing.post);
+    else if (name === "maker") find("maker").showModal();
     else if (name === "dog") garden.pet();
     else if (name === "door") location.hash = "#sala";
     else if (name === "cat") cat.pet();
@@ -904,7 +906,7 @@ const Sala3D = (() => {
       target = now;
       title.show(target ? pieceName(target) : "");
     }
-    PLACES.forEach((thing) => { if (!thing.chair) room.lightUp(thing.name, target?.has.includes(thing.name) ? 1 : 0); });
+    PLACES.forEach((thing) => { if (!thing.chair) room.lightUp(thing.name, target?.has.includes(thing.name) ? 1 : 0, true); });
     title.step(seconds, time, camera, target?.spot, isCalm());
   }
   get("move-switch").addEventListener("click", () => {
@@ -991,7 +993,7 @@ const Sala3D = (() => {
     best = hovered ?? best;
     if (best !== nearest) {
       nearest = best ?? null;
-      // Cabinets, chairs, the cat, the dog and the plants light up, but show no name.
+      // Chairs, the cat, the dog and the plants light up, but show no name. Cabinets do neither.
       const name = !nearest ? "" : where === "yard" ? (nearest.title ? t(nearest.title) : "")
         : cabinets.has(nearest.name) || nearest.chair || nearest === cat.thing ? "" : thingLabel(nearest.name);
       titleHere().show(name);

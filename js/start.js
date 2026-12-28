@@ -8,6 +8,7 @@ showWords();
 petWags();
 Music.refresh();
 Visitors.start();
+document.querySelectorAll("[data-maker]").forEach((button) => button.addEventListener("click", () => find("maker").showModal()));
 
 // The wooden buttons are first needed in the yard. Loaded now, they are there at once.
 addEventListener("load", () => ["button", "button-down"].forEach((name) => { new Image().src = `assets/${name}.svg`; }));
