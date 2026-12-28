@@ -53,6 +53,8 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] Plant something on your phone, and see it on your computer. Then take it back.
 - [ ] A post with a bad word or a link is turned away.
 - [ ] After planting, "My plants" shows your resolution (`G` on a computer), and you can take it back from there.
+- [ ] In the yard, the menu (`Esc` on a computer) has "Read as a list", with everyone's resolutions.
+- [ ] If you changed `Code.gs`: `node tools/test-code.js` says "Everything works."
 - [ ] After sealing a letter, the site offers to save a copy.
 - [ ] The letter page does not ask for an email address. (Letters by email are paused, see `google/SETUP.md`.)
 - [ ] "Take it back" and "Report" ask first. After 3 reports a post hides, and you get an email.

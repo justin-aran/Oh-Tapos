@@ -86,3 +86,4 @@
 /* ---------- The 3D sala ---------- */
 .dark .sala-3d { background: #15101C; }
 .dark .stick { opacity: 0.8; }
+.dark .day.is-marked.is-holiday { color: #FFC4B8; }

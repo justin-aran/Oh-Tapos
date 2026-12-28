@@ -6,6 +6,10 @@
         { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" }
       ]
+    },
+    {
+      "source": "/assets/(fonts|icons|voices|stims)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
     }
   ]
 }

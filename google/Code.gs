@@ -15,10 +15,13 @@ var BAD_WORDS = [
   "puta", "putang", "putangina", "tangina", "tanginamo", "taena", "tngina", "kingina", "gago", "gagu", "ulol", "bobo",
   "tarantado", "kupal", "punyeta", "pakyu", "pakshet", "pokpok", "kantot", "hindot", "jakol", "burat", "tite", "pekpek", "bayag",
   "shit", "bullshit", "bitch", "bitches", "cunt", "dick", "pussy", "whore", "slut", "asshole", "bastard", "faggot", "fag",
-  "retard", "retarded", "rape", "rapist", "porn", "kys"
+  "retard", "retarded", "rape", "rapist", "porn", "kys", "fuk", "fuq", "fck", "tranny", "chink", "kike", "inamo", "putngina", "tngna"
 ];
 // Any word that starts with one of these is turned away too.
-var BAD_STARTS = ["fuck", "motherfuck", "nigger", "nigga", "putangina", "tangina"];
+var BAD_STARTS = ["fuck", "fvck", "phuck", "fcking", "potangina", "motherfuck", "nigger", "nigga", "putangina", "tangina"];
+// Words that are only bad together, and names that only look bad
+var BAD_PHRASES = ["kill yourself", "kill urself", "tang ina", "mamatay ka ", "mamatay kayo", "kill all gay", "kill all bakla", "kill all muslim", "kill all women", "kill all black"];
+var FINE_PHRASES = ["moby dick"];
 
 // Limits, so that nobody can fill your Sheet or use up your emails
 var MOST_POSTS_HOUR = 500;
@@ -159,11 +162,20 @@ function clean(value) {
 
 // Returns what is wrong with some words, or null if they are fine.
 function problemWith(text) {
-  if (/https?:|www\.|\S@\S+\.\S|[a-z0-9-]\.(com|net|org|ph|io|co|ly|gg|me|xyz|info|shop|site|online|app|link)\b/i.test(text)) return "noLinks";
+  // Greek and Russian letters that look like ours
+  text = text.replace(/[\u03B1\u0430\u0435\u03BF\u043E\u0440\u0441\u0443\u0445\u0456\u03B9\u03C5]/g, function (letter) {
+    return "aaeoopcyxiiu"["\u03B1\u0430\u0435\u03BF\u043E\u0440\u0441\u0443\u0445\u0456\u03B9\u03C5".indexOf(letter)];
+  });
+  if (/https?:|www\.|\S@\S+\.\S|[a-z0-9-]\.(com|net|org)\b/i.test(text)) return "noLinks";
+  // Small letters only: "Exercise more.Me time" is a missing space, not a link.
+  if (/[a-zA-Z0-9-]\.(ph|io|co|ly|gg|me|xyz|info|shop|site|online|app|link)\b/.test(text)) return "noLinks";
   if (/(?:\d[\s().-]*){9,}/.test(text)) return "noNumbers";
   var swaps = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
   var plain = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[013457@$!](?=[a-z])|(?<=[a-z])[013457@$]/g, function (sign) { return swaps[sign]; });
   plain = plain.replace(/\b(?:[a-z][\s.*_-]+){2,}[a-z]\b/g, function (spaced) { return spaced.replace(/[^a-z]/g, ""); });
+  FINE_PHRASES.forEach(function (fine) { plain = plain.split(fine).join(" "); });
+  var line = " " + plain.replace(/[^a-z]+/g, " ") + " ";
+  if (BAD_PHRASES.some(function (bad) { return line.indexOf(" " + bad) >= 0; })) return "badWords";
   var words = plain.split(/[^a-z]+/);
   var isBad = words.some(function (word) {
     return [word, word.replace(/(.)\1{2,}/g, "$1"), word.replace(/(.)\1{2,}/g, "$1$1")].some(function (one) {

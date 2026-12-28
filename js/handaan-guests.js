@@ -23,7 +23,7 @@ const Guests = (() => {
   const guest = () => list.find(({ id }) => id === data.handaan.guest);
   const book = () => data.handaan.guests;
   const metAll = () => list.every(({ id }) => book()[id]);
-  const isHere = () => stage === "open";
+  const isHere = () => stage === "open" && Boolean(guest());
 
   // Someone new, that you can serve with what you have. Mostly in the order of the file.
   function choose() {
@@ -71,7 +71,7 @@ const Guests = (() => {
 
   // Every mix goes to the guest at the door. Returns true if they liked it.
   function serve(recipe) {
-    if (stage !== "open") {
+    if (!isHere()) {
       if (stage === "away" && ++mixes >= EVERY) setTimeout(knock, 900);
       return false;
     }
@@ -156,6 +156,7 @@ const Guests = (() => {
     setup(guests, lent) { list = guests; game = lent; },
     // The page of the game opens. Whoever was at the door is still there.
     arrive() {
+      if (!guest()) stage = "away";  // after "Restore a copy", they are not there anymore
       draw();
       if (stage === "away" && (guest() || game.count() >= 2)) setTimeout(knock, 1600);
     },

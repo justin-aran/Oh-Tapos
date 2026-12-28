@@ -444,6 +444,8 @@ const WORDS = {
   yardIntro: "Everyone's resolutions for the year, growing side by side.",
   pressP: "Press P",
   myPlants: "My plants",
+  allPlants: "Everyone's resolutions",
+  readAll: "Read as a list",
   pressG: "Press G",
   plantedOn: "Planted on {date}",
   plantYours: "Plant yours",

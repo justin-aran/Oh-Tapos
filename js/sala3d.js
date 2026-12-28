@@ -712,7 +712,7 @@ const Sala3D = (() => {
       .filter(([press, what]) => where === "sala" || !/cat/.test(press + what))
       .flatMap(([press, what]) => [make("dt", "", press), make("dd", "", what)]));
     get("menu-hush-row").hidden = get("hush").hidden;
-    get("menu-yard").hidden = where !== "yard" || get("garden-more").hidden;
+    get("menu-yard").hidden = where !== "yard";
     get("menu-more").hidden = get("garden-more").hidden;
     showMotion();
     showSteps();
@@ -1005,6 +1005,7 @@ const Sala3D = (() => {
     if (event.target.closest("a")) get("house-menu").close();
   });
   get("menu-more").addEventListener("click", () => { get("house-menu").close(); get("garden-more").click(); });
+  get("menu-read").addEventListener("click", () => { get("house-menu").close(); get("read-all").click(); });
   get("menu-motion").addEventListener("click", () => { get("motion").click(); showMotion(); });
   get("menu-hush").addEventListener("click", () => { get("hush").click(); get("menu-hush-row").hidden = true; });
 

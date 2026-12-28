@@ -335,6 +335,7 @@
         <p class="yard-intro" data-text="yardIntro"></p>
         <div class="yard-buttons">
           <button class="chip" type="button" id="garden-more" data-text="gardenMore" hidden></button>
+          <button class="chip" type="button" id="read-all" data-text="readAll"></button>
           <button class="chip" type="button" id="mine-open" hidden><span data-text="myPlants"></span><kbd data-text="pressG"></kbd></button>
           <button class="button" type="button" id="plant-open"><span data-text="plantYours"></span><kbd data-text="pressP"></kbd></button>
         </div>
@@ -533,7 +534,8 @@
   <!-- One post, up close -->
   <!-- The plants you planted yourself -->
   <dialog id="mine" aria-labelledby="mine-title">
-    <h2 id="mine-title" data-text="myPlants"></h2>
+    <h2 id="mine-title"></h2>
+    <p id="mine-note"></p>
     <ul class="my-plants" id="mine-list"></ul>
     <button class="button button-quiet button-small" type="button" id="mine-close" data-text="close"></button>
   </dialog>
@@ -603,6 +605,7 @@
     </button>
 
     <section class="house-yard" id="menu-yard">
+      <button class="button button-quiet button-small" type="button" id="menu-read" data-text="readAll"></button>
       <button class="button button-quiet button-small" type="button" id="menu-more" data-text="gardenMore"></button>
     </section>
 

@@ -105,3 +105,8 @@
 .my-plant small { display: block; margin-top: 0.2rem; }
 .dark .my-plant { background: #4A2E22; }
 .dark .my-plant:hover { background: #5C3A2A; }
+#mine-note:empty { display: none; }
+/* In 3D it is in the menu. Here it appears for people who move with the Tab key. */
+#read-all { display: none; }
+.in-3d #read-all { display: block; }
+.in-3d #read-all:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }

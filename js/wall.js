@@ -187,20 +187,33 @@ function drawYard() {
 }
 
 find("plant-open").addEventListener("click", () => openPlanting());
-// Your own plants, the newest first. They stay here even when many newer ones fill the yard.
-find("mine-open").addEventListener("click", () => {
-  find("mine-list").replaceChildren(...[...data.myPosts].reverse().map((post) => {
+// Plants as a plain list you can read, without walking to each one
+function openPlants(title, posts, note = "") {
+  find("mine-title").textContent = title;
+  find("mine-note").textContent = note;
+  find("mine-list").replaceChildren(...posts.map((post) => {
     const button = makeButton("my-plant", "", () => { find("mine").close(); showPost("yard", post); });
-    const words = make("span");
-    words.append(make("b", "", post.text), make("small", "", t("plantedOn", { date: showDate(Dates.toDate(post.day), { month: "long", day: "numeric", year: "numeric" }) })));
-    button.append(plantPicture(post), words);
+    const words = make("span"), picture = plantPicture(post);
+    const date = showDate(Dates.toDate(post.day), { month: "long", day: "numeric", year: "numeric" });
+    picture.loading = "lazy";
+    words.append(make("b", "", post.text), make("small", "", post.name ? t("postBy", { name: post.name, date }) : t("plantedOn", { date })));
+    button.append(picture, words);
     const item = make("li");
     item.append(button);
     return item;
   }));
   find("mine").showModal();
   find("mine").scrollTop = 0;
-});
+}
+// Your own, the newest first. They stay here even when many newer ones fill the yard.
+find("mine-open").addEventListener("click", () => openPlants(t("myPlants"), [...data.myPosts].reverse()));
+// Everyone's. This is also how people who use a screen reader can read the 3D yard.
+function readAll() {
+  const list = Share.known("yard");
+  const posts = (list?.posts ?? []).filter(isSeen);
+  openPlants(t("allPlants"), posts, posts.length ? "" : t(list ? "postsEmpty" : "postsLoading"));
+}
+find("read-all").addEventListener("click", readAll);
 find("mine-close").addEventListener("click", () => find("mine").close());
 find("plant-close").addEventListener("click", () => find("planting").close());
 find("plant-form").addEventListener("submit", async (event) => {
