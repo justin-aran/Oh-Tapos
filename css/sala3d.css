@@ -2,7 +2,7 @@
 
 /* While the 3D sala is open, the page itself never scrolls. */
 .in-3d, .in-3d body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-.in-3d body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.in-3d body { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 /* The room, or the list for devices without 3D */
 .in-3d .sala .home-below { display: none; }
@@ -208,6 +208,8 @@ html:has(.loader p:empty) nav { visibility: hidden; }
   .in-3d .corner-switch :is(#light-switch, .music-switch) { display: flex; align-items: center; justify-content: flex-end; width: 70px; padding: 0 6px 0 0; background-position: 6px center; }
   .how, .in-3d .shared-yard .how { top: auto; bottom: 14px; left: 14px; max-width: calc(100% - 28px); padding: 0.2rem 0.7rem; border-width: 2px; border-radius: 10px; font-size: 0.875rem; translate: none; }
   .how.is-done { opacity: 0.85; }
+  /* Until you click, the browser keeps the cursor inside the screen, so you could not turn all the way. */
+  .how.is-asking, .in-3d .shared-yard .how.is-asking { bottom: 15%; left: 50%; padding: 0.6rem 1.3rem; border-width: 3px; font: 600 1.35rem/1.3 var(--heading-font); letter-spacing: 0.02em; opacity: 1; translate: -50% 0; }
 }
 
 /* The joystick is at the bottom left, so "Stop sounds" moves up. */
@@ -235,13 +237,16 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 .dark .places a { border-color: #7D5A48; background: #56414A; }
 .dark .places a:hover { background: #6A4C3D; }
 
-.options { margin: 0; padding: 0; list-style: none; }
+.options { margin: 0; padding: 0 10px 0 0; list-style: none; }
 .options li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; min-height: 56px; font-weight: 600; }
 .switch { position: relative; width: 64px; height: 36px; padding: 0; border: 2.5px solid var(--brown); border-radius: 18px; background: #D9BE93; cursor: var(--hand); transition: background 0.2s; }
 .switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 25px; height: 25px; border-radius: 50%; background: #FFF8E8; box-shadow: 0 0 0 2px var(--brown); transition: translate 0.2s; }
 .switch[aria-checked="true"] { background: #7DB84F; }
 .switch[aria-checked="true"]::before { translate: 28px 0; }
 .dark .switch[aria-checked="false"] { background: #2A1F26; }
+
+.speed { display: flex; flex: none; gap: 0.5rem; align-items: center; white-space: nowrap; }
+.speed input { width: min(11rem, 24vw); height: 44px; margin: 0; accent-color: #5E9A36; cursor: var(--hand); }
 
 .controls { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; align-items: center; margin: 0 0 1.4rem; }
 .controls dt { padding: 0.1rem 0.6rem; border: 2px solid #C79B6B; border-radius: 8px; font-weight: 700; text-align: center; }

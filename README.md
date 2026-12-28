@@ -52,7 +52,7 @@ Everyone who visits can plant a resolution. It starts as a sprout, and grows as 
 | | Phone | Computer |
 |---|---|---|
 | Walk | The egg, bottom left | `W` `A` `S` `D` or the arrow keys |
-| Look around | Drag | Move the mouse, or a finger on the trackpad. The cursor is hidden |
+| Look around | Drag | Click once, then move the mouse, or a finger on the trackpad. The arrow keys `←` `→` turn you too |
 | Open something | Tap it | Point the dot at it and double-click, or press `E` |
 | Sit on a chair | Tap it. Walk to stand up | Double-click it. Walk to stand up |
 | Carry the cat | Drag it | Hold the button on it, or press `C` near it |
@@ -64,7 +64,7 @@ Everyone who visits can plant a resolution. It starts as a sprout, and grows as 
 
 Press **Furniture** and the cursor comes back. Drag the table, the videoke, the radio, the chairs or the plants anywhere there is room. Tap a piece first, then use the two **Rotate** buttons (or `R`). Press **Done** when you like it. Your sala stays that way in your browser, and **Put everything back** undoes it all.
 
-The settings have a shortcut to every part of the house, a switch that stops the animations, and the list of controls. If a device cannot show 3D, it gets a simple list of the whole house instead.
+If you turn too fast or too slowly, change **Looking speed** in the settings. They also have a shortcut to every part of the house, a switch that stops the animations, and the list of controls. If a device cannot show 3D, it gets a simple list of the whole house instead.
 
 ## Run it yourself
 

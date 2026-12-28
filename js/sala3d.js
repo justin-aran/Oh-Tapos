@@ -37,6 +37,12 @@ const Sala3D = (() => {
   const REACH_GAME = 3.2; // the bilao is the main game, so it lights up from further away
   const ARRIVE = 2.5;     // where the walk in ends
 
+  // How far you turn for each pixel you move, at the middle speed. The settings
+  // change it, because every mouse, trackpad and finger is different.
+  const LOOK = { mouse: 0.0015, drag: 0.0034, touch: 0.0055 };
+  const LOOK_SPEEDS = [0.4, 0.65, 1, 1.5, 2.2];
+  const lookSpeed = () => LOOK_SPEEDS[data.look - 1] ?? 1;
+
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const isCalm = () => data.still || calm.matches;
 
@@ -351,7 +357,7 @@ const Sala3D = (() => {
   }
 
   function showWords() {
-    get("how").textContent = t(`walk${where === "yard" ? "Yard" : ""}${isPhone ? "Touch" : "Keys"}`);
+    showHow();
     nearest = hovered = null;
     (where === "yard" ? garden.title : title).show("");
     get("garden-more").hidden = !garden?.hasMore;
@@ -572,6 +578,7 @@ const Sala3D = (() => {
   function letGo() {
     held.clear();
     dropStick();
+    turning.x = turning.y = 0;
     press.since = 0;
     if (cat?.held === "drag") cat.drop(me);
   }
@@ -585,9 +592,10 @@ const Sala3D = (() => {
     const far = Math.hypot(x, y);
     if (far > 1) { x /= far; y /= far; }
     get("knob").style.transform = `translate(${x * 40}px, ${y * 40}px)`;
-    const isTiny = far < 0.14;
-    stick.x = isTiny ? 0 : x;
-    stick.y = isTiny ? 0 : y;
+    // Slow near the middle, so small steps are easy. The very middle does nothing.
+    const push = Math.max(0, (Math.min(1, far) - 0.12) / 0.88) ** 1.4 / Math.min(1, far || 1);
+    stick.x = x * push;
+    stick.y = y * push;
   }
   function dropStick() {
     get("stick").classList.remove("is-held");
@@ -616,12 +624,21 @@ const Sala3D = (() => {
   const page = document.documentElement;
   const isLocked = () => document.pointerLockElement === page;
   const hasDialog = () => Boolean(document.querySelector("dialog[open]"));
+  let canLock = Boolean(page.requestPointerLock), refused = 0, retry = 0, lockedAt = 0;
   function lockMouse() {
+    clearTimeout(retry);
     if (!usesDot || !isOpen || isMoving || isLocked() || hasDialog() || !page.requestPointerLock) return;
     try {
-      Promise.resolve(page.requestPointerLock()).catch(() => {});  // too early: the next click or key tries again
+      Promise.resolve(page.requestPointerLock()).catch(() => {});  // too early: see below
     } catch (error) { /* the same */ }
   }
+  // Right after Esc, browsers refuse for about a second. Try again then.
+  document.addEventListener("pointerlockerror", () => {
+    if (++refused > 6) canLock = false;  // this browser never allows it, so stop asking
+    showHow();
+    clearTimeout(retry);
+    if (refused % 2) retry = setTimeout(lockMouse, 1400);
+  });
   function freeMouse() {
     if (isLocked()) document.exitPointerLock();
   }
@@ -631,12 +648,13 @@ const Sala3D = (() => {
     letGo();
     drawPlaces(where === "yard");
     get("controls").replaceChildren(...WORDS[isPhone ? "controlsTouch" : "controlsKeys"]
-      .filter(([, what]) => where === "sala" || !/cat/.test(press + what))
+      .filter(([press, what]) => where === "sala" || !/cat/.test(press + what))
       .flatMap(([press, what]) => [make("dt", "", press), make("dd", "", what)]));
     get("menu-hush-row").hidden = get("hush").hidden;
     get("menu-yard").hidden = where !== "yard";
     get("menu-more").hidden = get("garden-more").hidden;
     showMotion();
+    get("menu-look").value = data.look;
     openedAt = performance.now();
     // Not a "modal" window, so the buttons in the corner can still be pressed.
     get("house-menu").show();
@@ -644,10 +662,17 @@ const Sala3D = (() => {
     document.querySelector("main").inert = true;
   }
   const showMotion = () => get("menu-motion").setAttribute("aria-checked", String(!data.still));
+  get("menu-look").addEventListener("input", (event) => { data.look = Number(event.target.value); saveData(); });
+  // A right click or a long press opens nothing in the room.
+  document.addEventListener("contextmenu", (event) => {
+    if (isOpen && !hasDialog() && (isLocked() || event.target === canvas || get("stick").contains(event.target))) event.preventDefault();
+  });
   get("house-menu").addEventListener("close", () => { document.querySelector("main").inert = false; });
   get("house-shade").addEventListener("click", () => get("house-menu").close());
   // Esc gives the cursor back. The browser does that part, then the menu opens.
   document.addEventListener("pointerlockchange", () => {
+    if (isLocked()) { refused = 0; lockedAt = performance.now(); }
+    showHow();
     if (isLocked() && isMoving) freeMouse();  // it was asked for just before
     if (!isLocked() && isOpen && !isMoving && !hasDialog()) openMenu();
   });
@@ -658,9 +683,10 @@ const Sala3D = (() => {
   const middle = () => [size[0] / 2, size[1] / 2];
   addEventListener("pointermove", (event) => {
     if (!isDotMouse(event)) return;
-    const short = (n) => Math.max(-150, Math.min(150, n));  // never a sudden jump
-    turning.x += short(event.movementX) * 0.0032;
-    turning.y += short(event.movementY) * 0.0028;
+    if (performance.now() - lockedAt < 80) return;  // the first move after a click can be a big jump
+    const short = (n) => Math.max(-120, Math.min(120, n)) * LOOK.mouse * lookSpeed();  // never a sudden jump
+    turning.x += short(event.movementX);
+    turning.y += short(event.movementY) * 0.85;
   });
   addEventListener("pointerdown", (event) => {
     if (!isDotMouse(event) || event.button !== 0) return;
@@ -685,10 +711,12 @@ const Sala3D = (() => {
   });
 
   // ---------- Drag to look, tap to open ----------
-  const eye = { finger: null, x: 0, y: 0, moved: 0, since: 0, onCat: false };
+  // A finger always slips a little, so a tap may move further than a click.
+  const slip = (event) => (event.pointerType === "mouse" ? 6 : 12);
+  const eye = { finger: null, x: 0, y: 0, fromX: 0, fromY: 0, moved: 0, since: 0, onCat: false };
   canvas.addEventListener("pointerdown", (event) => {
     if (!isOpen || eye.finger !== null || (usesDot && !isMoving && event.pointerType === "mouse")) return;
-    Object.assign(eye, { finger: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, since: event.timeStamp, onCat: where === "sala" && !isMoving && !cat.held && thingAt(event.clientX, event.clientY) === cat.thing });
+    Object.assign(eye, { finger: event.pointerId, x: event.clientX, y: event.clientY, fromX: event.clientX, fromY: event.clientY, moved: 0, since: event.timeStamp, onCat: where === "sala" && !isMoving && !cat.held && thingAt(event.clientX, event.clientY) === cat.thing });
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add("is-looking");
     if (isMoving) grab(event.clientX, event.clientY);
@@ -699,21 +727,21 @@ const Sala3D = (() => {
       return;
     }
     const x = event.clientX - eye.x, y = event.clientY - eye.y;
-    Object.assign(eye, { x: event.clientX, y: event.clientY, moved: eye.moved + Math.abs(x) + Math.abs(y) });
-    if (eye.moved <= 6) return;
+    Object.assign(eye, { x: event.clientX, y: event.clientY, moved: Math.max(eye.moved, Math.hypot(event.clientX - eye.fromX, event.clientY - eye.fromY)) });
+    if (eye.moved <= slip(event)) return;
     if (movers?.held) { pointAt(eye.x, eye.y); movers.drag(pointer.ray); return; }
     // A finger that started on the cat carries it. Your other hand can walk.
     if (eye.onCat) cat.lift("drag");
     if (cat?.held === "drag") return;
-    // One swipe across a phone turns you around. A mouse has more room to move.
-    turning.x += x * (isPhone ? 0.0075 : 0.0052);
-    turning.y += y * (isPhone ? 0.0055 : 0.0042);
+    const far = LOOK[event.pointerType === "mouse" ? "drag" : "touch"] * lookSpeed();
+    turning.x += x * far;
+    turning.y += y * far * 0.8;
   });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach((name) => canvas.addEventListener(name, (event) => {
     if (event.pointerId !== eye.finger) return;
     eye.finger = null;
     canvas.classList.remove("is-looking");
-    const isTap = name === "pointerup" && eye.moved <= 6 && event.timeStamp - eye.since < 500;
+    const isTap = name === "pointerup" && eye.moved <= slip(event) && event.timeStamp - eye.since < 500;
     if (isMoving) {
       if (movers.held) { movers.put(); Sound.footstep("wood"); }
       else if (isTap) movers.choose(null);  // a tap on nothing
@@ -861,6 +889,12 @@ const Sala3D = (() => {
   }
 
   let howTimer;
+  // On a computer it first asks for a click, because browsers hold the cursor only after one.
+  function showHow() {
+    const isAsking = usesDot && isOpen && !isMoving && !isLocked() && canLock;
+    get("how").classList.toggle("is-asking", isAsking);
+    get("how").textContent = t(isAsking ? "clickToLook" : `walk${where === "yard" ? "Yard" : ""}${isPhone ? "Touch" : "Keys"}`);
+  }
   function hideHow() {
     howTimer ??= setTimeout(() => get("how").classList.add("is-done"), 2500);
   }
@@ -910,11 +944,13 @@ const Sala3D = (() => {
     });
     titleHere().step(seconds, time, camera, lastNear?.spot, isCalm());
   }
-  let lastNear = null;
+  let lastNear = null, spin = 0;
 
   function walk(seconds) {
     const on = (name) => (held.has(name) ? 1 : 0);
-    look((on("turnRight") - on("turnLeft")) * seconds * 1.9, 0);
+    // The keys start turning softly, so a short press is a small turn.
+    spin += ((on("turnRight") - on("turnLeft")) * 1.7 - spin) * (1 - Math.exp(-seconds * 9));
+    look(spin * seconds, 0);
     // Turning follows your finger softly instead of in little jumps
     const follow = 1 - Math.exp(-seconds * 26);
     look(turning.x * follow, turning.y * follow);
