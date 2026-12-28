@@ -35,8 +35,28 @@ const Sound = (() => {
       main = context.createGain();
       main.gain.value = volume;
       main.connect(limit).connect(context.destination);
+      getMeow();
     }
     context.resume();
+    return true;
+  }
+
+  // The only recorded sound (see LICENSE.md)
+  let meow = null;
+  async function getMeow() {
+    try {
+      const answer = await fetch("assets/cat-meow.wav");
+      if (answer.ok) meow = await context.decodeAudioData(await answer.arrayBuffer());
+    } catch (error) { /* the drawn-out one is there instead */ }
+  }
+  function playMeow(c, out, at, speed, loud = 0.6) {
+    if (!meow) return false;
+    const source = c.createBufferSource(), gain = c.createGain();
+    source.buffer = meow;
+    source.playbackRate.value = speed;
+    gain.gain.value = loud;
+    source.connect(gain).connect(out);
+    source.start(at);
     return true;
   }
 
@@ -219,22 +239,19 @@ const Sound = (() => {
       // Thin whistling air, rising and falling
       hiss(c, out, at, { loud: [[0.05, 0], [0.45, 0.16], [0.9, 0.06], [1.3, 0.1], [2.2, 0]], filter: { type: "bandpass", q: 7, pitch: [[0, 900], [0.45, 2300], [0.95, 1500], [1.35, 1800], [2.2, 800]] } });
     },
-    // The cat. Never quite the same twice.
+    // The cat. A recording, never quite the same twice. Until it is loaded, a drawn-out "miao".
     meow(c, out, at) {
-      const high = 0.88 + Math.random() * 0.3, long = 0.55 + Math.random() * 0.4;
+      if (playMeow(c, out, at, 0.94 + Math.random() * 0.16)) return;
       voice(c, out, at, {
-        pitch: [[0, 430 * high], [0.12, 640 * high], [long * 0.55, 700 * high], [long, 420 * high]],
-        loud: [[0, 0], [0.07, 0.5], [long * 0.5, 0.75], [long * 0.8, 0.35], [long, 0]],
-        vowels: [[0, "i"], [0.14, "e"], [long * 0.5, "a"], [long, "u"]]
+        pitch: [[0, 430], [0.12, 640], [0.4, 700], [0.75, 420]],
+        loud: [[0, 0], [0.07, 0.5], [0.4, 0.75], [0.6, 0.35], [0.75, 0]],
+        vowels: [[0, "i"], [0.14, "e"], [0.4, "a"], [0.75, "u"]]
       });
     },
-    // A short "mrrp?" when it is lifted or bumped
+    // A short, small "mrrp?" when it is lifted or bumped: the same cat, but quicker
     mrrp(c, out, at) {
-      voice(c, out, at, {
-        pitch: Array.from({ length: 13 }, (x, i) => [i * 0.025, (330 + i * 24) * (i % 2 ? 1.07 : 0.95)]),
-        loud: [[0, 0], [0.03, 0.55], [0.2, 0.5], [0.32, 0]],
-        vowels: [[0, "u"], [0.16, "e"], [0.32, "i"]]
-      });
+      if (playMeow(c, out, at, 1.55, 0.35)) return;
+      voice(c, out, at, { pitch: [[0, 330], [0.3, 610]], loud: [[0, 0], [0.03, 0.55], [0.2, 0.5], [0.32, 0]], vowels: [[0, "u"], [0.16, "e"], [0.32, "i"]] });
     },
     purr(c, out, at) {
       [0, 0.95, 1.9].forEach((from, breath) => {
@@ -344,7 +361,7 @@ const Sound = (() => {
   }
 
   return {
-    once, repeat, stop, footstep, recipes,
+    once, repeat, stop, footstep, recipes, tools: { tone, hiss, voice, clang },
     stopAll: () => [...playing.keys()].forEach(stop),
     context: () => context,
     // Gives true if sound can play now.

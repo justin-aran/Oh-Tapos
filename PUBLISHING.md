@@ -77,6 +77,8 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The QR code uses the address the site is opened from. If your address is not `justin-aran.github.io/TinyYear`, also change `SITE_ADDRESS` at the top of `js/picture.js`. That one is only used for pictures made on your own computer.
 - [ ] Videoke: a song plays, and **Open on YouTube** works. Song owners can remove a video or stop it from playing on other sites, so check the songbook now and then. The list is at the top of `js/games.js`.
 - [ ] Sounds: listen to all 12 on a real phone. Check that an iPhone in silent mode behaves the way you expect.
+- [ ] Handaang Any-any: after two mixes somebody knocks. Open the door, serve them, and find them in the guest book in the collection.
+- [ ] Handaang Any-any: things make sounds when you put them on the bilao, and the speaker button turns them off.
 - [ ] Handaang Any-any: **Save picture** works on a phone too. If a browser blocks the download, the picture is on the screen: press and hold it to save it.
 - [ ] On the About page, **Stop animations** stops all movement, and **Play animations** brings it back.
 - [ ] On the About page, **Save a copy** downloads a file, and **Restore a copy** brings it back. Try this on the iPhone too.

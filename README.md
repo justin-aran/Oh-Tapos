@@ -37,6 +37,8 @@ You start with 20 things every Filipino party has. Mix any two of them.
 
 - **Every pair gives you something.** There are 287 things to find: sayings, dishes, habits, and people you are probably related to.
 - **What you find can be mixed again.**
+- **Somebody's at the door.** While you play, guests knock and ask for something. Tita is leaving and the food is such a waste. Mix something for them, and see who ends up in your guest book. There are 24.
+- **Everything makes a sound.** Tita says "ay!", the jeepney honks, the pancit gets slurped. The speaker button beside the bilao turns the sounds off.
 - **Stuck? Ask Lola.** She knows one you can already make. She starts with a riddle, and she tells you more if you beg.
 
 We will not spoil any of them here. Lola would know.
@@ -89,6 +91,8 @@ js/handaan.js        the game
 js/picture.js        the pictures people save, and their QR code
 js/sala3d*.js        the 3D house, yard, cat and garden
 js/sounds.js         the sounds, made by the browser
+js/handaan-guests.js the guests who knock while you play
+js/handaan-sounds.js the sounds of Handaang Any-any
 js/music.js          the guitar and the people in the next room
 js/share.js          sends and gets posts
 assets/data/         the things you mix and what comes out (spoilers!)
@@ -96,7 +100,7 @@ google/              the small helper that keeps posts and sends letters
 tools/               draws the pixel icons again
 ```
 
-There are no sound files. The browser makes every sound itself, from the meow to the rain on the roof.
+The browser makes almost every sound itself, from the torotot to the rain on the roof. Only the cat's meow is a recording.
 
 ## Privacy and safety
 
@@ -117,7 +121,7 @@ Found a way to break it? Please tell the owner privately before posting about it
 
 - [Three.js](https://threejs.org) draws the 3D house (MIT license).
 - The fonts are Yeseva One, Londrina Solid and Inter, all free under the SIL Open Font License.
-- The house, icons, music and sounds were made for this site.
+- The house, icons, music and sounds were made for this site. The cat's meow is from Mixkit.
 
 <div align="center">
 

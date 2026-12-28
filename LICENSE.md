@@ -18,6 +18,7 @@ These are **not** covered by the copyright above. They belong to their makers an
 | Yeseva One font | The Yeseva One Project Authors | SIL Open Font License, in `assets/fonts` |
 | Londrina Solid font | The Londrina Solid Authors | SIL Open Font License, in `assets/fonts` |
 | Inter font | The Inter Project Authors | SIL Open Font License, in `assets/fonts` |
+| The cat's meow, in `assets/cat-meow.wav` | "Sweet kitty meow" from Mixkit | Mixkit Sound Effects Free License. Free to use inside this site, but not to be shared on its own |
 | Videoke videos | Their owners on YouTube | Played from YouTube, never copied here |
 
 Brand names in the jokes and recipes belong to their owners. This site is not connected to them.

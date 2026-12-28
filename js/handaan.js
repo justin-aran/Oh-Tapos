@@ -90,13 +90,22 @@ const Handaan = (() => {
     state = "loading";
     showState();
     try {
-      [elements, recipes, usual] = await Promise.all(["elements", "recipes", "usual"].map(async (name) => {
+      let guests;
+      [elements, recipes, usual, guests] = await Promise.all(["elements", "recipes", "usual", "guests"].map(async (name) => {
         const answer = await fetch(`assets/data/${name}.json`);
         if (!answer.ok) throw new Error(`${name}.json: ${answer.status}`);
         return answer.json();
       }));
       [...elements, ...recipes].forEach((item) => items.set(item.id, item));
       pairs = new Map(recipes.flatMap(({ id, mix }) => mix.map((pair) => [pairName(...pair), id])));
+      Guests.setup(guests, {
+        itemOf, makeIcon, say: () => { if (!isMixing) say(); }, count: () => found().length, celebrate: () => Party.start(),
+        // The two things that make a result, if you have both. Otherwise nothing.
+        pairFor(id) {
+          const have = new Set([...unlocked().map((item) => item.id), ...found()]);
+          return itemOf(id).mix.find((pair) => pair.every((part) => have.has(part)))?.map(itemOf);
+        }
+      });
       state = "ready";
     } catch (error) {
       state = "failed";
@@ -130,9 +139,16 @@ const Handaan = (() => {
     const count = found().length;
     find("handaan-count").textContent = t("handaanFound", { n: count, all: recipes.length });
     find("clue-open").hidden = !ideas().length;
+    drawSwitch();
     drawSlots();
     drawTray();
     if (!isMixing) say();
+  }
+
+  // The page opens
+  function openGame() {
+    drawGame();
+    if (state === "ready") Guests.arrive();
   }
 
   // What the bilao says. Without words, it tells you what to do next.
@@ -141,9 +157,11 @@ const Handaan = (() => {
     isShouting = Boolean(words);
     const count = slots.filter(Boolean).length;
     find("handaan-say").textContent = words ??
-      t(count ? "handaanOneMore" : found().length === recipes.length ? "handaanAll" : "handaanHow");
+      (count ? t("handaanOneMore") : Guests.name ? t("guestMix", { name: Guests.name }) : t(found().length === recipes.length ? "handaanAll" : "handaanHow"));
     find("handaan-say").classList.toggle("is-loud", isShouting);
   }
+
+  const drawSwitch = () => find("handaan-sound").setAttribute("aria-pressed", String(data.handaan.sounds));
 
   function drawSlots() {
     slots.forEach((id, index) => {
@@ -157,6 +175,7 @@ const Handaan = (() => {
   [0, 1].forEach((index) => find(`slot-${index + 1}`).addEventListener("click", () => {
     if (isMixing || !slots[index]) return;
     slots[index] = null;
+    GameSound.moment("off");
     drawSlots();
     say();
   }));
@@ -167,7 +186,9 @@ const Handaan = (() => {
     find("handaan-bilao").querySelector(".again")?.remove();
     slots[empty] = id;
     if (fresh.delete(id)) find("tray").querySelector(`[data-id="${id}"]`)?.classList.remove("is-fresh");
-    if (data.handaan.sound) Sound.once("pop");
+    Guests.moveOn();
+    GameSound.hush();
+    GameSound.thing(itemOf(id));
     drawSlots();
     if (slots.includes(null)) say();
     else mix();
@@ -180,6 +201,7 @@ const Handaan = (() => {
     const bilao = find("handaan-bilao");
     bilao.classList.add("is-mixing");
     const mixed = slots;
+    if (!isCalm()) GameSound.moment("shake");
     const recipe = resultOf(...mixed);
     // Keep shaking until the picture is here, but never longer than 4 seconds
     const picture = loadPicture(iconOf(recipe.id)).catch(() => null);
@@ -194,8 +216,10 @@ const Handaan = (() => {
     drawSlots();
     say(t("alreadyFound", { name: recipe.name }));
     if (currentPlace().screen !== "bilao") return;
+    GameSound.moment("again");
     showAgain(recipe.id);
     showInTray(recipe.id, true);
+    Guests.serve(recipe);
   }
 
   // Something you already have pops up on the bilao for a moment.
@@ -213,10 +237,11 @@ const Handaan = (() => {
     const extra = unlocked().find((item) => !before.includes(item));
     fresh.add(recipe.id);
     if (extra) fresh.add(extra.id);
-    if (data.handaan.sound) Sound.once(recipe.rarity === "legendary" ? "kwitis" : "pop");
     drawGame();
     // Leaving the page in the middle of a mix still keeps the discovery.
-    if (currentPlace().screen === "bilao") showCard(recipe, { isNew: true, extra, mixed });
+    if (currentPlace().screen !== "bilao") return;
+    showCard(recipe, { isNew: true, extra, mixed });
+    GameSound.reveal(recipe, extra);
   }
 
   // ---------- The tray ----------
@@ -285,6 +310,7 @@ const Handaan = (() => {
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 9) return;
       drag.ghost = makeIcon(drag.item.dataset.id, "icon drag-ghost");
       document.body.append(drag.ghost);
+      GameSound.moment("lift");
       drag.item.classList.add("is-dragged");
     }
     // A little above the finger, so you can see it
@@ -326,7 +352,7 @@ const Handaan = (() => {
     if (!list.some(({ id }) => id === clue?.id)) clue = { id: list[0].id, known: 0 };
     const recipe = itemOf(clue.id), [first, second] = list.find(({ id }) => id === clue.id).mix.map(itemOf);
     clue.first = first.id;
-    find("clue-count").textContent = t("clueCount", { n: found().length, all: recipes.length });
+    find("clue-count").textContent = Guests.wants(clue.id) ? t("guestClue", { name: Guests.name }) : t("clueCount", { n: found().length, all: recipes.length });
     find("clue-icon").replaceChildren(makeIcon(recipe.id));
     find("clue-line").textContent = recipe.line.includes('"') ? recipe.line : `“${recipe.line}”`;
     const told = [
@@ -344,18 +370,24 @@ const Handaan = (() => {
 
   find("clue-open").addEventListener("click", () => {
     if (isMixing || !ideas().length) return;
+    // If somebody is waiting, Lola thinks of them first.
+    const forGuest = ideas().find(({ id }) => Guests.wants(id));
+    if (forGuest && !Guests.wants(clue?.id)) clue = { id: forGuest.id, known: 0 };
     drawClue();
     find("clue").showModal();
+    GameSound.moment("lola");
     find("clue-try").focus();
   });
   find("clue-more").addEventListener("click", () => {
     clue.known++;
+    GameSound.moment("beg");
     drawClue();
     if (find("clue-more").hidden) find("clue-try").focus();
   });
   find("clue-other").addEventListener("click", () => {
     const list = ideas();
     clue = { id: list[(list.findIndex(({ id }) => id === clue.id) + 1) % list.length].id, known: 0 };
+    GameSound.moment("riddle");
     drawClue();
   });
   find("clue-try").addEventListener("click", () => find("clue").close());
@@ -404,10 +436,12 @@ const Handaan = (() => {
 
   find("reveal").addEventListener("close", () => {
     Party.stop();
+    GameSound.hush();
     if (!shown) return;
     const { recipe, isNew, extra } = shown;
     shown = null;
     if (currentPlace().screen !== "bilao" || !isNew) return;
+    Guests.serve(recipe);
     showInTray(extra?.id ?? recipe.id);
     find("slot-1").focus({ preventScroll: true });
   });
@@ -574,7 +608,7 @@ const Handaan = (() => {
   }
 
   function bookButton(item) {
-    const button = makeButton("book-item", "", () => showCard(item));
+    const button = makeButton("book-item", "", () => { showCard(item); GameSound.thing(item); });
     button.dataset.rarity = item.rarity;
     button.append(makeIcon(item.id), make("b", "", item.name), make("span", "", item.line));
     return button;
@@ -613,7 +647,7 @@ const Handaan = (() => {
 
   function drawBook() {
     if (state === "waiting") load();
-    find("book-count").hidden = find("book-reset").hidden = find("handaan-sound").hidden = state !== "ready";
+    find("book-count").hidden = find("book-reset").hidden = state !== "ready";
     if (state !== "ready") {
       find("book-levels").replaceChildren(make("p", "", t(state === "failed" ? "handaanFailed" : "handaanLoading")));
       return;
@@ -621,14 +655,14 @@ const Handaan = (() => {
     const count = found().length;
     find("book-count").textContent = t("handaanCount", { n: count, all: recipes.length });
     find("book-reset").hidden = found().length === 0;
-    find("handaan-sound").setAttribute("aria-pressed", String(data.handaan.sound));
-    find("book-levels").replaceChildren(...CHAPTERS.map(drawChapter));
+    find("book-levels").replaceChildren(Guests.chapter(), ...CHAPTERS.map(drawChapter));
   }
 
   find("book-reset").addEventListener("click", () => askFirst({
     title: t("resetTitle"), text: t("resetWarning", { n: found().length }), no: t("keep"), yes: t("resetGame")
   }, () => {
-    data.handaan.found = [];
+    Object.assign(data.handaan, { found: [], guest: "", guests: {} });
+    Guests.forget();
     fresh.clear();
     slots = [null, null];
     const saved = saveData();
@@ -639,10 +673,11 @@ const Handaan = (() => {
   }));
 
   find("handaan-sound").addEventListener("click", () => {
-    data.handaan.sound = !data.handaan.sound;
+    data.handaan.sounds = !data.handaan.sounds;
     saveData();
-    find("handaan-sound").setAttribute("aria-pressed", String(data.handaan.sound));
-    if (data.handaan.sound) Sound.once("pop");
+    drawSwitch();
+    GameSound.hush();
+    GameSound.moment("common");
   });
   find("handaan-retry").addEventListener("click", load);
 
@@ -717,7 +752,7 @@ const Handaan = (() => {
   window.addEventListener("hashchange", () => { if (find("clue").open) find("clue").close(); });
   window.addEventListener("hashchange", refreshCard);
 
-  return { drawGame, drawBook, resultOf, get recipes() { return recipes; }, get elements() { return elements; } };
+  return { openGame, drawBook, resultOf, get recipes() { return recipes; }, get elements() { return elements; } };
 })();
 
-Object.assign(drawScreen, { bilao: Handaan.drawGame, book: Handaan.drawBook });
+Object.assign(drawScreen, { bilao: Handaan.openGame, book: Handaan.drawBook });

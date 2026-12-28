@@ -267,7 +267,16 @@
       <h1 tabindex="-1">Handaang <span>Any-any</span></h1>
       <a class="handaan-count" id="handaan-count" href="#book" hidden></a>
       <div class="handaan-game" id="handaan-game" hidden>
+        <!-- Bisita sa Pinto: whoever knocks (js/handaan-guests.js) -->
+        <div class="guest" id="guest" hidden>
+          <button class="guest-door" type="button" id="guest-door"><span id="guest-who"></span><i aria-hidden="true"></i><span class="guest-dish" id="guest-dish"></span></button>
+          <div class="guest-bubble">
+            <div role="status"><b id="guest-name"></b><p id="guest-words"></p></div>
+            <button class="guest-leave" type="button" id="guest-leave"></button>
+          </div>
+        </div>
         <div class="handaan-table">
+          <button class="game-sound" type="button" id="handaan-sound" data-label="gameSound"></button>
           <button class="clue-open" type="button" id="clue-open" aria-haspopup="dialog"><img src="assets/icons/lola.png" alt=""><span data-text="clueOpen"></span></button>
           <div class="handaan-bilao" id="handaan-bilao">
             <button class="slot slot-first" type="button" id="slot-1"></button>
@@ -294,7 +303,6 @@
       <div class="sheet">
         <p class="tag" id="book-count"></p>
         <div id="book-levels"></div>
-        <button class="chip" type="button" id="handaan-sound" data-text="gameSound"></button>
         <button class="button button-quiet button-small" type="button" id="book-reset" data-text="resetGame"></button>
       </div>
     </section>
@@ -612,6 +620,8 @@
   <script src="js/wall.js"></script>
   <script src="js/letter.js"></script>
   <script src="js/picture.js"></script>
+  <script src="js/handaan-sounds.js"></script>
+  <script src="js/handaan-guests.js"></script>
   <script src="js/handaan.js"></script>
   <script src="js/sala3d.js"></script>
   <script src="js/start.js"></script>

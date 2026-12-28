@@ -24,6 +24,37 @@
 
 .handaan-game { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 
+/* ---------- Bisita sa Pinto ---------- */
+.guest { display: flex; flex: none; align-items: center; gap: 14px; width: min(34rem, 100% - 20px); margin: 4px auto 6px; }
+.guest[hidden] { display: none; }
+.guest-door { position: relative; flex: none; width: 76px; height: 88px; padding: 0; border: 4px solid #5A3222; border-bottom-width: 6px; border-radius: 10px 10px 4px 4px; background: linear-gradient(#FFE3A0, #FFC870); perspective: 260px; cursor: var(--hand); }
+.guest-door:disabled { opacity: 1; cursor: var(--arrow); }
+.guest-door i { position: absolute; inset: 0; border-radius: 5px 5px 0 0; background: url("../assets/door.svg") center / 100% 100%; transform-origin: left; transition: transform 0.55s var(--bouncy), opacity 0.2s 0.35s; }
+.guest.is-open .guest-door i { opacity: 0; transform: rotateY(-100deg); }
+.guest-door .icon { position: absolute; bottom: 0; left: 50%; width: 64px; height: 64px; margin-left: -32px; }
+/* What you served, on the corner of the door */
+.guest-dish .icon { position: absolute; right: -14px; bottom: -8px; left: auto; width: 40px; height: 40px; margin: 0; padding: 2px; border: 2.5px solid #5A3222; border-radius: 50%; background: #FFF6E0; box-sizing: border-box; }
+.guest-bubble { position: relative; flex: 1; min-width: 0; min-height: 84px; padding: 9px 12px 9px 16px; border: var(--outline); border-radius: 16px; background: #FFFAEE; box-sizing: border-box; }
+.guest-bubble::before { content: ""; position: absolute; top: 34px; left: -10px; width: 14px; height: 14px; border: solid var(--brown); border-width: 0 0 3px 3px; background: #FFFAEE; rotate: 45deg; }
+.guest-bubble b { display: grid; align-items: center; min-height: 30px; padding-right: 76px; font: 600 1.2rem/1.1 var(--heading-font); letter-spacing: 0.02em; }
+.guest-bubble p { margin: 3px 0 0; font-size: 0.95rem; line-height: 1.28; text-wrap: pretty; }
+.guest-leave { position: absolute; top: 7px; right: 8px; min-width: 68px; height: 32px; padding: 0 8px; border: 2.5px solid #C79B6B; border-radius: 10px; background: #FFE9BD; color: #4F2B1B; font: 600 1rem/1 var(--heading-font); letter-spacing: 0.02em; cursor: var(--hand); }
+.guest-leave::after { content: ""; position: absolute; inset: -9px; }  /* easier to tap */
+.guest.is-knocking { cursor: var(--hand); }
+.guest.is-knocking .guest-leave { display: none; }
+.guest.is-knocking .guest-door { animation: knock 0.16s linear 3, knock 0.16s linear 3 2.6s; }
+.guest.is-knocking .guest-bubble { animation: slot-in 0.35s var(--bouncy) 0.5s backwards; }
+.guest.is-happy #guest-who .icon { animation: jump 0.45s 3; }
+.guest.is-happy .guest-bubble { background: #FFE9A8; }
+.guest.is-happy .guest-bubble::before { background: #FFE9A8; }
+.guest.is-picky #guest-who .icon { animation: knock 0.2s linear 2; }
+@keyframes knock { 25% { transform: translateX(-3px) rotate(-1deg); } 75% { transform: translateX(3px) rotate(1deg); } }
+.dark .guest-bubble, .dark .guest-bubble::before { background: #4A3640; }
+.dark .guest.is-happy .guest-bubble, .dark .guest.is-happy .guest-bubble::before { background: #6A4C3D; }
+.guest-list small { margin-top: auto; padding-top: 0.4rem; font-size: 0.85rem; font-weight: 700; }
+/* On phones it stays clear of the buttons in the corner. */
+@media (max-width: 699px) and (max-aspect-ratio: 6/5) { .guest { margin-top: 22px; } }
+
 /* The bilao is as big as the space allows. */
 .handaan-table { position: relative; display: grid; flex: 1; min-height: 0; container-type: size; place-items: center; }
 .handaan-bilao {
@@ -138,10 +169,12 @@
 /* Wide screens, and phones held sideways: the bilao on the left, the tray on the right */
 @media (min-aspect-ratio: 6/5) and (min-width: 560px) {
   .handaan { min-height: 0; }
-  .handaan-game { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; }
+  .handaan-game { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; }
+  .guest { grid-area: 1 / 1; }
+  .handaan-table { grid-area: 2 / 1; }
   .handaan-bilao { width: min(94cqw, 97cqh, 40rem); }
-  .handaan-say { grid-area: 2 / 1; }
-  .handaan-tray { display: flex; flex-direction: column; grid-area: 1 / 2 / 3 / 3; min-height: 0; border-radius: 24px 0 0; }
+  .handaan-say { grid-area: 3 / 1; }
+  .handaan-tray { display: flex; flex-direction: column; grid-area: 1 / 2 / 4 / 3; min-height: 0; border-radius: 24px 0 0; }
   .tray { flex: 1; grid-auto-flow: row; grid-auto-rows: 92px; grid-template: none / repeat(auto-fill, minmax(84px, 1fr)); align-content: start; min-height: 0; overflow: hidden auto; }
   .tray-item { touch-action: pan-y; }  /* up and down scrolls the tray, sideways lifts the thing */
 }
@@ -151,6 +184,11 @@
 @media (min-aspect-ratio: 6/5) and (max-height: 520px) {
   .handaan > h1 { margin-top: 10px; font-size: 1.3rem; }
   .handaan > .back { top: 6px; }
+  .guest { margin-block: 0 2px; }
+  .guest-door { width: 64px; height: 72px; }
+  .guest-bubble { min-height: 72px; padding-block: 5px; }
+  .guest-bubble p { font-size: 0.875rem; }
+  .guest-leave { top: 4px; }
 }
 
 /* ---------- The card ---------- */
@@ -232,6 +270,10 @@ button.book-item:hover { transform: translateY(-3px); }
   cursor: var(--hand);
   transition: transform 0.2s var(--bouncy);
 }
+/* The switch for the sounds of the game, on the other side */
+.game-sound { position: absolute; z-index: 2; bottom: 0; left: 10px; width: 56px; height: 56px; padding: 0; border: var(--outline); border-radius: 18px; background: url("../assets/speaker-on.svg") center / 34px no-repeat #FFF6E0; box-shadow: inset 0 -4px 0 #E8CDA0, 0 4px 0 #5A3222; cursor: var(--hand); }
+.game-sound[aria-pressed="false"] { background-image: url("../assets/speaker-off.svg"); }
+.game-sound:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 #E8CDA0, 0 1px 0 #5A3222; }
 .clue-open img { width: 48px; height: 48px; image-rendering: pixelated; }
 .clue-open:hover { transform: translateY(-3px) rotate(-2deg); }
 .clue-open:active { transform: translateY(3px); box-shadow: inset 0 -2px 0 #DD9A2C, 0 1px 0 #5A3222; }

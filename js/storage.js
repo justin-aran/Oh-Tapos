@@ -35,7 +35,8 @@ const TinyStorage = (() => {
       steps: true,    // the sound of your steps in 3D
       look: 3,        // how fast you look around in 3D, from 1 to 5
       house: emptyHouse(),
-      handaan: { found: [], sound: false }  // Handaang Any-any: what was discovered, in order
+      // Handaang Any-any: what was discovered, in order. guests: who came, and what you served.
+      handaan: { found: [], sounds: true, guest: "", guests: {} }
     };
   }
 
@@ -162,7 +163,10 @@ const TinyStorage = (() => {
     data.house = cleanHouse(saved.house);
     data.handaan = {
       found: [...new Set(listOf(saved.handaan?.found, (id) => typeof id === "string" && /^[a-z0-9-]+$/.test(id)))],
-      sound: saved.handaan?.sound === true
+      sounds: saved.handaan?.sounds !== false,
+      guest: isText(saved.handaan?.guest) ? saved.handaan.guest : "",
+      guests: isObject(saved.handaan?.guests) ? Object.fromEntries(Object.entries(saved.handaan.guests)
+        .filter((pair) => pair.every((id) => typeof id === "string" && /^[a-z0-9-]+$/.test(id)))) : {}
     };
     data.still = saved.still === true;
     data.dark = saved.dark === true;
