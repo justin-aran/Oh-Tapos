@@ -148,13 +148,41 @@ const Entrance = (() => {
     if (!Sala3D.approach({ z, width, height, full: height + extra, x, y: y - extra, fly: flight })) return;
     get("stage").classList.remove("is-loading");
     if (!flight) return;
-    if (!isFlying) {
-      isFlying = true;
-      swoosh();
-    }
+    if (!isFlying) return void getReady();
     // Whatever happens, nobody stays up in the air.
     if (!landing) landing = setTimeout(() => { if (flight) { land(); again(); } }, FLIGHT + 1500);
     wake();
+  }
+
+  // Browsers allow no sound before the first click, tap or key. So if this one says
+  // no, the house waits far away until then, and the zoom always has its wind.
+  const CLICKS = ["mousedown", "pointerup", "touchend", "keydown"];
+  let isAsked = false;
+  async function getReady() {
+    if (isAsked) return;
+    isAsked = true;
+    if (!data.music || (await Sound.wake())) return takeOff();
+    if (!flight || isFlying) return;
+    get("stage").classList.add("is-waiting");
+    CLICKS.forEach((kind) => window.addEventListener(kind, clicked, true));
+  }
+  async function clicked() {
+    // Swiping, or a key like Shift, does not count for the browser.
+    if (navigator.userActivation?.hasBeenActive === false) return;
+    stopWaiting();
+    await Sound.wake();
+    takeOff();
+  }
+  function stopWaiting() {
+    get("stage").classList.remove("is-waiting");
+    CLICKS.forEach((kind) => window.removeEventListener(kind, clicked, true));
+  }
+  function takeOff() {
+    if (!flight || isFlying || !sizes) return;
+    window.scrollTo(0, 0);  // scrolling while you waited does not count
+    isFlying = true;
+    swoosh();
+    draw(place);
   }
 
   // Flies a little closer. It starts fast and lands softly.
@@ -178,12 +206,12 @@ const Entrance = (() => {
     heard[zoom] = true;
     Sound.once("swoosh");
   }
-  ["mousedown", "pointerup", "click", "keydown"].forEach((kind) => window.addEventListener(kind, () => { if (isFlying && flight) swoosh(); }));
 
   function land() {
     flight = 0;
     flown = 1;
     clearTimeout(landing);
+    stopWaiting();
     get("stage").classList.remove("is-arriving");
     tellArrived();
   }

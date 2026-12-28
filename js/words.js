@@ -87,6 +87,8 @@ const WORDS = {
   yardOpening: "Opening the yard...",
   gardenMore: "More plants",
   salaLoading: "Opening the sala...",
+  flyClick: "Click anywhere to come over",
+  flyTap: "Tap anywhere to come over",
   yardLoading: "On the way to the house...",
   houseMenu: "Menu",
   settings: "Settings",

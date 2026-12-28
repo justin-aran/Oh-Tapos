@@ -64,7 +64,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The cat in the sala: tap to pet it, and drag it onto the table. You never get stuck on it.
 - [ ] **Furniture**, top right (or the `F` key): you can drag the table, rotate it and press **Done**, and it is still there after refreshing. **Put everything back** undoes it.
 - [ ] The yard is in 3D. You can walk, tap a sign to read it, and see your own plant grow after you plant it.
-- [ ] After loading, the flight to the house starts by itself. After the first tap or key, the wind can be heard on each zoom: the flight, and the walk through the door.
+- [ ] After loading, the house waits far away until the first click or tap, because browsers allow no sound before it. Then the zoom starts together with the wind. The wind is there again when you walk through the door.
 - [ ] The copyright words on the About page (in `js/words.js`) and in `LICENSE.md` say what you want. You can put your own name there.
 - [ ] The music starts right after the flight, and is already playing when you enter the sala (after a tap or a key, as browsers ask). The note in the corner turns it off, and it stays off after refreshing.
 - [ ] Handaang Any-any: the **Clue** button gives a hint without giving away the whole answer.
