@@ -454,6 +454,28 @@ const Room3D = (() => {
       moving = null;
     }
 
+    // A cut gem with six sides: a short top, a belt, and a long point below. Each side has its own gold.
+    const MARKER = 1.74;  // how high it floats, in meters
+    function gemShape() {
+      const golds = ["#FFD23A", "#F7A80C", "#D97F06", "#FFBE1C", "#FFE680", "#C96F04"].map((color) => new T.Color(color));
+      const spots = [], colors = [];
+      const ring = (r, y) => Array.from({ length: 6 }, (n, i) => [Math.cos(i * Math.PI / 3) * r, y, Math.sin(i * Math.PI / 3) * r]);
+      const rows = [ring(0.05, 0.15), ring(0.115, 0.06), ring(0.115, 0.025), ring(0, -0.2)];
+      const side = (color, ...corners) => corners.forEach((corner) => { spots.push(...corner); colors.push(color.r, color.g, color.b); });
+      for (let i = 0; i < 6; i++) {
+        const next = (i + 1) % 6;
+        side(golds[4], [0, 0.15, 0], rows[0][next], rows[0][i]);
+        rows.slice(1).forEach((low, row) => {
+          const high = rows[row], color = golds[(i + row * 2) % 6];
+          side(color, high[i], high[next], low[i], low[i], high[next], low[next]);
+        });
+      }
+      const shape = new T.BufferGeometry();
+      shape.setAttribute("position", new T.Float32BufferAttribute(spots, 3));
+      shape.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+      return shape;
+    }
+
     function surface(shape, material, x, y, z, turn = [0, 0, 0], shadows = true) {
       const mesh = new T.Mesh(shape, material);
       mesh.position.set(x, y, z);
@@ -751,6 +773,24 @@ const Room3D = (() => {
       b.pole("#5E3522", 0.009, 0.012, 0.09, 0, 0.34, 0.01);
       b.ball(LEAF, 0.07, 0.06, 0.34, 0.01, { size: [1, 0.2, 0.7], turn: [0, 0.4, 0.2] });
     }));
+
+    // The gold marker over the bilao: this is the main game. It turns slowly, and moves with the table.
+    const marker = surface(gemShape(), new T.MeshBasicMaterial({ vertexColors: true }), 0, MARKER, -0.4, undefined, false);
+    const rim = new T.Mesh(marker.geometry, new T.MeshBasicMaterial({ color: "#6B3A12", side: T.BackSide }));
+    rim.scale.set(1.13, 1.07, 1.13);
+    marker.add(rim);
+    const halo = surface(new T.PlaneGeometry(0.95, 0.95), bright(pictures.glow(), { color: "#9A6410", transparent: true, depthWrite: false, blending: T.AdditiveBlending }), 0, MARKER, -0.4, undefined, false);
+    const haloSpot = new T.Vector3(), haloSize = new T.Vector3(), behind = new T.Vector3();
+    halo.onBeforeRender = (renderer, scene, camera) => {  // always faces you, just behind the marker
+      haloSpot.setFromMatrixPosition(marker.matrixWorld);
+      haloSpot.addScaledVector(behind.copy(haloSpot).sub(camera.position).normalize(), 0.16);
+      halo.matrixWorld.compose(haloSpot, camera.quaternion, haloSize.setScalar(halo.scale.x));
+    };
+    lively.push((time) => {
+      marker.rotation.y = time * 0.7;
+      marker.position.y = halo.position.y = MARKER + Math.sin(time * 1.4) * 0.03;
+      halo.scale.setScalar(1 + Math.sin(time * 1.4) * 0.08);
+    });
     pieceDone();
 
     // Chairs face the table. Each is separate, because you can push them.
@@ -1192,7 +1232,7 @@ const Room3D = (() => {
     }
     Object.keys(things).forEach((name) => lightUp(name, 0));
 
-    return { outside, cabinets, view, blow(time) { windTime.value = time; }, walls, low, pieces, shade: smudgeAgain, chairs, lamp, parol, bulb, softSpot, grounded, paint, lively, glow, drawScreen, setScene, setDark, lightUp, showBeam };
+    return { marker, outside, cabinets, view, blow(time) { windTime.value = time; }, walls, low, pieces, shade: smudgeAgain, chairs, lamp, parol, bulb, softSpot, grounded, paint, lively, glow, drawScreen, setScene, setDark, lightUp, showBeam };
   }
 
   return { build, builder, paint, pictures, windTime, WIND };

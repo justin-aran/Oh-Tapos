@@ -876,6 +876,7 @@ const Sala3D = (() => {
   function thingAt(x, y) {
     pointAt(x, y);
     if (nearest && titleHere().mesh.visible && pointer.intersectObject(titleHere().mesh, false).length) return nearest;
+    if (where === "sala" && !isMoving && pointer.intersectObject(room.marker, false).length) return thingsHere().find(({ name }) => name === "bilao");
     const hit = pointer.intersectObjects(thingsHere().map((thing) => thing.box), false)
       .find((one) => !isHidden(one.point, one.object.thing.name));
     return hit?.object.thing ?? null;
