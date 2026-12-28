@@ -281,7 +281,10 @@
     <section class="screen handaan" data-screen="bilao" hidden>
       <a class="back" href="#sala" data-label="backToSala"></a>
       <h1 tabindex="-1">Handaang <span>Any-any</span></h1>
-      <a class="handaan-count" id="handaan-count" href="#book" hidden></a>
+      <div class="handaan-top" id="handaan-top" hidden>
+        <a class="handaan-count" id="handaan-count" href="#book"></a>
+        <button class="goal-open" type="button" id="goal-open"><span id="goal-icon"></span><span id="goal-name"></span></button>
+      </div>
       <div class="handaan-game" id="handaan-game" hidden>
         <!-- Bisita sa Pinto: whoever knocks (js/handaan-guests.js) -->
         <div class="guest" id="guest" hidden>
@@ -518,6 +521,16 @@
       <button class="button button-small" type="button" id="saved-save" data-text="savePicture" autofocus></button>
       <button class="button button-quiet button-small" data-text="close"></button>
     </form>
+  </dialog>
+
+  <!-- The goal of the game: riddles for the topmost secret -->
+  <dialog class="clue goal" id="goal" aria-labelledby="goal-title">
+    <span id="goal-secret"></span>
+    <h2 id="goal-title" data-text="goalTitle"></h2>
+    <p data-text="goalIntro"></p>
+    <ul class="goal-list" id="goal-list"></ul>
+    <p class="goal-note" id="goal-note"></p>
+    <form method="dialog" class="actions"><button class="button button-small" autofocus data-text="clueTry"></button></form>
   </dialog>
 
   <!-- Clues to a secret recipe, from Lola -->

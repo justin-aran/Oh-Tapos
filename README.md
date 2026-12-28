@@ -36,8 +36,9 @@ There is a bilao on the table, a videoke machine that scores everyone too kindly
 
 You start with 20 things every Filipino party has. Mix any two of them.
 
-- **Every pair gives you something.** There are 287 things to find: sayings, dishes, habits, and people you are probably related to.
+- **Every pair gives you something.** There are 288 things to find: sayings, dishes, habits, and people you are probably related to.
 - **What you find can be mixed again.**
+- **One secret is above all the others.** Only one pair makes it. That is the goal.
 - **Somebody's at the door.** While you play, guests knock and ask for something. Tita is leaving and the food is such a waste. Mix something for them, and see who ends up in your guest book. There are 24.
 - **Everything makes a sound.** Tita says "ay!", the jeepney honks, the pancit gets slurped. The speaker button beside the bilao turns the sounds off.
 - **Stuck? Ask Lola.** She knows one you can already make. She starts with a riddle, and she tells you more if you beg.

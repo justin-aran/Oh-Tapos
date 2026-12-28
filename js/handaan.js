@@ -4,6 +4,8 @@
 // and every line there was written by hand. The pictures are in assets/icons/,
 // with the same names as the "id" there. To change a name or a joke, edit those
 // files. Do not change an "id" after launch, because saved discoveries use it.
+//
+// The goal of the game is the one with "top": true. Only one pair makes it.
 
 const Handaan = (() => {
   const RARITIES = { common: "#86C450", rare: "#8FD8E8", chaotic: "#F5836C", legendary: "#FFD04F" };
@@ -26,6 +28,8 @@ const Handaan = (() => {
   const isResult = (id) => Boolean(itemOf(id)?.mix);
   const found = () => data.handaan.found.filter(isResult);
   const isFound = (id) => data.handaan.found.includes(id);
+  const topmost = () => recipes.find(({ top }) => top);
+  const rarityOf = ({ top, rarity }) => t(top ? "rarity_top" : `rarity_${rarity}`);
 
   // Each discovery unlocks one more thing, in the order of elements.json.
   function unlocked() {
@@ -69,7 +73,7 @@ const Handaan = (() => {
     const [one, two] = [a, b].sort().map((id) => itemOf(id).as ?? id);
     // It should never be one of the two things that went in.
     const isNew = (id) => id !== a && id !== b;
-    const near = recipes.filter(({ as }) => as === one || as === two).map(({ id }) => id);
+    const near = recipes.filter(({ as, top }) => !top && (as === one || as === two)).map(({ id }) => id);
     const list = [...answersFor(one, two), near].map((ids) => ids.filter(isNew)).find((ids) => ids.length);
     return itemOf(pick(list, words));
   }
@@ -124,7 +128,7 @@ const Handaan = (() => {
 
   function showState() {
     const isReady = state === "ready";
-    find("handaan-game").hidden = find("handaan-count").hidden = !isReady;
+    find("handaan-game").hidden = find("handaan-top").hidden = !isReady;
     find("handaan-problem").hidden = isReady;
     find("handaan-retry").hidden = state !== "failed";
     find("handaan-problem-text").textContent = state !== "failed" ? t("handaanLoading")
@@ -140,6 +144,7 @@ const Handaan = (() => {
     const count = found().length;
     find("handaan-count").textContent = t("handaanFound", { n: count, all: recipes.length });
     find("clue-open").hidden = !ideas().length;
+    drawGoal();
     drawSwitch();
     drawSlots();
     drawTray();
@@ -356,7 +361,9 @@ const Handaan = (() => {
   // What you did not find yet, but could make right now, and the two things that make it
   function ideas() {
     const have = new Set([...unlocked().map((item) => item.id), ...found()]);
-    return recipes.filter(({ id }) => !isFound(id))
+    // Lola keeps quiet about the topmost one, until it is the only one left.
+    const left = recipes.filter(({ id }) => !isFound(id)), others = left.filter(({ top }) => !top);
+    return (others.length ? others : left)
       .map(({ id, mix }) => ({ id, mix: mix.find((pair) => pair.every((part) => have.has(part))) }))
       .filter(({ mix }) => mix);
   }
@@ -409,6 +416,36 @@ const Handaan = (() => {
   // The part Lola told you about jumps in the tray.
   find("clue").addEventListener("close", () => { if (clue?.known) showInTray(clue.first, true); });
 
+  // ---------- The goal: the topmost secret ----------
+
+  function drawGoal() {
+    const top = topmost(), isDone = isFound(top.id);
+    find("goal-icon").replaceChildren(makeIcon(top.id));
+    find("goal-open").classList.toggle("is-done", isDone);
+    find("goal-name").textContent = isDone ? top.name : t("goalOpen");
+  }
+
+  // Before you find it: two riddles, one for each half. After: the card itself.
+  function openGoal() {
+    const top = topmost();
+    if (isFound(top.id)) {
+      showCard(top);
+      GameSound.thing(top);
+      return;
+    }
+    const parts = top.mix[0].map(isFound);
+    find("goal-secret").replaceChildren(makeIcon(top.id));
+    find("goal-list").replaceChildren(...parts.map((isMine, index) => {
+      const item = make("li", isMine ? "is-mine" : "");
+      item.append(make("b", "", isMine ? "\u2713" : "?"), make("span", "", t(`goalHalf${index + 1}`)), make("small", "", t(isMine ? "goalHave" : "goalMissing")));
+      return item;
+    }));
+    find("goal-note").textContent = t(parts.every(Boolean) ? "goalReady" : "goalNote");
+    find("goal").showModal();
+    GameSound.moment("riddle");
+  }
+  find("goal-open").addEventListener("click", () => { if (!isMixing) openGoal(); });
+
   // ---------- The card ----------
 
   function showCard(recipe, { isNew = false, extra = null, mixed = null } = {}) {
@@ -430,13 +467,14 @@ const Handaan = (() => {
     const card = find("reveal");
     card.dataset.rarity = recipe.rarity;
     card.classList.toggle("is-new", isNew);
-    find("reveal-rarity").textContent = t(`rarity_${recipe.rarity}`);
+    card.classList.toggle("is-top", Boolean(recipe.top));
+    find("reveal-rarity").textContent = rarityOf(recipe);
     find("reveal-icon").replaceChildren(makeIcon(recipe.id));
     find("reveal-name").textContent = recipe.name;
     find("reveal-line").textContent = recipe.line;
     find("reveal-mix").textContent = (mixed ?? mixFor(recipe)).map((id) => itemOf(id).name).join(" + ");
     find("reveal-note").textContent = "";
-    find("reveal-near").textContent = isNew ? t("foundSoFar", { n: found().length, all: recipes.length }) : "";
+    find("reveal-near").textContent = !isNew ? "" : recipe.top ? t("goalFound") : t("foundSoFar", { n: found().length, all: recipes.length });
 
     find("reveal-extra").hidden = !extra;
     find("reveal-extra").replaceChildren(...(extra ? [makeIcon(extra.id), make("span", "", t("unlockedNow", { name: extra.name }))] : []));
@@ -564,7 +602,7 @@ const Handaan = (() => {
     c.imageSmoothingEnabled = false;
     thing(recipe.id, 540 - 144, 530 - 144, 9);
 
-    const rarity = t(`rarity_${recipe.rarity}`);
+    const rarity = rarityOf(recipe);
     const tag = fit(rarity, `600 ${HEAD}`, 42, 600) + 68;
     c.beginPath();
     c.roundRect(540 - tag / 2, 752, tag, 66, 33);
@@ -660,6 +698,15 @@ const Handaan = (() => {
     return chapter;
   }
 
+  // The topmost secret has its own place, above all the chapters.
+  function topShelf() {
+    const top = topmost(), shelf = make("section", "book-top");
+    const card = isFound(top.id) ? bookButton(top) : makeButton("book-item is-hidden", "", openGoal);
+    if (!isFound(top.id)) card.append(makeIcon(top.id), make("b", "", "???"), make("span", "", t("goalShelf")));
+    shelf.append(make("h2", "", t("goalTitle")), card);
+    return shelf;
+  }
+
   function drawBook() {
     if (state === "waiting") load();
     find("book-count").hidden = find("book-reset").hidden = state !== "ready";
@@ -670,7 +717,7 @@ const Handaan = (() => {
     const count = found().length;
     find("book-count").textContent = t("handaanCount", { n: count, all: recipes.length });
     find("book-reset").hidden = found().length === 0;
-    find("book-levels").replaceChildren(Guests.chapter(), ...CHAPTERS.map(drawChapter));
+    find("book-levels").replaceChildren(topShelf(), Guests.chapter(), ...CHAPTERS.map(drawChapter));
   }
 
   find("book-reset").addEventListener("click", () => askFirst({
@@ -764,7 +811,7 @@ const Handaan = (() => {
     if (["bilao", "book"].includes(currentPlace().screen)) drawCard();
     else find("reveal").close();
   }
-  window.addEventListener("hashchange", () => { if (find("clue").open) find("clue").close(); });
+  window.addEventListener("hashchange", () => { ["clue", "goal"].forEach((id) => { if (find(id).open) find(id).close(); }); });
   window.addEventListener("hashchange", refreshCard);
 
   return { openGame, drawBook, resultOf, get recipes() { return recipes; }, get elements() { return elements; } };

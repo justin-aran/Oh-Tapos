@@ -285,5 +285,6 @@
   {"id": "kumpleto-ang-siyam", "name": "Kumpleto ang Siyam", "line": "You slept through most of it, but you were there.", "rarity": "rare", "group": "newyear", "as": "sampaguita", "mix": [["sampaguita", "pinsan"]]},
   {"id": "sobra-sa-kilo", "name": "Sobra sa Kilo", "line": "She's repacking on the airport floor.", "rarity": "chaotic", "group": "road", "as": "balikbayan-box", "mix": [["balikbayan-box", "tita"], ["airport-convoy", "balikbayan-box"]]},
   {"id": "bingo-sa-kanto", "name": "Bingo sa Kanto", "line": "The titas have their usual seats.", "rarity": "common", "group": "noise", "as": "kapitbahay", "mix": [["kapitbahay", "polka-dots"]]},
-  {"id": "trip-to-jerusalem", "name": "Trip to Jerusalem", "line": "The titas wanted it more than the kids did.", "rarity": "chaotic", "group": "newyear", "as": "inaanak", "mix": [["inaanak", "polka-dots"]]}
+  {"id": "trip-to-jerusalem", "name": "Trip to Jerusalem", "line": "The titas wanted it more than the kids did.", "rarity": "chaotic", "group": "newyear", "as": "inaanak", "mix": [["inaanak", "polka-dots"]]},
+  {"id": "oh-tapos", "name": "Oh, Tapos?", "line": "Everyone is home for good. Lola is already planning the next one.", "rarity": "legendary", "top": true, "group": "top", "as": "lola", "mix": [["perfect-new-year", "for-good"]]}
 ]

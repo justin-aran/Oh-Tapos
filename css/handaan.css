@@ -20,7 +20,7 @@
 
 .handaan > .back { position: absolute; z-index: 1; top: 12px; left: 12px; margin: 0; }
 .handaan > h1 { margin: 20px 76px 0; font: 700 min(2rem, 7.4vw)/1.1 var(--heading-font); letter-spacing: 0.02em; text-align: center; }
-.handaan-count { display: grid; align-items: center; width: fit-content; min-height: 44px; margin: 0 auto; padding: 0 0.75rem; color: var(--ink); font-weight: 700; text-underline-offset: 4px; }
+.handaan-count { display: grid; align-items: center; width: fit-content; min-height: 44px; padding: 0 0.6rem; color: var(--ink); font-weight: 700; text-underline-offset: 4px; }
 
 .handaan-game { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 
@@ -297,3 +297,23 @@ button.book-item:hover { transform: translateY(-3px); }
 @media (max-height: 700px) { .clue-lola { width: 48px; height: 48px; } .clue-secret { margin-block: 0.6rem; } .clue-secret .icon { width: 56px; height: 56px; } }
 .handaan > h1 span { white-space: nowrap; }  /* "Any-any" never splits in two */
 @media (max-width: 480px) { .handaan > h1 { margin-inline: 81px 71px; font-size: min(2rem, 7.2vw); } }
+
+/* ---------- The goal: the topmost secret ---------- */
+.handaan-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.4rem; margin: 0 8px; }
+.handaan-top[hidden] { display: none; }
+.goal-open { display: flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.8rem 0 0.4rem; border: 3px solid #5A3222; border-radius: 99px; background: #FFD04F; color: #4F2B1B; font: 600 1.1rem/1 var(--heading-font); letter-spacing: 0.02em; cursor: var(--hand); }
+.goal-open .icon { width: 32px; height: 32px; }
+.goal-open:not(.is-done) .icon, #goal-secret .icon, .book-top .is-hidden .icon { filter: brightness(0); opacity: 0.45; }
+#goal-secret .icon { width: 96px; height: 96px; margin-inline: auto; }
+.dark #goal-secret .icon { filter: brightness(0) invert(1); }
+.goal-list { display: grid; gap: 0.6rem; margin-block: 1rem; padding: 0; list-style: none; text-align: left; }
+.goal-list li { display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 0.75rem; padding: 0.6rem 0.8rem; border-radius: 14px; background: var(--sand); }
+.goal-list b { grid-row: 1 / 3; font: 700 2rem/1 var(--heading-font); text-align: center; }
+.goal-list span { font-weight: 700; }
+.goal-list .is-mine { background: #CDE7AE; color: #33200F; }
+.goal-note { font-weight: 700; }
+.reveal.is-top { --rarity: #FF8E6B; border-color: #D63F3A; }
+.book-top { padding-bottom: 1.2rem; text-align: center; }
+.book-top .book-item { width: min(17rem, 100%); margin: 0.6rem auto 0; }
+@media (max-height: 520px) { .goal-open { min-height: 36px; } }
+@media (max-height: 700px) { #goal-secret .icon { width: 48px; height: 48px; } .goal-list { gap: 0.4rem; margin-block: 0.5rem; } .goal-list li { padding-block: 0.35rem; } }
