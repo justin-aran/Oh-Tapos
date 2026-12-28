@@ -91,6 +91,9 @@
 .big-words { margin: 0.5rem 0 0; font: 600 1.55rem/1.35 var(--heading-font); letter-spacing: 0.02em; }
 .big-words:focus, .vibe:focus, .score-number:focus { outline: none; }
 .under-note { max-width: 40rem; margin: 1.25rem auto 0; text-align: center; }
+.sound-owners { padding: 1rem 1.2rem; border: 3px solid var(--ink); border-radius: 14px; background: #FFFDF6; color: var(--ink); }
+.sound-owners p { margin: 0 0 0.8rem; }
+.dark .sound-owners { background: #4A2E22; }
 
 :is(.sheet form, form.sheet) .button { margin-top: 1.25rem; }
 

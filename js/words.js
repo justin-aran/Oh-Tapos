@@ -260,6 +260,8 @@ const WORDS = {
   soundRepeat: "Keep repeating",
   soundStop: "Stop all",
   soundVolume: "Volume",
+  soundsOwners: "Disclaimer: I do not own any of these audio clips. All rights belong to their rightful owners. The clips were shared on TikTok by @envylite_, @kyu.shi_ and @memeabler. If one is yours and you want it removed, message me and I will take it down.",
+  soundsMessage: "How to reach me",
   soundsNote: "Turn on “Keep repeating” to layer them. They keep playing while you walk around the house.",
   soundFailed: "That one did not load. Please try again.",
   "stim_kaya-mo-yan": "Kaya mo 'yan!",
