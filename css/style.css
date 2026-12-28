@@ -884,13 +884,13 @@ dialog p { overflow-wrap: anywhere; }
 
 /* Who made this site */
 .maker { text-align: center; }
-.maker img { width: 8.5rem; height: auto; margin: 0 auto 0.75rem; border: 7px solid var(--brown); border-radius: 4px; transform: rotate(-2deg); }
+.maker img { width: 9rem; height: auto; margin: 0 auto 0.75rem; border: 6px solid #4B2A1C; border-radius: 4px; transform: rotate(-2deg); }
 .maker p { margin: 0 0 0.8rem; text-wrap: pretty; }
 .maker .maker-who { font-weight: 700; text-wrap: balance; }
 .maker-links { display: flex; justify-content: center; gap: 0.6rem; }
 .maker .actions { justify-content: center; }
 .made-by { display: flex; align-items: center; gap: 0.8rem; margin: 0.8rem 0 0; padding: 0.3rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.made-by img { width: 48px; height: 60px; border: 4px solid var(--brown); border-radius: 3px; transform: rotate(-3deg); }
+.made-by img { width: 56px; height: 56px; border: 3px solid #4B2A1C; border-radius: 3px; transform: rotate(-3deg); }
 .made-by b, .made-by small { display: block; }
 .made-by small { font-size: 0.95rem; text-decoration: underline; }
 

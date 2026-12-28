@@ -980,11 +980,11 @@ const Room3D = (() => {
       b.ball(MANGO, 0.025, 0, 0.07, 0.042, { size: [1, 1, 0.3], line: false });
     });
     // The one who made this site. Clicking the picture opens #maker.
-    b.thing("maker", () => b.box(DARK, 0.56, 0.68, 0.05, -3.1, 1.95, -3.36));
-    const portrait = belongs(surface(new T.PlaneGeometry(0.46, 0.575), new T.MeshBasicMaterial({ color: "#F7E6BF" }), -3.1, 1.95, -3.33), "maker");
+    b.thing("maker", () => b.box(DARK, 0.62, 0.62, 0.05, -3.1, 1.95, -3.36));
+    const portrait = belongs(surface(new T.PlaneGeometry(0.54, 0.54), new T.MeshBasicMaterial({ color: "#F7E6BF" }), -3.1, 1.95, -3.33), "maker");
     const photo = new Image();
     photo.onload = () => {
-      portrait.material.map = paint(480, 600, (c) => c.drawImage(photo, 0, 0, 480, 600));
+      portrait.material.map = paint(512, 512, (c) => c.drawImage(photo, 0, 0, 512, 512));
       portrait.material.color.set("#FFF6E8").multiplyScalar(1.35);
       portrait.material.needsUpdate = true;
     };
