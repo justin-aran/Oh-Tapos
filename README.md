@@ -93,7 +93,8 @@ js/sala3d*.js        the 3D house, yard, cat and garden
 js/sounds.js         the sounds, made by the browser
 js/handaan-guests.js the guests who knock while you play
 js/handaan-sounds.js the sounds of Handaang Any-any
-js/music.js          the ukulele, the whistling and the people in the next room
+js/music-band.js     the ukulele, the marimba and the whistling
+js/music.js          plays them, with the people in the next room
 js/share.js          sends and gets posts
 assets/data/         the things you mix and what comes out (spoilers!)
 google/              the small helper that keeps posts and sends letters

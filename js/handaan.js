@@ -99,7 +99,7 @@ const Handaan = (() => {
       [...elements, ...recipes].forEach((item) => items.set(item.id, item));
       pairs = new Map(recipes.flatMap(({ id, mix }) => mix.map((pair) => [pairName(...pair), id])));
       Guests.setup(guests, {
-        itemOf, makeIcon, say: () => { if (!isMixing) say(); }, count: () => found().length, celebrate: () => Party.start(),
+        itemOf, makeIcon, showHints, say: () => { if (!isMixing) say(); }, count: () => found().length, celebrate: () => Party.start(),
         // The two things that make a result, if you have both. Otherwise nothing.
         pairFor(id) {
           const have = new Set([...unlocked().map((item) => item.id), ...found()]);
@@ -249,7 +249,9 @@ const Handaan = (() => {
   function drawTray() {
     const hadFocus = document.activeElement?.closest?.("#tray") && document.activeElement.dataset.id;
     const mine = found().reverse().map(itemOf);  // the newest first
-    const everything = [...unlocked(), ...mine];
+    // What a guest is hinting at comes first, and shines.
+    const hints = Guests.hints, all = [...unlocked(), ...mine];
+    const everything = [...all.filter(({ id }) => hints.includes(id)), ...all.filter(({ id }) => !hints.includes(id))];
     // The search box appears only when there is a lot to look through.
     find("tray-search").hidden = everything.length < 40;
     const wanted = everything.length < 40 ? "" : find("tray-search").value.trim().toLowerCase();
@@ -259,6 +261,7 @@ const Handaan = (() => {
       button.type = "button";
       button.dataset.id = id;
       button.classList.toggle("is-fresh", fresh.has(id));
+      button.classList.toggle("is-hinted", hints.includes(id));
       button.classList.toggle("is-long", name.length > 19);
       button.append(makeIcon(id), make("span", "", name));
       const item = make("li");
@@ -271,6 +274,16 @@ const Handaan = (() => {
   find("tray-search").addEventListener("input", drawTray);
 
   // Brings something into view in the tray, and can make it jump.
+  let hinted = "";
+  function showHints() {
+    const now = Guests.hints.join();
+    if (now !== hinted) {
+      hinted = now;
+      drawTray();
+    }
+    if (now) find("tray").scrollTo({ left: 0, top: 0, behavior: isCalm() ? "instant" : "smooth" });
+  }
+
   function showInTray(id, isJumping = false) {
     const item = find("tray").querySelector(`[data-id="${id}"]`);
     if (!item) return;
@@ -442,7 +455,7 @@ const Handaan = (() => {
     shown = null;
     if (currentPlace().screen !== "bilao" || !isNew) return;
     Guests.serve(recipe);
-    showInTray(extra?.id ?? recipe.id);
+    if (!Guests.hints.length) showInTray(extra?.id ?? recipe.id);
     find("slot-1").focus({ preventScroll: true });
   });
 

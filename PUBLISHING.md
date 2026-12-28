@@ -64,9 +64,9 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The cat in the sala: tap to pet it, and drag it onto the table. You never get stuck on it.
 - [ ] **Furniture**, top right (or the `F` key): you can drag the table, rotate it and press **Done**, and it is still there after refreshing. **Put everything back** undoes it.
 - [ ] The yard is in 3D. You can walk, tap a sign to read it, and see your own plant grow after you plant it.
-- [ ] After loading, the flight to the house starts by itself. The wind can be heard during that zoom, or during the walk through the door, whichever comes after the first tap.
+- [ ] After loading, the flight to the house starts by itself. After the first tap or key, the wind can be heard on each zoom: the flight, and the walk through the door.
 - [ ] The copyright words on the About page (in `js/words.js`) and in `LICENSE.md` say what you want. You can put your own name there.
-- [ ] The music starts softly after the flight. The note in the corner turns it off, and it stays off after refreshing.
+- [ ] The music starts right after the flight, and is already playing when you enter the sala (after a tap or a key, as browsers ask). The note in the corner turns it off, and it stays off after refreshing.
 - [ ] Handaang Any-any: the **Clue** button gives a hint without giving away the whole answer.
 - [ ] The two cabinets and the drawer open, with something different inside each time. The window takes you to the yard.
 - [ ] Refreshing the page goes back to the front of the house.
@@ -103,7 +103,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - Do not change the order of the grape questions (`grape1` to `grape12`) in `js/words.js`. Saved answers and wishes use those numbers.
 - To change the light of each season, edit `SEASONS` in `js/sala3d-room.js`. To make the dark sala lighter or darker, edit `DARK_MODE` just below it. The dark colors of the other pages are in `css/dark.css`. The glow and colors are in `js/sala3d-shader.js`. The chairs, ball and fireflies are in `js/sala3d-play.js`. What you see through the windows is in `js/sala3d-outside.js`, and what is inside the cabinets is in `js/sala3d-cabinets.js`.
 - The 3D house, dog and yard are in `js/sala3d-yard.js`. The length of the flight to the house is `FLIGHT` in `js/entrance.js` (2600 = 2.6 seconds). People without 3D, or with animations off, see a picture of the house instead, `assets/house-3d.webp`. The sala is only in 3D, so a device without 3D gets a list of everything in the house. If you change the house, that picture needs to be made again.
-- The background music is made by `js/music.js`. `LOUD` near the top is how loud everything is, `TALK` is how loud the people are, and `SPEED` is how fast the tune goes.
+- The background music is made by `js/music-band.js` and `js/music.js`. `LOUD` near the top is how loud everything is, `TALK` is how loud the people are, and `SPEED` in `js/music-band.js` is how fast the tune goes.
 - The line with `Content-Security-Policy` at the top of `index.html` lists the only places the site may load things from. If you add something from another website later and it does not show up, that line is the reason.
 - To change how fast people walk, change `SPEED` (sala) or `SPEED_YARD` (yard) in `js/sala3d.js`. The cat is in `js/sala3d-cat.js`, and the plants and signs of the yard are in `js/sala3d-garden.js`. The furniture is in `js/sala3d-room.js`.
 - Do not edit `js/lib/three.min.js`. It is Three.js, the free 3D engine (MIT license). Keep its license note.

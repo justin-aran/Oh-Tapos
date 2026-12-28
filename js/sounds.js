@@ -373,13 +373,13 @@ const Sound = (() => {
         const Kind = window.AudioContext ?? window.webkitAudioContext;
         if (!Kind) return false;
         const spare = new Kind();
-        await Promise.race([spare.resume(), nap(300)]);
+        await Promise.race([spare.resume(), nap(900)]);
         const isAllowed = spare.state === "running";
         spare.close();
         if (!isAllowed) return false;
       }
       if (!start()) return false;
-      await Promise.race([context.resume(), nap(500)]);
+      await Promise.race([context.resume(), nap(900)]);
       return context.state === "running";
     },
     isAwake: () => context?.state === "running",

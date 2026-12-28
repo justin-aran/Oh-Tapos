@@ -131,6 +131,8 @@ const Entrance = (() => {
     stage.style.setProperty("--aside", aside);
     stage.classList.toggle("is-cleared", aside === 1);
     stage.classList.toggle("is-walking", p > 0.004);
+    if (p > 0.3) wasClose = true;
+    if (p < 0.005 && wasClose) heard.walk = wasClose = false;  // back at the start
     if (p > 0.02 && !flight && Sound.isAwake()) swoosh();
     draw3d(p);
   }
@@ -165,16 +167,18 @@ const Entrance = (() => {
     if (flown === 1) land();
   }
 
-  // The sound of wind, once, during the first zoom where the browser allows it.
+  // The sound of wind: once for the flight, and once each time you walk to the door.
   // Most browsers stay silent until the visitor taps or presses something.
-  let isHeard = false;
+  const heard = { flight: false, walk: false };
+  let wasClose = false;
   async function swoosh() {
-    if (isHeard || !data.music || !(await Sound.wake()) || isHeard) return;
-    if (flight ? flown > 0.5 : !sizes) return;  // too late, the zoom is almost over
-    isHeard = true;
+    const zoom = flight ? "flight" : "walk";
+    if (heard[zoom] || !data.music || !(await Sound.wake()) || heard[zoom]) return;
+    if (zoom === "flight" ? flown > 0.7 : !sizes) return;  // too late, the zoom is almost over
+    heard[zoom] = true;
     Sound.once("swoosh");
   }
-  ["pointerup", "click", "keydown"].forEach((kind) => window.addEventListener(kind, () => { if (isFlying && flight) swoosh(); }));
+  ["mousedown", "pointerup", "click", "keydown"].forEach((kind) => window.addEventListener(kind, () => { if (isFlying && flight) swoosh(); }));
 
   function land() {
     flight = 0;

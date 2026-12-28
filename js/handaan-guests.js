@@ -5,7 +5,8 @@
 //   "takes"   the results (ids from recipes.json) that make them happy
 //   "yes"     what they say then, or "special" for one result
 //   "no"      two things they say when you serve something else
-//   "hint"    what they say after two wrong ones
+//   "hint"    a nudge after the first wrong one. After the second the game names one
+//             thing to use, and after the third both of them.
 // Do not change an "id" after launch, because the saved guest book uses it.
 
 const Guests = (() => {
@@ -15,6 +16,8 @@ const Guests = (() => {
   let stage = "away";       // then "knocking", "open", and "fed" once you served them
   let mixes = 0, tries = 0;
   let words = "", served = null;
+  let answer = null;        // the two things that would work, for the hints
+  let nudge = "";           // the hint under their words
   let skipped = "";         // the one you sent away last
 
   const guest = () => list.find(({ id }) => id === data.handaan.guest);
@@ -45,7 +48,8 @@ const Guests = (() => {
     if (stage !== "knocking") return;
     stage = "open";
     tries = 0;
-    served = null;
+    served = answer = null;
+    nudge = "";
     words = guest().ask;
     draw();
     GameSound.moment("door");
@@ -61,6 +65,7 @@ const Guests = (() => {
     stage = "away";
     mixes = 0;
     draw();
+    game.showHints();
     game.say();
   }
 
@@ -76,6 +81,8 @@ const Guests = (() => {
       const wasAll = metAll();
       stage = "fed";
       words = special[recipe.id] ?? yes;
+      nudge = "";
+      game.showHints();
       book()[id] = recipe.id;
       saveData();
       draw("is-happy");
@@ -89,11 +96,12 @@ const Guests = (() => {
       return true;
     }
     tries++;
-    const pair = takes.map(game.pairFor).find(Boolean);
-    words = tries === 2 ? hint
-      : tries > 3 && pair ? t("guestPair", { one: pair[0].name, two: pair[1].name })
-      : no[tries === 1 ? 0 : 1];
+    answer ??= takes.map(game.pairFor).find(Boolean);
+    words = no[(tries - 1) % 2];
+    const [one, two] = answer ?? [];
+    nudge = tries === 1 || !answer ? hint : t(tries === 2 ? "guestOne" : "guestPair", { one: one.name, two: two.name });
     draw("is-picky");
+    game.showHints();
     GameSound.moment("picky");
     return false;
   }
@@ -111,6 +119,8 @@ const Guests = (() => {
     find("guest-who").replaceChildren(...(isOpen ? [game.makeIcon(who.icon)] : []));
     find("guest-name").textContent = isOpen ? who.name : t("guestKnock");
     find("guest-words").textContent = isOpen ? words : t("guestTap");
+    find("guest-hint").hidden = !isOpen || !nudge;
+    find("guest-hint").textContent = nudge;
     find("guest-dish").replaceChildren(...(isOpen && served ? [game.makeIcon(served.id)] : []));
     find("guest-leave").textContent = t(stage === "fed" ? "guestBye" : "guestLater");
   }
@@ -152,6 +162,8 @@ const Guests = (() => {
     moveOn() { if (stage === "fed") leave(); },
     serve, chapter,
     forget() { stage = "away"; mixes = 0; skipped = ""; draw(); },
+    // The things that shine in the tray: one after two wrong tries, then both
+    get hints() { return isHere() && answer && tries > 1 ? answer.slice(0, tries - 1).map(({ id }) => id) : []; },
     get name() { return isHere() ? guest().name : ""; },
     wants: (id) => isHere() && guest().takes.includes(id)
   };
