@@ -14,6 +14,7 @@
 .in-3d .yard-head > .sign { top: 12px; padding-inline: 0; }
 .in-3d .yard-head > .back { top: 84px; }
 .in-3d .yard-buttons { position: fixed; z-index: 3; right: 14px; bottom: calc(80px + env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 0.6rem; }
+@media (max-width: 360px) { .in-3d .yard-buttons .button { min-width: 0; font-size: 1.3rem; } }
 .in-3d .shared-yard .post-status { position: fixed; z-index: 3; top: 40%; right: 1rem; left: 1rem; pointer-events: none; }
 .in-3d .shared-yard .post-status p { width: fit-content; margin: 0 auto 0.75rem; padding: 0.5rem 1rem; border-radius: 14px; background: var(--paper); }
 .in-3d .shared-yard .post-status .chip { pointer-events: auto; }
@@ -206,7 +207,11 @@ html:has(.loader p:empty) nav { visibility: hidden; }
 @media not all and (pointer: coarse) {
   /* No cursor in the room, only a dot. Esc opens the menu, which has these buttons. */
   .in-3d:not(.is-arranging):not(:has(dialog[open])) * { cursor: none !important; }
-  .in-3d :is(.hush, .open-menu, .yard-buttons, .yard-head > .back) { display: none; }
+  .in-3d :is(.hush, .open-menu, #garden-more, .yard-head > .back) { display: none; }
+  /* "Plant yours" is always there, at the bottom. P opens it while the mouse turns your head. */
+  .in-3d .yard-buttons { right: auto; bottom: 20px; left: 50%; translate: -50% 0; }
+  .in-3d:not(.is-arranging):not(:has(dialog[open])) .yard-buttons * { cursor: var(--hand) !important; }
+  .yard-buttons kbd { display: inline-grid; height: 28px; padding: 0 0.55rem; margin-left: 0.6rem; border-radius: 7px; background: #4B2A1C; color: #FFF3DC; font: 700 15px/1 var(--text-font); letter-spacing: 0; vertical-align: 3px; place-items: center; }
   .dot { position: fixed; z-index: 2; top: 50%; left: 50%; display: block; width: 10px; height: 10px; border: 2px solid #4B2A1C; border-radius: 50%; background: #FFF8E8; box-sizing: border-box; translate: -50% -50%; transition: width 0.12s, height 0.12s, background 0.12s; pointer-events: none; }
   .dot.is-over { width: 18px; height: 18px; border-width: 3px; background: var(--mango); }
   .stick { display: none; }
@@ -217,7 +222,7 @@ html:has(.loader p:empty) nav { visibility: hidden; }
   .how, .in-3d .shared-yard .how { top: auto; bottom: 14px; left: 14px; max-width: calc(100% - 28px); padding: 0.2rem 0.7rem; border-width: 2px; border-radius: 10px; font-size: 0.875rem; translate: none; }
   .how.is-done { opacity: 0.85; }
   /* Until you click, the browser keeps the cursor inside the screen, so you could not turn all the way. */
-  .how.is-asking, .in-3d .shared-yard .how.is-asking { bottom: 15%; left: 50%; padding: 0.6rem 1.3rem; border-width: 3px; font: 600 1.35rem/1.3 var(--heading-font); letter-spacing: 0.02em; opacity: 1; translate: -50% 0; }
+  .how.is-asking, .in-3d .shared-yard .how.is-asking { bottom: max(15%, 116px); left: 50%; padding: 0.6rem 1.3rem; border-width: 3px; font: 600 1.35rem/1.3 var(--heading-font); letter-spacing: 0.02em; opacity: 1; translate: -50% 0; }
 }
 
 /* The joystick is at the bottom left, so "Stop sounds" moves up. */

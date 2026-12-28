@@ -101,11 +101,12 @@ google/              the small helper that keeps posts and sends letters
 tools/               draws the pixel icons again
 ```
 
-The browser makes almost every sound itself, from the torotot to the rain on the roof. Only the cat's meow is a recording.
+The browser makes almost every sound itself, from the torotot to the rain on the roof. Only the cat's meow and the people in Handaang Any-any are recordings.
 
 ## Privacy and safety
 
-- There are no accounts, ads or trackers. Your discoveries and settings stay in your own browser.
+- There are no accounts or ads. Your discoveries and settings stay in your own browser.
+- The visitor counter gives each browser a random number and keeps only totals. It stores no names, places or pages visited.
 - What you plant in the yard is public. Please do not post anything private.
 - A letter sent by email waits in the site owner's private Google Sheet, and is erased once it is sent.
 - Videoke songs play from YouTube, which only loads after you pick one.
@@ -122,7 +123,7 @@ Found a way to break it? Please tell the owner privately before posting about it
 
 - [Three.js](https://threejs.org) draws the 3D house (MIT license).
 - The fonts are Yeseva One, Londrina Solid and Inter, all free under the SIL Open Font License.
-- The house, icons, music and sounds were made for this site. The cat's meow is from Mixkit.
+- The house, icons, music and sounds were made for this site. The cat's meow and the voices in the game are from Mixkit.
 
 <div align="center">
 

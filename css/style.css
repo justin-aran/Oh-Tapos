@@ -516,6 +516,12 @@ button:focus-visible {
   text-align: center;
 }
 
+.yard-buttons kbd { display: none; }  /* only on computers, see sala3d.css */
+/* How many people are here */
+.visitors { display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; align-items: center; justify-content: center; font-size: 0.95rem; }
+.visitors[hidden] { display: none; }
+.visitors i { width: 10px; height: 10px; border-radius: 50%; background: #3FA34D; box-shadow: 0 0 0 3px rgb(63 163 77 / 0.28); }
+.visitors span::before { content: "\00B7"; margin-right: 0.5rem; }
 .welcome-start .plain-link { margin: 0 auto; padding: 0.55rem 0; }
 .welcome-start p { max-width: 24rem; margin: 0.5rem auto 0; text-wrap: balance; }
 

@@ -562,6 +562,11 @@ const Sala3D = (() => {
       openMenu();
       return;
     }
+    if (event.code === "KeyP" && where === "yard") {
+      event.preventDefault();  // or the "p" would be typed into the form
+      if (!event.repeat) { letGo(); get("plant-open").click(); }
+      return;
+    }
     if (CORNER[event.code]) { if (!event.repeat) CORNER[event.code](); return; }
     lockMouse();
     if (isMoving) {
@@ -683,7 +688,7 @@ const Sala3D = (() => {
       .filter(([press, what]) => where === "sala" || !/cat/.test(press + what))
       .flatMap(([press, what]) => [make("dt", "", press), make("dd", "", what)]));
     get("menu-hush-row").hidden = get("hush").hidden;
-    get("menu-yard").hidden = where !== "yard";
+    get("menu-yard").hidden = where !== "yard" || get("garden-more").hidden;
     get("menu-more").hidden = get("garden-more").hidden;
     showMotion();
     showSteps();
@@ -744,6 +749,7 @@ const Sala3D = (() => {
   });
   addEventListener("pointerdown", (event) => {
     if (!isDotMouse(event) || (event.button !== 0 && event.button !== 2)) return;
+    if (!isLocked() && event.target.closest?.("#plant-open")) return;  // that click is for the button
     if (!isLocked() && canLock) { lockMouse(); return; }  // the very first click only starts looking around
     press.since = event.timeStamp;
     press.button = event.button;
@@ -822,6 +828,7 @@ const Sala3D = (() => {
   const thingsHere = () => (where === "yard" ? garden.things : PLACES);
   const titleHere = () => (where === "yard" ? garden.title : title);
   function pointAt(x, y) {
+    pointer ??= new THREE.Raycaster();  // the yard can be open before the sala is ready
     pointer.setFromCamera(new THREE.Vector2(x / size[0] * 2 - 1, 1 - y / size[1] * 2), camera);
   }
   // What is at this point of the screen: a thing, or null
@@ -956,7 +963,6 @@ const Sala3D = (() => {
   get("house-menu").addEventListener("click", (event) => {
     if (event.target.closest("a")) get("house-menu").close();
   });
-  get("menu-plant").addEventListener("click", () => { get("house-menu").close(); get("plant-open").click(); });
   get("menu-more").addEventListener("click", () => { get("house-menu").close(); get("garden-more").click(); });
   get("menu-motion").addEventListener("click", () => { get("motion").click(); showMotion(); });
   get("menu-hush").addEventListener("click", () => { get("hush").click(); get("menu-hush-row").hidden = true; });
@@ -965,6 +971,7 @@ const Sala3D = (() => {
   // Finds what you are near and looking at, and lights it up.
   function showNearest(seconds, time) {
     if (isMoving) { showTarget(seconds, time); return; }
+    spot ??= new THREE.Vector3();
     let best = null, bestAim = Infinity;
     const isBusy = where === "sala" && Boolean(cat.held);  // your hands are full
     // On a phone: what is near, and in the middle. On a computer: only what the dot points at.

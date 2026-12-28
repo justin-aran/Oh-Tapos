@@ -147,6 +147,7 @@ const Handaan = (() => {
 
   // The page opens
   function openGame() {
+    GameSound.load();
     drawGame();
     if (state === "ready") Guests.arrive();
   }

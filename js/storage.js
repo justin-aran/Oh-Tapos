@@ -32,6 +32,7 @@ const TinyStorage = (() => {
       still: false,   // true if animations are turned off
       dark: false,    // true in dark mode, with the lights of the sala off
       music: true,    // the ukulele tune and voices in the background
+      counted: false, // true once this browser was counted as a visitor
       steps: true,    // the sound of your steps in 3D
       look: 3,        // how fast you look around in 3D, from 1 to 5
       house: emptyHouse(),
@@ -172,6 +173,7 @@ const TinyStorage = (() => {
     data.dark = saved.dark === true;
     data.music = saved.music !== false;
     data.steps = saved.steps !== false;
+    data.counted = saved.counted === true;
     data.look = [1, 2, 3, 4, 5].includes(saved.look) ? saved.look : 3;
     delete data.simple;  // from when there was also a drawn sala
 

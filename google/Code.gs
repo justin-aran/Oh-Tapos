@@ -26,6 +26,8 @@ var MOST_POSTS = 8000;         // altogether. After this, delete old ones to mak
 var MOST_LETTERS_DAY = 80;     // new letters in one day
 var MOST_LETTERS = 3000;       // letters waiting
 var MOST_HIDDEN_DAY = 20;      // posts that reports can hide in one day. For more, you decide yourself.
+var MOST_HERE = 1500;          // people counted as "here now"
+var MOST_VISITORS_HOUR = 1000; // new visitors counted in one hour
 // People who asked not to get letters, like "name@example.com". Write them in small letters.
 var NO_LETTERS_TO = [];
 
@@ -92,6 +94,7 @@ function isTooMuch(what, seconds, most) {
 
 function doGet(request) {
   try {
+    if (request && request.parameter && request.parameter.visitors) return answer(countVisitors());
     var place = request && request.parameter ? request.parameter.place : "";
     if (!Object.prototype.hasOwnProperty.call(PLACES, place)) return answer({ ok: true, posts: [], count: 0 });
     var cache = CacheService.getScriptCache();
@@ -127,8 +130,8 @@ function doPost(request) {
     var sent = JSON.parse(body);
     if (sent.trap) return answer({ ok: true });  // only robots fill this in
     if (!/^[a-f0-9]{32}$/.test(sent.visitor)) return answer({ ok: false, error: "failed" });
-    if (!lock.tryLock(10000)) return answer({ ok: false, error: "busy" });
-    var actions = { post: addPost, remove: removePost, report: reportPost, letter: addLetter };
+    if (!lock.tryLock(sent.action === "visit" ? 3000 : 10000)) return answer({ ok: false, error: "busy" });
+    var actions = { post: addPost, remove: removePost, report: reportPost, letter: addLetter, visit: addVisit };
     if (!Object.prototype.hasOwnProperty.call(actions, sent.action)) return answer({ ok: false, error: "failed" });
     return answer(actions[sent.action](sent));
   } catch (error) {
@@ -252,6 +255,55 @@ function backUp() {
   copy.clearContents();
   copy.getRange(1, 1, 1, POST_COLUMNS.length).setValues([POST_COLUMNS]);
   if (rows.length) copy.getRange(2, 1, rows.length, POST_COLUMNS.length).setValues(rows.map(function (row) { return row.map(asText); }));
+}
+
+// ---------- Visitors ----------
+
+// Who is here now is kept for a few minutes only, and never written in the Sheet:
+// { the first part of a random number: when it stops counting, in seconds }
+function whoIsHere() {
+  var now = Math.floor(Date.now() / 1000), here = {};
+  try { here = JSON.parse(CacheService.getScriptCache().get("here") || "{}"); } catch (error) { /* start again */ }
+  Object.keys(here).forEach(function (who) { if (here[who] < now) delete here[who]; });
+  return here;
+}
+
+function countVisitors(here) {
+  var all = Number(PropertiesService.getScriptProperties().getProperty("visitors") || 0);
+  return { ok: true, now: Object.keys(here || whoIsHere()).length, all: all };
+}
+
+function addVisit(sent) {
+  var cache = CacheService.getScriptCache();
+  var who = sent.visitor.slice(0, 12), here = whoIsHere(), count = Object.keys(here).length;
+  // With many people, each one is asked less often, so posting stays quick.
+  var again = count > 150 ? 300 : count > 50 ? 180 : count > 20 ? 120 : 60;
+  if (here[who] || count < MOST_HERE) here[who] = Math.floor(Date.now() / 1000) + Math.round(again * 1.6);
+  cache.put("here", JSON.stringify(here), 900);
+  if (sent.first === true && !cache.get("came-" + who)) {
+    if (!isTooMuch("visitor", 3600, MOST_VISITORS_HOUR)) addVisitor();
+    cache.put("came-" + who, "1", 21600);
+  }
+  var reply = countVisitors(here);
+  reply.again = again;
+  return reply;
+}
+
+// One more person. The page "Visitors" of the Sheet shows how many came each day.
+function addVisitor() {
+  var store = PropertiesService.getScriptProperties();
+  store.setProperty("visitors", String(Number(store.getProperty("visitors") || 0) + 1));
+  var page = pageOf("Visitors");
+  if (!page) {
+    makePage(SpreadsheetApp.openById(store.getProperty("book")), "Visitors", ["Day", "New visitors"]);
+    page = pageOf("Visitors");
+  }
+  var last = page.getLastRow();
+  if (last > 1 && String(page.getRange(last, 1).getValue()) === today()) {
+    page.getRange(last, 2).setValue(Number(page.getRange(last, 2).getValue()) + 1);
+  } else {
+    page.appendRow([asText(today()), 1]);
+  }
 }
 
 // ---------- Letters ----------

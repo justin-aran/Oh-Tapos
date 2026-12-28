@@ -46,6 +46,15 @@ Until you do this, the site works in **test mode**: posts stay in one browser, a
 
 The address is not a password. It is normal that people can see it in the site's code.
 
+## The visitor counter
+
+The first page of the site shows how many people came and how many are there right now. `Code.gs` counts them.
+
+- **If you connected the site before the counter existed:** open your code page (in the Sheet: **Extensions**, then **Apps Script**), replace everything with the new `google/Code.gs`, save, then follow "If you change Code.gs later" below. If you had changed something in the old code, like `BAD_WORDS` or `NO_LETTERS_TO`, copy that over first. You do not need to run **setUp** again.
+- A **Visitors** page appears in the Sheet after the first new visitor, with the number of new people each day.
+- It counts browsers, so one person with a phone and a laptop is two visitors. "Here now" means the site was on their screen in the last minute or two.
+- Opening the site on your own computer (`localhost`) shows the numbers but adds nothing.
+
 ## Looking after the posts
 
 | To do this | Do this in the Sheet, on the Posts page |

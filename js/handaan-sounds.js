@@ -1,19 +1,35 @@
-// The sounds of Handaang Any-any. Like the ones in sounds.js, they are made by
-// the browser while you play. Only the cat's meow is a recording.
+// The sounds of Handaang Any-any. People are real recordings, in assets/voices
+// (see LICENSE.md). Like in sounds.js, the browser makes the other sounds itself.
 //
 // VOICES has one short sound for each thing in assets/data/elements.json, under
 // the same "id". A result sounds like the thing in its "as".
 
 const GameSound = (() => {
-  const { tone, hiss, voice, clang } = Sound.tools;
+  const { tone, hiss, clang } = Sound.tools;
 
   // ---------- Small parts that many sounds share ----------
 
-  // Someone says something short. "notes" are pitches, "vowels" are the letters.
-  const say = (long, notes, vowels, loud = 0.6) => (c, out, at) => {
-    const spread = (list) => list.map((value, i) => [list.length > 1 ? i * long / (list.length - 1) : 0, value]);
-    voice(c, out, at, { pitch: spread(notes), loud: [[0, 0], [0.025, loud], [long * 0.7, loud * 0.8], [long, 0]], vowels: spread([...vowels]) });
+  // A real person laughs, gasps or yawns. "speed" 1 is as recorded; lower sounds older.
+  const PEOPLE = ["tita", "ninang", "mama", "lola", "tito", "papa", "pinsan", "inaanak", "kid", "neighbor", "ahh", "happy-kid", "happy-kids"];
+  const recorded = {};
+  const person = (name, loud = 0.6, speed = 1) => (c, out, at) => {
+    if (!recorded[name]) return;  // still loading: only the other parts are heard
+    const source = c.createBufferSource(), gain = c.createGain();
+    source.buffer = recorded[name];
+    source.playbackRate.value = speed * (0.97 + Math.random() * 0.06);  // never quite the same twice
+    gain.gain.value = loud;
+    source.connect(gain).connect(out);
+    source.start(at);
   };
+  // Loads the voices when the game opens for the first time
+  let loading = null;
+  const load = () => loading ??= Promise.all(PEOPLE.map(async (name) => {
+    try {
+      const Kind = window.OfflineAudioContext ?? window.webkitOfflineAudioContext;
+      const answer = await fetch(`assets/voices/${name}.wav`);
+      if (answer.ok) recorded[name] = await new Kind(1, 1, 44100).decodeAudioData(await answer.arrayBuffer());
+    } catch (error) { console.error(error); }
+  }));
   const all = (...parts) => (c, out, at) => parts.forEach((part) => part(c, out, at));
   const later = (time, part) => (c, out, at) => part(c, out, at + time);
   const note = (pitch, long, loud = 0.25, type = "sine") => (c, out, at) =>
@@ -51,16 +67,17 @@ const GameSound = (() => {
 
   const VOICES = {
     // People. Nobody says real words, but you know the tone.
-    tita: say(0.42, [330, 520, 380], "ai"),
-    ninang: say(0.5, [300, 300, 460, 340], "uui"),
-    inaanak: all(say(0.16, [520, 600], "eo", 0.5), later(0.2, say(0.22, [600, 480], "oo", 0.5))),
-    pinsan: say(0.28, [210, 290, 230], "oi"),
-    mama: say(0.4, [260, 430, 300], "aoi", 0.7),
-    papa: all(say(0.2, [120, 110], "uo"), later(0.26, say(0.3, [125, 95], "ou"))),
-    tito: all(...[0, 0.15, 0.3, 0.45].map((from, i) => later(from, say(0.12, [175 - i * 9, 150 - i * 9], "aa", 0.65)))),
-    lola: say(0.62, [300, 340, 305, 335, 290, 300, 240], "aai", 0.55),
-    kapitbahay: all(puff(5200, 0.16, 0.4), later(0.07, puff(6200, 0.2, 0.3)), later(0.32, say(0.24, [280, 390], "ui", 0.5))),
-    balikbayan: say(0.55, [190, 320, 200], "uau", 0.65),
+    tita: person("tita"),
+    ninang: person("ninang"),      // a gasp
+    inaanak: person("inaanak"),    // "hiya!"
+    pinsan: person("pinsan"),
+    mama: person("mama"),
+    papa: person("papa"),          // a yawn, he was asleep
+    tito: person("tito"),
+    lola: person("lola", 0.6, 0.86),
+    kapitbahay: all(puff(5200, 0.16, 0.4), later(0.07, puff(6200, 0.2, 0.3)), later(0.34, person("neighbor"))),  // "psst!"
+    balikbayan: person("ahh"),     // home at last
+    kid: person("kid"),            // for guests: small children talking
     // Food
     shanghai: crunch(2),
     lechon: all(crunch(3, 1300), later(0.05, puff(300, 0.12, 0.5, "lowpass"))),
@@ -78,7 +95,7 @@ const GameSound = (() => {
     "halo-halo": all(crunch(2, 3600), later(0.33, gong(2100, 0.2, 0.5)), later(0.45, gong(2600, 0.16, 0.5))),
     balut: all(puff(2400, 0.02, 0.7), later(0.15, puff(2400, 0.02, 0.7)), later(0.32, crunch(1, 1700))),
     bangus: all(puff(500, 0.07, 0.7, "lowpass"), later(0.14, puff(560, 0.07, 0.6, "lowpass")), later(0.2, sizzle(0.5))),
-    taho: say(0.62, [215, 300, 305, 240], "aoo", 0.65),
+    taho: all(slurp(0.4), later(0.5, person("ahh", 0.5, 1.08))),
     sorbetes: all(...[0, 0.13, 0.26, 0.39].map((from, i) => later(from, gong(i % 2 ? 2350 : 2100, 0.2, 0.35)))),
     // Things
     tupperware: all(puff(1800, 0.03, 0.7), later(0.13, all(puff(1300, 0.04, 0.7), pop(0.8)))),
@@ -138,26 +155,26 @@ const GameSound = (() => {
     },
     // A new thing for the tray
     unlock: all(...[784, 1047, 1568].map((pitch, i) => later(i * 0.08, note(pitch, 0.35, 0.2, "triangle")))),
-    // Bisita sa Pinto: "Tao po!", the door, a happy guest, and one who wanted something else
-    knock: all(...[0, 0.16, 0.32].map((from) => later(from, all(slide(210, 120, 0.09, 0.6), puff(900, 0.04, 0.5)))), later(0.62, say(0.42, [230, 270, 330, 250], "aoo", 0.6))),
+    // Bisita sa Pinto: knuckles on wood, the door, a happy guest, and one who wanted something else
+    knock: all(...[0, 0.16, 0.32].map((from) => later(from, all(slide(210, 120, 0.09, 0.6), puff(900, 0.04, 0.5))))),
     door: (c, out, at) => {
       tone(c, out, at, { type: "sawtooth", pitch: Array.from({ length: 12 }, (x, i) => [i * 0.03, 210 + i * 17 + (i % 2) * 34]), loud: [[0, 0], [0.05, 0.16], [0.28, 0.12], [0.35, 0]], filter: { type: "bandpass", q: 3, pitch: [[0, 900], [0.35, 1500]] } });
       puff(500, 0.06, 0.4, "lowpass")(c, out, at);
     },
-    fed: all(...[523, 659, 784, 659, 1047].map((pitch, i) => later(i * 0.1, gong(pitch, 0.2, 0.7))), later(0.6, say(0.3, [300, 420, 340], "aa", 0.45))),
-    picky: later(0.35, all(say(0.16, [250, 240], "uu", 0.5), later(0.2, say(0.26, [225, 175], "uu", 0.5)))),
-    // Lola: a wise "hmmm?", an "ay, sige na" when you beg, and another riddle
-    lola: say(0.6, [205, 190, 215, 290], "uuu", 0.6),
-    beg: all(say(0.3, [330, 370, 290], "ai", 0.55), later(0.36, say(0.42, [270, 285, 210], "aoo", 0.5))),
-    riddle: all(puff(3600, 0.09, 0.4), later(0.12, say(0.4, [210, 260, 300], "uu", 0.5)))
+    fed: all(...[523, 659, 784, 659, 1047].map((pitch, i) => later(i * 0.1, gong(pitch, 0.2, 0.7)))),
+    picky: later(0.35, all(note(330, 0.16, 0.4, "triangle"), later(0.18, note(262, 0.3, 0.4, "triangle")))),
+    // Lola laughs because she knows. Then the paper with her next riddle.
+    lola: person("lola", 0.55, 0.86),
+    beg: person("lola", 0.6, 0.92),
+    riddle: all(puff(3600, 0.09, 0.4), later(0.12, puff(4400, 0.12, 0.35)), later(0.2, note(784, 0.25, 0.2, "triangle")))
   };
   // How long each reveal takes before the thing itself is heard, in milliseconds
   const REVEALS = { common: 420, rare: 640, chaotic: 860, legendary: 2700 };
 
   // Some come out too soft or too loud. These numbers make them even (1 changes nothing).
   const LEVELS = {
-    papa: 1.7, tito: 2.2, lola: 2, shanghai: 1.8, lechon: 2, balut: 2, "electric-fan": 2.2, ampao: 1.6, diet: 2, cellphone: 2,
-    "leche-flan": 0.55, "fruit-salad": 0.65, puto: 0.65, tupperware: 0.65, rare: 0.75, chaotic: 0.5, legendary: 0.65, beg: 1.7, riddle: 2, door: 3, picky: 2
+    shanghai: 1.8, lechon: 2, balut: 2, "electric-fan": 2.2, ampao: 1.6, diet: 2, cellphone: 2,
+    "leche-flan": 0.55, "fruit-salad": 0.65, puto: 0.65, tupperware: 0.65, rare: 0.75, chaotic: 0.5, legendary: 0.65, riddle: 2, door: 3
   };
   const level = (name, sound) => (c, out, at) => {
     const gain = c.createGain();
@@ -178,6 +195,17 @@ const GameSound = (() => {
   function moment(name) {
     if (isOn()) Sound.once(`game-${name}`);
   }
+  // A guest who got what they wanted laughs. Animals just say their usual.
+  const HAPPY = {
+    tita: person("tita", 0.6, 1.04), ninang: person("mama", 0.6, 1.06), mama: person("mama"), lola: person("lola", 0.6, 0.86),
+    tito: person("tito"), papa: person("neighbor", 0.6, 0.94), pinsan: person("pinsan"), balikbayan: person("tita", 0.6, 0.96),
+    kapitbahay: person("neighbor"), inaanak: person("happy-kid"), kid: person("happy-kids")
+  };
+  Object.entries(HAPPY).forEach(([id, sound]) => { Sound.recipes[`happy-${id}`] = sound; });
+  function happy(id) {
+    if (isOn()) Sound.once(Sound.recipes[`happy-${id}`] ? `happy-${id}` : `thing-${id}`);
+  }
+
   // The sound of one thing. A result sounds like what it is "as".
   function thing({ id, as }, loud = 1) {
     if (!isOn()) return;
@@ -195,5 +223,5 @@ const GameSound = (() => {
 
   const afterwards = (time, action) => { if (isOn()) soon(time, action); };
 
-  return { moment, thing, reveal, hush, later: afterwards, VOICES, MOMENTS };
+  return { load, moment, thing, happy, reveal, hush, later: afterwards, VOICES, MOMENTS };
 })();

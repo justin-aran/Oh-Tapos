@@ -87,6 +87,7 @@ const Guests = (() => {
       saveData();
       draw("is-happy");
       GameSound.moment("fed");
+      GameSound.later(550, () => GameSound.happy(guest()?.voice ?? guest()?.icon));
       if (!wasAll && metAll()) {
         words = t("guestsAll");
         draw("is-happy");

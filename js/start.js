@@ -7,3 +7,7 @@ showScene();
 showWords();
 petWags();
 Music.refresh();
+Visitors.start();
+
+// The wooden buttons are first needed in the yard. Loaded now, they are there at once.
+addEventListener("load", () => ["button", "button-down"].forEach((name) => { new Image().src = `assets/${name}.svg`; }));

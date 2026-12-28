@@ -63,6 +63,8 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] Walking up to a thing turns its green outline yellow and shows its name. Tapping the thing opens it.
 - [ ] The cat in the sala: tap to pet it, and drag it onto the table. You never get stuck on it.
 - [ ] **Furniture**, top right (or the `F` key): you can drag the table, rotate it and press **Done**, and it is still there after refreshing. **Put everything back** undoes it.
+- [ ] In the yard, the **Plant yours** button is always on the screen. On a computer, `P` opens it too.
+- [ ] The first page shows how many people are here now and how many came. On your own computer it only reads the numbers. (It shows nothing until you update the script: see "The visitor counter" in `google/SETUP.md`.)
 - [ ] The yard is in 3D. You can walk, tap a sign to read it, and see your own plant grow after you plant it.
 - [ ] After loading, the house waits far away until the first click or tap, because browsers allow no sound before it. Then the zoom starts together with the wind. The wind is there again when you walk through the door.
 - [ ] The copyright words on the About page (in `js/words.js`) and in `LICENSE.md` say what you want. You can put your own name there.

@@ -131,7 +131,12 @@ const Share = (() => {
     saveData();
   }
 
+  // "I am here." Gives { now, all, again }. When testing it only reads the numbers.
+  const visit = (isFirst, isTesting) => (isTesting
+    ? ask({}, `${address.includes("?") ? "&" : "?"}visitors=1`)
+    : send("visit", { first: isFirst }));
+
   const letter = (words) => send("letter", words);
 
-  return { isOn, list, known, post, remove, report, letter };
+  return { isOn, list, known, post, remove, report, letter, visit };
 })();

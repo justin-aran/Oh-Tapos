@@ -41,7 +41,7 @@ const Sound = (() => {
     return true;
   }
 
-  // The only recorded sound (see LICENSE.md)
+  // A recording (see LICENSE.md)
   let meow = null;
   async function getMeow() {
     try {
