@@ -20,9 +20,9 @@ There is a bilao on the table, a videoke machine that scores everyone too kindly
 |---|---|
 | **The bilao** | Play **Handaang Any-any**: mix two things and see what happens |
 | **The window** | Step out into the yard and plant a resolution beside everyone else's |
-| **Under the table** | Eat 12 grapes and play Never Have I Ever |
+| **Under the table** | Eat 12 grapes, play Never Have I Ever, and find out who you are at every handaan |
 | **The videoke** | Pick a song from the songbook and get your score |
-| **The radio** | Press torotot, kwitis, taho, balut and eight more |
+| **The radio** | Play the **Filipino vocal stims** you cannot stop saying |
 | **The calendar** | Read about a Filipino tradition for every month |
 | **The letter** | Write to someone, or to yourself, for a day in the future |
 | **The picture on the wall** | Meet the one who made this place |
@@ -102,7 +102,7 @@ google/              the small helper that keeps posts and sends letters
 tools/               draws the pixel icons again
 ```
 
-The browser makes almost every sound itself, from the torotot to the rain on the roof. Only the cat's meow and the people in Handaang Any-any are recordings.
+The browser makes almost every sound itself. Only the cat's meow, the vocal stims and the people in Handaang Any-any are recordings.
 
 ## Privacy and safety
 

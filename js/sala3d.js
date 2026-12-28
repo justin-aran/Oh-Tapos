@@ -1121,7 +1121,7 @@ const Sala3D = (() => {
 
   // One picture of the yard
   function drawGarden(now, seconds) {
-    if (garden.step(seconds, now / 1000, isCalm())) gardenShade = true;
+    if (garden.step(seconds, now / 1000, isCalm(), camera.position)) gardenShade = true;
     if (!isCalm()) yard.lively.forEach((move) => move(now / 1000));
     if (!seconds) placeCamera(0);
     yard.sky.position.copy(camera.position);

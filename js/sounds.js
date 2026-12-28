@@ -1,21 +1,15 @@
-// The radio: every sound is made by the browser, so there are no sound files.
+// The sounds of the house. The browser makes most of them itself. The cat and the
+// vocal stims on the radio are recordings (see LICENSE.md).
 
-// Each sound fits in "seconds". Sounds marked "stays" go on until tapped again.
-const SOUNDS = [
-  { name: "torotot", seconds: 1.6 },
-  { name: "kwitis", seconds: 2.6 },
-  { name: "kaldero", seconds: 1.8 },
-  { name: "videoke", seconds: 6.4, stays: true },
-  { name: "taho", seconds: 2.4 },
-  { name: "balut", seconds: 2.4 },
-  { name: "fan", seconds: 4, stays: true },
-  { name: "manok", seconds: 2.4 },
-  { name: "ulan", seconds: 4, stays: true },
-  { name: "jeep", seconds: 3.6 },
-  { name: "pinggan", seconds: 3 },
-  { name: "kampana", seconds: 3.2 }
+// The buttons of the radio. Each plays assets/stims/<name>.wav, and its words are
+// in words.js: "stim_<name>" on the button and "caption_<name>" above the buttons.
+const STIMS = [
+  { name: "kaya-mo-yan", icon: "sample-naman" },
+  { name: "hindi-mo-siya-ano", icon: "whose-child" },
+  { name: "i-believe", icon: "the-concert-nobody-booked" },
+  { name: "bakit", icon: "the-interrogation" },
+  { name: "wednesday-na", icon: "kumpleto-ang-siyam" }
 ];
-const MIDNIGHT_MIX = ["kwitis", "torotot", "kaldero", "videoke"];
 
 const Sound = (() => {
   let context = null;
@@ -129,104 +123,6 @@ const Sound = (() => {
   }
 
   const recipes = {
-    torotot(c, out, at) {
-      [[0, 0.35], [0.45, 1.05]].forEach(([from, to]) => {
-        [310, 466].forEach((pitch) => tone(c, out, at, {
-          type: "sawtooth",
-          pitch: [[from, pitch * 0.9], [from + 0.06, pitch], [to, pitch * 0.94]],
-          loud: [[from, 0], [from + 0.03, 0.22], [to - 0.08, 0.2], [to, 0]],
-          filter: { type: "lowpass", q: 3, pitch: [[0, 1900]] }
-        }));
-      });
-    },
-    kwitis(c, out, at) {
-      tone(c, out, at, { pitch: [[0, 700], [0.9, 2600]], loud: [[0, 0], [0.1, 0.09], [0.85, 0.05], [0.9, 0]] });
-      hiss(c, out, at, { loud: [[0, 0], [0.1, 0.1], [0.9, 0]], filter: { type: "highpass", pitch: [[0, 2500]] } });
-      hiss(c, out, at, { loud: [[1.15, 0.6], [1.3, 0.3], [2.1, 0]], filter: { type: "lowpass", pitch: [[1.15, 1300], [2.1, 120]] } });
-      tone(c, out, at, { pitch: [[1.15, 130], [1.5, 40]], loud: [[1.15, 0.5], [1.6, 0]] });
-      for (let i = 0; i < 14; i++) {
-        const from = 1.4 + Math.random();
-        hiss(c, out, at, { loud: [[from, 0.16], [from + 0.03, 0]], filter: { type: "highpass", pitch: [[0, 3500]] } });
-      }
-    },
-    kaldero(c, out, at) {
-      [0, 0.28, 0.5, 0.72, 1.05].forEach((from, index) => {
-        clang(c, out, at + from, index % 2 ? 620 : 540, 0.26, 0.5, [1, 1.5, 2.9, 4.7, 6.3]);
-        hiss(c, out, at + from, { loud: [[0, 0.25], [0.04, 0]], filter: { type: "bandpass", pitch: [[0, 3000]] } });
-      });
-    },
-    // A made-up tune with the wobble of a far-off singer
-    videoke(c, out, at) {
-      [392, 440, 494, 587, 494, 440, 392, 330].forEach((pitch, index) => {
-        const from = index * 0.8;
-        [0, 0.24].forEach((late) => tone(c, out, at, {
-          type: "triangle",
-          pitch: Array.from({ length: 9 }, (x, i) => [from + late + i * 0.08, pitch * (i % 2 ? 1.012 : 0.992)]),
-          loud: [[from + late, 0], [from + late + 0.1, late ? 0.05 : 0.11], [from + late + 0.64, 0]],
-          filter: { type: "lowpass", pitch: [[0, 900]] }
-        }));
-        tone(c, out, at, { pitch: [[from, 98]], loud: [[from, 0.16], [from + 0.3, 0]] });
-      });
-    },
-    taho(c, out, at) {
-      hiss(c, out, at, { loud: [[0, 0.3], [0.03, 0]], filter: { type: "bandpass", pitch: [[0, 3500]] } });
-      voice(c, out, at, {
-        pitch: [[0.03, 190], [0.3, 215], [0.5, 300], [1.6, 310], [2.1, 235]],
-        loud: [[0.03, 0], [0.08, 0.6], [0.32, 0.45], [0.4, 0.15], [0.5, 0.65], [1.7, 0.6], [2.1, 0]],
-        vowels: [[0, "a"], [0.32, "a"], [0.5, "o"]]
-      });
-    },
-    balut(c, out, at) {
-      tone(c, out, at, { pitch: [[0, 120]], loud: [[0, 0.3], [0.06, 0]] });
-      voice(c, out, at, {
-        pitch: [[0.04, 170], [0.3, 175], [0.5, 235], [1.5, 245], [1.9, 180]],
-        loud: [[0.04, 0], [0.08, 0.6], [0.34, 0.4], [0.45, 0.6], [1.6, 0.6], [1.9, 0]],
-        vowels: [[0, "a"], [0.32, "a"], [0.5, "u"]]
-      });
-      hiss(c, out, at, { loud: [[1.95, 0.3], [1.99, 0]], filter: { type: "bandpass", pitch: [[0, 3800]] } });
-    },
-    fan(c, out, at) {
-      const swing = [[0, 0.1], [1, 0.2], [2, 0.1], [3, 0.2], [4, 0.1]];
-      hiss(c, out, at, { loud: swing, filter: { type: "lowpass", pitch: [[0, 420], [1, 800], [2, 420], [3, 800], [4, 420]] } });
-      tone(c, out, at, { type: "triangle", pitch: [[0, 118]], loud: [[0, 0.05], [4, 0.05]] });
-    },
-    manok(c, out, at) {
-      const crow = (from, to, low, high, loud) => tone(c, out, at, {
-        type: "sawtooth",
-        pitch: [[from, low], [from + (to - from) * 0.3, high], [to, low * 0.95]],
-        loud: [[from, 0], [from + 0.03, loud], [to - 0.05, loud * 0.8], [to, 0]],
-        filter: { type: "bandpass", q: 2, pitch: [[0, 1500]] }
-      });
-      crow(0, 0.18, 430, 560, 0.4);
-      crow(0.24, 0.42, 480, 640, 0.4);
-      crow(0.5, 0.82, 560, 760, 0.5);
-      crow(0.86, 1.95, 620, 860, 0.55);
-    },
-    ulan(c, out, at) {
-      hiss(c, out, at, { loud: [[0, 0.14], [4, 0.14]], filter: { type: "bandpass", q: 0.4, pitch: [[0, 2600]] } });
-      for (let i = 0; i < 46; i++) {
-        const from = Math.random() * 3.9;
-        tone(c, out, at, { type: "triangle", pitch: [[from, 900 + Math.random() * 1500]], loud: [[from, 0.05], [from + 0.04, 0]] });
-      }
-    },
-    jeep(c, out, at) {
-      [1, 1.5].forEach((part) => tone(c, out, at, {
-        type: "sawtooth",
-        pitch: [[0, 78 * part], [1.7, 92 * part], [2, 74 * part], [3.5, 60 * part]],
-        loud: [[0, 0], [1.6, 0.32], [2, 0.32], [3.5, 0]],
-        filter: { type: "lowpass", pitch: [[0, 260], [1.8, 700], [3.5, 200]] }
-      }));
-      [[1.1, 1.22], [1.3, 1.6]].forEach(([from, to]) => [440, 554].forEach((pitch) =>
-        tone(c, out, at, { type: "square", pitch: [[from, pitch]], loud: [[from, 0.07], [to, 0.07], [to + 0.02, 0]] })));
-    },
-    // Plates knocking together. The words are spoken by the phone's own voice.
-    pinggan(c, out, at) {
-      [0, 0.16, 0.42].forEach((from, index) => clang(c, out, at + from, 1700 + index * 260, 0.13, 0.35));
-    },
-    kampana(c, out, at) {
-      [0, 1.3].forEach((from) => clang(c, out, at + from, 523, 0.34, 1.8, [0.5, 1, 1.19, 1.5, 2]));
-    },
-    // Not on the radio: used by the other corners of the house
     pop(c, out, at) {
       tone(c, out, at, { pitch: [[0, 320], [0.07, 900]], loud: [[0, 0.5], [0.09, 0]] });
       hiss(c, out, at, { loud: [[0.05, 0.12], [0.16, 0]], filter: { type: "bandpass", pitch: [[0, 1800]] } });
@@ -284,19 +180,6 @@ const Sound = (() => {
     }
   };
 
-  function speak() {
-    if (!window.speechSynthesis) return;
-    speechSynthesis.cancel();
-    const words = new SpeechSynthesisUtterance("Maghugas ka na ng pinggan!");
-    const voices = speechSynthesis.getVoices();
-    words.lang = "fil-PH";
-    words.voice = voices.find((item) => /^(fil|tl)/i.test(item.lang)) ??
-      voices.find((item) => /^(id|es)/i.test(item.lang)) ?? null;
-    words.pitch = 1.3;
-    words.volume = volume;
-    speechSynthesis.speak(words);
-  }
-
   // "loud" is 1 or less, for things that are further away.
   function once(name, loud = 1) {
     if (!start()) return;
@@ -305,29 +188,45 @@ const Sound = (() => {
     output.connect(main);
     recipes[name](context, output, context.currentTime + 0.03);
     setTimeout(() => output.disconnect(), 8000);
-    if (name === "pinggan") speak();
   }
 
-  // Plays a sound again and again until stop(name).
-  function repeat(name) {
-    if (playing.has(name) || !start()) return;
-    const { seconds, stays } = SOUNDS.find((sound) => sound.name === name);
+  // The vocal stims, loaded when the radio opens
+  const clips = {};
+  function getClip(name) {
+    return clips[name] ??= (async () => {
+      try {
+        const Kind = window.OfflineAudioContext ?? window.webkitOfflineAudioContext;
+        const answer = await fetch(`assets/stims/${name}.wav`);
+        if (!answer.ok) throw new Error(`No sound: ${name}`);
+        return await new Kind(1, 1, 44100).decodeAudioData(await answer.arrayBuffer());
+      } catch (error) {
+        console.error(error);
+        delete clips[name];  // so the next tap tries again
+        return null;
+      }
+    })();
+  }
+
+  // Plays a stim once, or again and again until stop(name).
+  async function stim(name, isRepeating) {
+    if (playing.has(name) || !start()) return true;
     const output = context.createGain();
     output.connect(main);
     const layer = { output, timer: 0 };
     playing.set(name, layer);
-    let next = context.currentTime + 0.03;
+    showSounds();
+    const clip = await getClip(name);
+    if (playing.get(name) !== layer) return true;  // stopped while it was loading
+    if (!clip) { stop(name); return false; }
     const play = () => {
-      // After the page has been asleep, start again from now.
-      next = Math.max(next, context.currentTime + 0.03);
-      recipes[name](context, output, next);
-      if (name === "pinggan") speak();
-      // The others leave a little silence, never quite the same
-      next += stays ? seconds : seconds + 0.6 + Math.random() * 2.5;
-      layer.timer = setTimeout(play, Math.max(50, (next - context.currentTime) * 1000 - 250));
+      const source = context.createBufferSource();
+      source.buffer = clip;
+      source.connect(output);
+      source.start();
+      layer.timer = setTimeout(() => (isRepeating ? play() : stop(name)), clip.duration * 1000 + (isRepeating ? 500 : 60));
     };
     play();
-    showSounds();
+    return true;
   }
 
   // Your steps while you walk. The settings have a switch for these.
@@ -356,12 +255,11 @@ const Sound = (() => {
     layer.output.gain.setTargetAtTime(0, context.currentTime, 0.06);
     setTimeout(() => layer.output.disconnect(), 500);
     playing.delete(name);
-    if (name === "pinggan") window.speechSynthesis?.cancel();
     showSounds();
   }
 
   return {
-    once, repeat, stop, footstep, recipes, tools: { tone, hiss, voice, clang },
+    once, stim, stop, loadStims: () => STIMS.forEach(({ name }) => getClip(name)), footstep, recipes, tools: { tone, hiss, voice, clang },
     stopAll: () => [...playing.keys()].forEach(stop),
     context: () => context,
     // Gives true if sound can play now.
@@ -397,23 +295,21 @@ const Sound = (() => {
 let keepsRepeating = false;
 
 function drawSounds() {
-  find("pads").replaceChildren(...SOUNDS.map(({ name, stays }) => {
-    const pad = makeButton("pad", "", () => {
-      if (Sound.isPlaying(name)) Sound.stop(name);
-      else if (stays || keepsRepeating) Sound.repeat(name);
-      else {
-        Sound.once(name);
-        pad.classList.remove("is-hit");
-        void pad.offsetWidth;  // lets the browser restart the animation
-        pad.classList.add("is-hit");
-      }
-      find("sound-caption").textContent = t(`caption_${name}`);
+  Sound.loadStims();
+  find("pads").replaceChildren(...STIMS.map(({ name, icon }) => {
+    const pad = makeButton("pad", "", async () => {
+      const wasPlaying = Sound.isPlaying(name);
+      // One voice at a time, unless you are layering them
+      if (wasPlaying) Sound.stop(name);
+      else if (!keepsRepeating) Sound.stopAll();
+      find("sound-caption").textContent = t(wasPlaying ? "soundReady" : `caption_${name}`);
+      if (!wasPlaying && !await Sound.stim(name, keepsRepeating)) find("sound-caption").textContent = t("soundFailed");
     });
     pad.dataset.sound = name;
-    const picture = make("img");
-    picture.src = `assets/sound-${name}.svg`;
+    const picture = make("img", "icon");
+    picture.src = `assets/icons/${icon}.png`;
     picture.alt = "";
-    pad.append(make("i", "lamp"), picture, make("span", "", t(`sound_${name}`)));
+    pad.append(make("i", "lamp"), picture, make("span", "", t(`stim_${name}`)));
     return pad;
   }));
   showSounds();
@@ -433,10 +329,6 @@ function showSounds() {
 find("sound-repeat").addEventListener("click", () => {
   keepsRepeating = !keepsRepeating;
   showSounds();
-});
-find("sound-mix").addEventListener("click", () => {
-  MIDNIGHT_MIX.forEach(Sound.repeat);
-  find("sound-caption").textContent = t("captionMix");
 });
 find("sound-stop").addEventListener("click", () => {
   Sound.stopAll();

@@ -107,8 +107,113 @@ const Garden3D = (() => {
       b.ring("#E2A254", 0.24, 0.025, 0, 0.22, 0, { turn: [Math.PI / 2, 0, 0] });
       b.ball("#6E4527", 0.21, 0, 0.2, 0, { size: [1, 0.4, 1], line: false });
     });
+    // The big sign beside the house, so everyone knows what this garden is
+    const BIG = isPhone ? { x: -2.35, z: 8.7, wide: 2.9, turn: 0.1 } : { x: -4.75, z: 8.9, wide: 4, turn: 0.24 };
+    const tall = BIG.wide * 0.42, middle = 1.62 + tall / 2;
+    const beam = (side) => [BIG.x + Math.cos(BIG.turn) * side * BIG.wide * 0.4, BIG.z - Math.sin(BIG.turn) * side * BIG.wide * 0.4];
+    b.at(BIG.x, GROUND, BIG.z, BIG.turn, () => {
+      [-1, 1].forEach((side) => {
+        b.pole("#7A4529", 0.085, 0.1, middle + tall / 2 + 0.25, side * BIG.wide * 0.4, (middle + tall / 2 + 0.25) / 2, -0.1);
+        b.ball("#A5673D", 0.12, side * BIG.wide * 0.4, middle + tall / 2 + 0.28, -0.1);
+        b.ball("#74B352", 0.24, side * BIG.wide * 0.4, 0.1, 0.02, { size: [1.3, 0.8, 1] });
+        [-0.14, 0.02, 0.16].forEach((x, i) => b.ball(["#FFC247", "#F0503F", "#FFFDF2"][i], 0.06, side * BIG.wide * 0.4 + x, 0.27 - Math.abs(x) * 0.4, 0.14, { line: false }));
+      });
+      b.box("#A5673D", BIG.wide, tall, 0.1, 0, middle, 0);
+      b.box("#7A4529", BIG.wide + 0.16, 0.12, 0.16, 0, middle + tall / 2, 0);
+      b.box("#7A4529", BIG.wide + 0.16, 0.12, 0.16, 0, middle - tall / 2, 0);
+    });
     const fence = b.finish({ material: solid });
     group.add(fence);
+    const bigPage = document.createElement("canvas");
+    bigPage.width = 1024;
+    bigPage.height = 400;
+    const bigWords = new T.CanvasTexture(bigPage);
+    bigWords.colorSpace = T.SRGBColorSpace;
+    bigWords.anisotropy = 8;
+    const bigBoard = new T.Mesh(new T.PlaneGeometry(BIG.wide * 0.94, BIG.wide * 0.94 * 400 / 1024), new T.MeshLambertMaterial({ map: bigWords }));
+    bigBoard.position.set(BIG.x + Math.sin(BIG.turn) * 0.056, GROUND + middle, BIG.z + Math.cos(BIG.turn) * 0.056);
+    bigBoard.rotation.y = BIG.turn;
+    bigBoard.receiveShadow = true;
+    group.add(bigBoard);
+    function writeBig() {
+      const p = bigPage.getContext("2d");
+      p.fillStyle = "#FFF3DC";
+      p.fillRect(0, 0, 1024, 400);
+      p.textAlign = "center";
+      p.textBaseline = "middle";
+      p.fillStyle = "#4F2B1B";
+      // Two lines, broken where they are closest to the same length
+      const all = t("gardenSign").split(" ");
+      const cuts = all.map((word, i) => [all.slice(0, i).join(" "), all.slice(i).join(" ")]);
+      const longest = (pair) => Math.max(...pair.map((line) => p.measureText(line).width));
+      const lines = cuts.reduce((a, c) => (longest(c) < longest(a) ? c : a));
+      let size = 170;
+      do { size -= 4; p.font = `700 ${size}px "Londrina Solid", "Arial Narrow", sans-serif`; } while (longest(lines) > 950 && size > 40);
+      lines.forEach((line, i) => p.fillText(line, 512, 92 + i * 142));
+      p.fillStyle = "#4E8A2F";
+      p.font = '600 56px "Londrina Solid", "Arial Narrow", sans-serif';
+      p.fillText(t("gardenSignSmall"), 512, 350, 960);
+      bigWords.needsUpdate = true;
+    }
+    writeBig();
+
+    // ---------- Bees, going from plant to plant ----------
+    const between = (from, to) => from + Math.random() * (to - from);
+    const wingShape = new T.CircleGeometry(0.05, 10).scale(0.62, 1, 1).translate(0, 0.05, 0).rotateX(-Math.PI / 2);
+    const wingPaint = new T.MeshBasicMaterial({ color: "#F4FBFF", transparent: true, opacity: 0.72, side: T.DoubleSide, depthWrite: false });
+    const swarm = new T.Group();
+    group.add(swarm);
+    const bees = Array.from({ length: isPhone ? 8 : 14 }, (x, i) => {
+      const bee = new T.Group();
+      bee.add(copyOf("bee", (b) => {
+        b.ball("#FFC52E", 0.06, 0, 0, 0, { size: [0.85, 0.85, 1.25] });
+        [-0.022, 0.022].forEach((z) => b.ring("#3A2218", 0.045, 0.011, 0, 0, z - 0.008, { line: false }));
+        b.ball("#3A2218", 0.036, 0, 0.006, 0.076, { line: false });
+        [-1, 1].forEach((side) => b.ball("#FFFFFF", 0.012, side * 0.02, 0.018, 0.103, { line: false }));
+      }));
+      const wings = [-1, 1].map((side) => {
+        const wing = new T.Mesh(wingShape, wingPaint);
+        wing.position.set(side * 0.018, 0.045, 0);
+        wing.rotation.order = "ZYX";  // first to the side, then up and down
+        wing.rotation.y = -side * Math.PI / 2;
+        bee.add(wing);
+        return wing;
+      });
+      bee.position.set(between(-6, 6), GROUND + between(0.8, 2), between(10, 18));
+      swarm.add(bee);
+      return { bee, wings, go: new T.Vector3(), goal: bee.position.clone(), wait: between(0, 2), i };
+    });
+    const way = new T.Vector3();
+    function flyBees(seconds, time, eyes) {
+      const open = plots.filter((plot) => plot.all.visible);
+      bees.forEach((one) => {
+        const { bee, wings, go, goal, i } = one;
+        one.wait -= seconds;
+        if (one.wait < 0) {
+          one.wait = between(1.8, 4.5);
+          const plot = open[Math.floor(Math.random() * open.length)];
+          // Mostly around a plant, now and then across the path
+          if (plot && Math.random() < 0.8) goal.set(plot.x + between(-0.55, 0.55), GROUND + between(0.75, 1.55), plot.z + between(-0.4, 0.75));
+          else goal.set(between(-5, 5), GROUND + between(0.9, 2.3), between(9.5, 18.5));
+        }
+        go.addScaledVector(way.copy(goal).sub(bee.position).clampLength(0, 1.4), seconds * 2.6);
+        go.x += Math.sin(time * 5.1 + i * 5) * seconds * 1.5;
+        go.y += Math.sin(time * 6.3 + i * 3) * seconds * 1.7;
+        go.z += Math.cos(time * 4.7 + i * 7) * seconds * 1.5;
+        const far = way.copy(bee.position).sub(eyes).length();
+        if (far < 0.9) go.addScaledVector(way, seconds * 6 / Math.max(0.1, far));  // never into your eyes
+        go.multiplyScalar(Math.exp(-seconds * 1.7));
+        bee.position.addScaledVector(go, seconds);
+        bee.position.y = Math.max(GROUND + 0.3, bee.position.y);
+        if (go.x * go.x + go.z * go.z > 0.01) {  // looks where it flies, the short way around
+          const turn = Math.atan2(go.x, go.z) - bee.rotation.y;
+          bee.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-seconds * 6));
+        }
+        const flap = Math.sin(time * 70 + i * 2) * 0.75 + 0.35;
+        wings[0].rotation.z = -flap;
+        wings[1].rotation.z = flap;
+      });
+    }
 
     // ---------- The plots ----------
     // All the signs are written on one big picture, each in its own part.
@@ -224,6 +329,7 @@ const Garden3D = (() => {
       get hasMore() { return posts.length > COUNT; },
       // Returns the plot of the new post, if there is one.
       show(list, newest) {
+        document.fonts?.ready.then(writeBig);
         posts = list;
         if (newest || first >= posts.length) first = 0;
         draw(newest);
@@ -242,14 +348,17 @@ const Garden3D = (() => {
         };
         plots.forEach(({ all, x, z }) => { if (all.visible) round(x, z + 0.15, 0.78); });
         round(dog.position.x, dog.position.z, 0.85);
+        [-1, 1].forEach((side) => round(...beam(side), 0.4));
       },
       pet() {
         bark = 1;
         Sound.once("arf");
       },
       // Returns true while something still changes its shadow.
-      step(seconds, time, isCalm) {
+      step(seconds, time, isCalm, eyes) {
         let isGrowing = false;
+        swarm.visible = !isCalm;
+        if (!isCalm) flyBees(seconds, time, eyes);
         plots.forEach((plot) => {
           if (!plot.all.visible) return;
           const { light } = plot.thing;

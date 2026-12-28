@@ -13,14 +13,28 @@ let openGrape = null;  // the one whose question is showing
 
 const answered = () => data.house.answers.filter(Boolean).length;
 
-// Named after how many times you said "I have"
-function vibe() {
-  if (answered() < 12) return null;
-  const haves = data.house.answers.filter((answer) => answer === "have").length;
-  if (haves >= 9) return "vibeTita";
-  if (haves >= 6) return "vibeHandaan";
-  if (haves >= 3) return "vibeSlow";
-  return "vibePlot";
+// Sino ka sa isang handaan? Each person has three answers that fit them:
+// the number of the grape, and "have" or "never". The first one counts more.
+// Their words are in words.js: "who_<name>" and "who_<name>Text".
+const WHO = [
+  { name: "mic", icon: "birit-hour", fits: [[5, "have"], [4, "have"], [1, "have"]] },
+  { name: "dots", icon: "one-more-dot", fits: [[10, "have"], [7, "have"], [4, "have"]] },
+  { name: "way", icon: "just-walked", fits: [[11, "have"], [3, "have"], [8, "never"]] },
+  { name: "tupperware", icon: "missing-lid", fits: [[2, "never"], [6, "have"], [7, "have"]] },
+  { name: "phone", icon: "video-call", fits: [[9, "have"], [12, "have"], [11, "never"]] },
+  { name: "list", icon: "name-on-it", fits: [[8, "have"], [3, "never"], [11, "never"]] },
+  { name: "story", icon: "old-joke", fits: [[1, "have"], [12, "have"], [6, "have"]] },
+  { name: "dishes", icon: "own-glass", fits: [[12, "have"], [5, "never"], [2, "have"]] },
+  { name: "room", icon: "hotspot", fits: [[9, "never"], [5, "never"], [10, "never"]] },
+  { name: "food", icon: "just-a-taste", fits: [[2, "never"], [4, "never"], [10, "never"]] }
+];
+
+// The one who fits your answers best. The same answers always give the same person.
+function whoYouAre(answers) {
+  const points = WHO.map(({ fits }) => fits.reduce((sum, [grape, answer], i) => sum + (answers[grape - 1] === answer ? (i ? 2 : 3) : 0), 0));
+  const best = WHO.filter((who, i) => points[i] === Math.max(...points));
+  const mix = answers.reduce((sum, answer, i) => sum + (answer === "have" ? i * i + 1 : 0), 0);
+  return best[mix % best.length];
 }
 
 function drawGrapes() {
@@ -65,9 +79,10 @@ function drawGrapes() {
   }
 
   if (isDone) {
-    const name = vibe();
-    find("vibe-name").textContent = t(name);
-    find("vibe-text").textContent = t(`${name}Text`);
+    const { name, icon } = whoYouAre(data.house.answers);
+    find("who-picture").src = `assets/icons/${icon}.png`;
+    find("vibe-name").textContent = t(`who_${name}`);
+    find("vibe-text").textContent = t(`who_${name}Text`);
     find("vibe-count").textContent = t("vibeCount", {
       have: data.house.answers.filter((item) => item === "have").length,
       never: data.house.answers.filter((item) => item === "never").length
