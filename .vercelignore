@@ -1,0 +1,11 @@
+# Files that the website itself does not need, so they are not put online by Vercel
+/google/
+/tools/
+/docs/
+/old-design/
+/reference/
+/README.md
+/New Year's resolution app concept and PRD.md
+/Tiny Year PRD.md
+/Tiny Year design concept.md
+/PUBLISHING.md

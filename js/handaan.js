@@ -108,6 +108,7 @@ const Handaan = (() => {
       });
       state = "ready";
     } catch (error) {
+      console.error(error);
       state = "failed";
     }
     if (["bilao", "book"].includes(currentPlace().screen)) showScreen();

@@ -2,7 +2,7 @@
 
 // Where the QR code leads. When the site is online, it uses its own address by itself.
 // This one is only for pictures made while testing on your computer.
-const SITE_ADDRESS = "https://justin-aran.github.io/TinyYear/";
+const SITE_ADDRESS = "https://oh-tapos.vercel.app/";
 
 const Picture = (() => {
   // ---------- The address of the site ----------

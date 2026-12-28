@@ -8,6 +8,7 @@ showWords();
 petWags();
 Music.refresh();
 Visitors.start();
+find("about-email").hidden = !Share.canEmail();
 document.querySelectorAll("[data-maker]").forEach((button) => button.addEventListener("click", () => find("maker").showModal()));
 
 // The wooden buttons are first needed in the yard. Loaded now, they are there at once.

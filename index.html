@@ -8,6 +8,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFF3DC">
   <meta name="description" content="Oh, Tapos? So, what’s next? Mix a Tita with a Tupperware and see what happens. A small Filipino home for the New Year, where everyone plants a resolution and plays Handaang Any-any.">
+  <!-- What people see when the link is shared in a chat -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://oh-tapos.vercel.app/">
+  <meta property="og:image" content="https://oh-tapos.vercel.app/assets/preview.jpg">
+  <meta property="og:image:alt" content="A small bamboo house and a yard full of planted resolutions">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:title" content="Oh, Tapos?">
+  <meta property="og:description" content="So, what’s next? Plant a resolution, eat 12 grapes, and mix a Tita with a Tupperware.">
   <title>Oh, Tapos?</title>
   <script src="js/first.js"></script>
   <link rel="icon" href="assets/icon-180.png" sizes="180x180" type="image/png">
@@ -31,7 +39,7 @@
     <button class="light-switch" type="button" id="light-switch" data-label="darkMode"><kbd>L</kbd></button>
     <button class="light-switch music-switch" type="button" id="music-switch" data-label="music"><kbd>M</kbd></button>
     <!-- Only in the 3D sala -->
-    <button class="light-switch move-switch" type="button" id="move-switch" data-label="moveThings" hidden><span data-text="furniture"></span><kbd>F</kbd></button>
+    <button class="light-switch move-switch" type="button" id="move-switch" data-label="moveThings" hidden><span data-text="furniture"></span><kbd aria-hidden="true">F</kbd></button>
   </div>
 
   <p class="notice" id="notice" role="status" hidden></p>
@@ -327,6 +335,7 @@
         <p class="yard-intro" data-text="yardIntro"></p>
         <div class="yard-buttons">
           <button class="chip" type="button" id="garden-more" data-text="gardenMore" hidden></button>
+          <button class="chip" type="button" id="mine-open" hidden><span data-text="myPlants"></span><kbd data-text="pressG"></kbd></button>
           <button class="button" type="button" id="plant-open"><span data-text="plantYours"></span><kbd data-text="pressP"></kbd></button>
         </div>
       </div>
@@ -361,13 +370,12 @@
           <p class="error" id="letter-text-error" data-text="letterMissing" hidden></p>
           <p class="hint" id="letter-draft" data-text="letterDraft"></p>
         </div>
-        <fieldset class="field">
+        <fieldset class="field" id="letter-ways" hidden>
           <legend data-text="letterHow"></legend>
           <div class="ticks">
             <label class="tick"><input type="radio" name="way" value="email" id="way-email" checked><span data-text="wayEmail"></span></label>
             <label class="tick"><input type="radio" name="way" value="here" id="way-here"><span data-text="wayHere"></span></label>
           </div>
-          <p class="hint" id="email-off" data-text="emailOff"></p>
         </fieldset>
         <div class="field" id="email-part">
           <label for="letter-email" data-text="letterEmail"></label>
@@ -383,7 +391,7 @@
             <button class="chip" type="button" id="day-year" data-text="dayYear"></button>
           </div>
         </div>
-        <div class="trap" aria-hidden="true"><input id="letter-trap" type="text" name="website" tabindex="-1"></div>
+        <div class="trap" aria-hidden="true"><input id="letter-trap" type="text" name="website" autocomplete="off" tabindex="-1"></div>
         <button class="button" type="submit" id="letter-seal"></button>
         <p class="error" id="letter-problem" role="alert"></p>
         <p class="small-note" id="letter-note"></p>
@@ -402,7 +410,7 @@
         <p id="letter-date"></p>
         <p class="days-left tag" id="letter-days"></p>
         <button class="button" type="button" id="letter-open" data-text="openLetter"></button>
-        <a class="plain-link" id="letter-backup" href="#about" data-text="backupLink"></a>
+        <button class="text-button" type="button" id="letter-backup" data-text="backupLink"></button>
       </div>
 
       <div class="album" id="letter-opened">
@@ -429,7 +437,7 @@
       <ul>
         <li data-text="aboutRemove"></li>
         <li data-text="aboutReport"></li>
-        <li data-text="aboutEmail"></li>
+        <li data-text="aboutEmail" id="about-email" hidden></li>
       </ul>
 
       <h2 data-text="aboutHereTitle"></h2>
@@ -523,6 +531,13 @@
   <canvas class="party" id="party" popover="manual" aria-hidden="true"></canvas>
 
   <!-- One post, up close -->
+  <!-- The plants you planted yourself -->
+  <dialog id="mine" aria-labelledby="mine-title">
+    <h2 id="mine-title" data-text="myPlants"></h2>
+    <ul class="my-plants" id="mine-list"></ul>
+    <button class="button button-quiet button-small" type="button" id="mine-close" data-text="close"></button>
+  </dialog>
+
   <dialog class="post" id="post" aria-labelledby="post-text">
     <div id="post-picture"></div>
     <p class="big-words" id="post-text"></p>
@@ -563,7 +578,7 @@
         <label for="plant-name" data-text="yourName"></label>
         <input id="plant-name" type="text" maxlength="30" data-hint="nameHint">
       </div>
-      <div class="trap" aria-hidden="true"><input id="plant-trap" type="text" name="website" tabindex="-1"></div>
+      <div class="trap" aria-hidden="true"><input id="plant-trap" type="text" name="website" autocomplete="off" tabindex="-1"></div>
       <p class="hint" data-text="everyoneSees"></p>
       <p class="hint" id="plant-test" data-text="testNote"></p>
       <div class="actions">

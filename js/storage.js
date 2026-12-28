@@ -19,6 +19,7 @@ const TinyStorage = (() => {
       version: 1,
       me: "",         // a secret number, so you can take back your own posts
       mine: [],       // the ids of what you posted
+      myPosts: [],    // and their words, so you can find them again: { id, text, name, plant, day }
       hidden: [],     // the ids of posts you reported
       cardName: "",   // the name on the pictures you share. It stays on this device.
       draft: null,    // the letter being written: { text, to, day, email }
@@ -144,6 +145,8 @@ const TinyStorage = (() => {
     data.me = /^[a-f0-9]{32}$/.test(saved.me) ? saved.me : "";
     data.cardName = typeof saved.cardName === "string" ? saved.cardName.trim().slice(0, 20) : "";
     data.mine = listOf(saved.mine, isText);
+    data.myPosts = listOf(saved.myPosts, (post) => isObject(post) && isText(post.id) && isText(post.text) && Dates.isDay(post.day) && PLANTS.includes(post.plant))
+      .map(({ id, text, name, plant, day }) => ({ id, text, name: typeof name === "string" ? name : "", plant, day }));
     data.hidden = listOf(saved.hidden, isText);
     data.keptFruits = Array.isArray(data.keptFruits)
       ? data.keptFruits.filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month))

@@ -10,16 +10,17 @@ let isWritingMore = false;   // writing another one, while a sealed letter waits
 const letterOpens = () => data.letter?.opensOn ?? OLD_LETTER_OPENS;
 const canOpenLetter = () => Boolean(data.letter) && Dates.today() >= letterOpens();
 
-function inOneYear() {
+function inYears(years) {
   const date = Dates.now();
-  date.setFullYear(date.getFullYear() + 1);
+  date.setFullYear(date.getFullYear() + years);
   return Dates.toDay(date);
 }
+const inOneYear = () => inYears(1);
 const firstDay = () => (Dates.today() < LETTER_OPENS ? LETTER_OPENS : inOneYear());
 
 // By email if the site is connected to Google. Only one letter can wait in the browser.
 function letterWay() {
-  if (!Share.isOn()) return "here";
+  if (!Share.canEmail()) return "here";
   if (data.letter) return "email";
   return find("letter-write").elements.way.value;
 }
@@ -30,7 +31,7 @@ function drawLetter() {
   const part = sentLetter ? "sent" : !letter || isWritingMore ? "write" : isOpened ? "opened" : "sealed";
   ["write", "sent", "sealed", "opened"].forEach((name) => { find(`letter-${name}`).hidden = name !== part; });
   find("letter-delete").hidden = !["sealed", "opened"].includes(part);
-  find("letter-more").hidden = !(["sealed", "opened"].includes(part) && Share.isOn());
+  find("letter-more").hidden = !(["sealed", "opened"].includes(part) && Share.canEmail());
 
   // Never put a sealed letter's words on the page before it is opened.
   find("letter-words").textContent = part === "opened" ? letter.text : "";
@@ -42,6 +43,7 @@ function drawLetter() {
     fill("letter-day", draft?.day || firstDay());
     fill("letter-email", draft?.email ?? "");
     find("letter-day").min = Dates.today();
+    find("letter-day").max = inYears(5);
     drawWay();
   } else if (part === "sent") {
     find("letter-sent-text").textContent = t("letterSentText", { email: sentLetter.email, date: showDate(Dates.toDate(sentLetter.day)) });
@@ -63,9 +65,9 @@ function drawWay() {
   const way = letterWay();
   const { elements } = find("letter-write");
   elements.way.value = way;
-  find("way-email").disabled = !Share.isOn();
+  find("way-email").disabled = !Share.canEmail();
   find("way-here").disabled = Boolean(data.letter);
-  find("email-off").hidden = Share.isOn();
+  find("letter-ways").hidden = !Share.canEmail();
   find("email-part").hidden = way !== "email";
   find("letter-note").textContent = t(way === "email" ? "letterNoteEmail" : "letterNoteHere");
   find("letter-seal").textContent = t(way === "email" ? "letterSend" : "sealButton");
@@ -122,9 +124,17 @@ find("letter-write").addEventListener("submit", (event) => {
     data.letter = { text, to, opensOn: day, sealedAt: Dates.now().toISOString(), openedAt: null };
     data.draft = null;
     isWritingMore = false;
-    changeLetter(saveData() ? t("justSealed") : null);
+    const isSaved = saveData();
+    changeLetter(isSaved ? t("justSealed") : null);
+    if (isSaved) offerCopy();
   });
 });
+
+// Safari erases what a site saved when nobody opens the site for a week.
+// So right after sealing, people can put the letter in a file.
+const saveCopy = () => find("backup-save").click();
+const offerCopy = () => askFirst({ title: t("copyTitle"), text: t("copyText"), no: t("notNow"), yes: t("backupSave"), yesIsMain: true }, saveCopy);
+find("letter-backup").addEventListener("click", saveCopy);
 
 async function sendLetter(words) {
   const button = find("letter-seal");

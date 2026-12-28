@@ -7,7 +7,8 @@
 var SITE_NAME = "Oh, Tapos?";
 var TIME_ZONE = "Asia/Manila";
 var SEND_FROM_HOUR = 7;      // letters leave after 7 in the morning
-var REPORTS_TO_HIDE = 3;     // a post hides by itself after this many reports
+var REPORTS_TO_HIDE = 3;     // a post hides by itself after this many reports, and you get an email
+var LETTERS_BY_EMAIL = false; // true lets people send letters by email. Change EMAIL_LETTERS in js/share.js too.
 
 // Posts with these words are turned away. Write them in small letters.
 var BAD_WORDS = [
@@ -20,10 +21,11 @@ var BAD_WORDS = [
 var BAD_STARTS = ["fuck", "motherfuck", "nigger", "nigga", "putangina", "tangina"];
 
 // Limits, so that nobody can fill your Sheet or use up your emails
-var MOST_POSTS_HOUR = 120;
-var MOST_POSTS_DAY = 600;
+var MOST_POSTS_HOUR = 500;
+var MOST_POSTS_DAY = 3000;
 var MOST_POSTS = 8000;         // altogether. After this, delete old ones to make room.
 var MOST_LETTERS_DAY = 80;     // new letters in one day
+var MOST_LETTERS_SAME = 80;    // letters that arrive on the same day, because Gmail sends about 100 a day
 var MOST_LETTERS = 3000;       // letters waiting
 var MOST_HIDDEN_DAY = 20;      // posts that reports can hide in one day. For more, you decide yourself.
 var MOST_HERE = 1500;          // people counted as "here now"
@@ -133,7 +135,14 @@ function doPost(request) {
     if (!lock.tryLock(sent.action === "visit" ? 3000 : 10000)) return answer({ ok: false, error: "busy" });
     var actions = { post: addPost, remove: removePost, report: reportPost, letter: addLetter, visit: addVisit };
     if (!Object.prototype.hasOwnProperty.call(actions, sent.action)) return answer({ ok: false, error: "failed" });
-    return answer(actions[sent.action](sent));
+    // Someone who tries again, because the first answer never came, gets that first answer now.
+    var cache = CacheService.getScriptCache();
+    var once = /^[a-f0-9]{32}$/.test(sent.once) ? "once-" + sent.visitor + sent.once : "";
+    var before = once && cache.get(once);
+    if (before) return answer(JSON.parse(before));
+    var reply = actions[sent.action](sent);
+    if (once && reply.ok) cache.put(once, JSON.stringify(reply), 21600);
+    return answer(reply);
   } catch (error) {
     console.error(error);
     return answer({ ok: false, error: "failed" });
@@ -226,12 +235,33 @@ function reportPost(sent) {
   page.getRange(row, 7).setValue(asText(who.length));
   page.getRange(row, 8).setValue(asText(who.join(" ")));
   // If you type "keep" under Hidden, reports never hide that post.
-  if (who.length >= REPORTS_TO_HIDE && String(page.getRange(row, 6).getValue()).toLowerCase() !== "keep"
-      && !hidTooMany()) {
+  var hidden = String(page.getRange(row, 6).getValue()).toLowerCase();
+  if (who.length < REPORTS_TO_HIDE || hidden === "keep" || hidden === "yes") return { ok: true };
+  var isHidden = !hidTooMany();
+  if (isHidden) {
     page.getRange(row, 6).setValue(asText("yes"));
     forgetLists();
   }
+  if (isHidden || who.length === REPORTS_TO_HIDE) tellOwner(row, String(page.getRange(row, 3).getValue()), isHidden);
   return { ok: true };
+}
+
+// Emails you, the owner of the Sheet, about a reported post. At most 5 emails in 6 hours.
+function tellOwner(row, text, isHidden) {
+  if (isTooMuch("tell", 21600, 5)) return;
+  try {
+    var book = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("book"));
+    MailApp.sendEmail({
+      to: book.getOwner().getEmail(),
+      name: SITE_NAME,
+      subject: SITE_NAME + ": a post was reported",
+      body: ["People reported this post:", text,
+        isHidden ? "It is hidden now. To show it again, type keep under Hidden." : "It still shows, because many posts were hidden today. To hide it, type yes under Hidden.",
+        "It is in row " + row + " of the page Posts: " + book.getUrl()].join("\n\n")
+    });
+  } catch (error) {
+    console.error(error);  // the post is hidden even when the email fails
+  }
 }
 
 // One person can pretend to be several. So reports can only hide a few posts
@@ -269,7 +299,12 @@ function whoIsHere() {
 }
 
 function countVisitors(here) {
-  var all = Number(PropertiesService.getScriptProperties().getProperty("visitors") || 0);
+  // Google lets a script read its saved numbers only so many times a day, so this one is kept nearby.
+  var cache = CacheService.getScriptCache(), all = Number(cache.get("visitors") || 0);
+  if (!all) {
+    all = Number(PropertiesService.getScriptProperties().getProperty("visitors") || 0);
+    cache.put("visitors", String(all), 21600);
+  }
   return { ok: true, now: Object.keys(here || whoIsHere()).length, all: all };
 }
 
@@ -292,7 +327,9 @@ function addVisit(sent) {
 // One more person. The page "Visitors" of the Sheet shows how many came each day.
 function addVisitor() {
   var store = PropertiesService.getScriptProperties();
-  store.setProperty("visitors", String(Number(store.getProperty("visitors") || 0) + 1));
+  var all = String(Number(store.getProperty("visitors") || 0) + 1);
+  store.setProperty("visitors", all);
+  CacheService.getScriptCache().put("visitors", all, 21600);
   var page = pageOf("Visitors");
   if (!page) {
     makePage(SpreadsheetApp.openById(store.getProperty("book")), "Visitors", ["Day", "New visitors"]);
@@ -309,6 +346,7 @@ function addVisitor() {
 // ---------- Letters ----------
 
 function addLetter(sent) {
+  if (!LETTERS_BY_EMAIL) return { ok: false, error: "emailOff" };
   var email = String(sent.email || "").trim().toLowerCase();
   var dear = clean(sent.to);
   var text = String(sent.text || "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, " ").trim();
@@ -328,6 +366,7 @@ function addLetter(sent) {
   if (rows.length >= MOST_LETTERS) return { ok: false, error: "busy" };
   if (same >= 5) return { ok: false, error: "tooManyLetters" };
   if (rows.filter(function (row) { return String(row[0]) === today(); }).length >= MOST_LETTERS_DAY) return { ok: false, error: "busy" };
+  if (rows.filter(function (row) { return String(row[1]) === day; }).length >= MOST_LETTERS_SAME) return { ok: false, error: "dayFull" };
   if (isTooFast(sent.visitor)) return { ok: false, error: "tooFast" };
   page.appendRow([today(), day, email, dear, text, "waiting", "0"].map(asText));
   return { ok: true };
@@ -346,13 +385,16 @@ function sendLetters() {
     .slice(0, Math.max(0, left));
   // From the bottom up, so erasing a row does not move the ones still to do.
   due.sort(function (a, b) { return b.row - a.row; }).forEach(function (one) {
+    // Marked first. If Google stops in the middle, the letter is not sent a second time.
+    page.getRange(one.row, 6).setValue(asText("sending"));
+    SpreadsheetApp.flush();
     try {
       sendOne(one.data);
     } catch (error) {
       console.error(error);
       var tries = Number(one.data[6]) + 1;
       page.getRange(one.row, 7).setValue(asText(tries));
-      if (tries >= 5) page.getRange(one.row, 6).setValue(asText("could not send"));
+      page.getRange(one.row, 6).setValue(asText(tries >= 5 ? "could not send" : "waiting"));
       return;
     }
     page.deleteRow(one.row);

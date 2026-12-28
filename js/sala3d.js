@@ -98,6 +98,7 @@ const Sala3D = (() => {
       await build();
       state = "ready";
     } catch (error) {
+      console.error(error);
       state = "failed";
     }
     refresh();
@@ -568,6 +569,11 @@ const Sala3D = (() => {
       if (!event.repeat) { letGo(); get("plant-open").click(); }
       return;
     }
+    if (event.code === "KeyG" && where === "yard" && !get("mine-open").hidden) {
+      event.preventDefault();
+      if (!event.repeat) { letGo(); get("mine-open").click(); }
+      return;
+    }
     if (CORNER[event.code]) { if (!event.repeat) CORNER[event.code](); return; }
     lockMouse();
     if (isMoving) {
@@ -779,7 +785,7 @@ const Sala3D = (() => {
   });
   addEventListener("pointerdown", (event) => {
     if (!isDotMouse(event) || (event.button !== 0 && event.button !== 2)) return;
-    if (!isLocked() && event.target.closest?.("#plant-open")) return;  // that click is for the button
+    if (!isLocked() && event.target.closest?.(".yard-buttons")) return;  // that click is for the button
     if (!isLocked()) {  // the first click only holds the mouse
       clickedAt = performance.now();
       lockMouse();

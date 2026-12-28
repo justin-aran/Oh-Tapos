@@ -8,9 +8,10 @@ const Garden3D = (() => {
   const EDGE = { side: 9.1, back: 7.45, front: 22.6 };  // how far you can walk
   const LEAVES = ["#5E9E44", "#74B352", "#69A94B", "#82BE5B"];
 
-  // Two halves, with a path in between. The first spot is the nearest to you.
-  const PLOTS = [17, 14.7, 12.4, 10.1].flatMap((z) => [1.75, 3.65, 5.55].flatMap((x) => [-x, x].map((side) => ({ x: side, z }))))
-    .sort((a, b) => Math.hypot(a.x * 1.15, 18 - a.z) - Math.hypot(b.x * 1.15, 18 - b.z));
+  // Two halves, with a path in between. The first spot is the nearest to you. A phone sees
+  // less to the sides, so there the first spots are farther ahead, where they are in view.
+  const plotsFrom = (start) => [17, 14.7, 12.4, 10.1].flatMap((z) => [1.75, 3.65, 5.55].flatMap((x) => [-x, x].map((side) => ({ x: side, z }))))
+    .sort((a, b) => Math.hypot(a.x * 1.15, start - a.z) - Math.hypot(b.x * 1.15, start - b.z));
 
   // ---------- The plants, in three sizes ----------
   // Simple shapes, so a full garden stays quick on a phone
@@ -228,7 +229,7 @@ const Garden3D = (() => {
     const paper = new T.MeshLambertMaterial({ map: words });
     const far = new T.Color("#35E065").multiplyScalar(0.9), close = new T.Color("#FFD23A").multiplyScalar(1.6);
 
-    const plots = PLOTS.slice(0, COUNT).map(({ x, z }, i) => {
+    const plots = plotsFrom(isPhone ? 12.6 : 18).slice(0, COUNT).map(({ x, z }, i) => {
       const all = new T.Group();
       all.position.set(x, GROUND, z);
       all.rotation.y = -x * 0.055;

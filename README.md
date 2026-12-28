@@ -80,7 +80,7 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Opening `index.html` by double-clicking does not work, because browsers block the game from reading its lists that way.
 
-To put it online for free, read [PUBLISHING.md](PUBLISHING.md). To let visitors share posts and send letters by email, read [google/SETUP.md](google/SETUP.md). Without that second part, the site runs in test mode and posts stay in your own browser.
+To put it online for free, read [PUBLISHING.md](PUBLISHING.md). To let visitors share posts, read [google/SETUP.md](google/SETUP.md). Without that second part, the site runs in test mode and posts stay in your own browser.
 
 ## Where things are
 
@@ -98,7 +98,7 @@ js/music-band.js     the ukulele, the marimba and the whistling
 js/music.js          plays them, with the people in the next room
 js/share.js          sends and gets posts
 assets/data/         the things you mix and what comes out (spoilers!)
-google/              the small helper that keeps posts and sends letters
+google/              the small helper that keeps posts and counts visitors
 tools/               draws the pixel icons again
 ```
 
@@ -109,7 +109,7 @@ The browser makes almost every sound itself. Only the cat's meow, the vocal stim
 - There are no accounts or ads. Your discoveries and settings stay in your own browser.
 - The visitor counter gives each browser a random number and keeps only totals. It stores no names, places or pages visited.
 - What you plant in the yard is public. Please do not post anything private.
-- A letter sent by email waits in the site owner's private Google Sheet, and is erased once it is sent.
+- Letters stay in the writer's own browser. Sending them by email is built, but paused.
 - Videoke songs play from YouTube, which only loads after you pick one.
 - Posts are always shown as plain words, never as code. The page only loads its own files, the owner's Google script and YouTube videos.
 - Links, phone numbers and many bad words are turned away. Anyone can report a post.

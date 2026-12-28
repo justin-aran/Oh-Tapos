@@ -28,6 +28,7 @@ function makeList({ box, status, more, makeItem, onDraw }) {
       return item;
     }));
     onDraw?.(posts);
+    find("mine-open").hidden = data.myPosts.length === 0;
     more.hidden = posts.length <= shown;
     const words = { loading: posts.length ? "" : t("postsLoading"), failed: t("postsFailed") }[state] ?? (posts.length ? "" : t("postsEmpty"));
     status.replaceChildren(...(words ? [make("p", "", words)] : []));
@@ -108,8 +109,9 @@ function showPost(place, post) {
   find("post").showModal();
 }
 
-function changePost(button, action, message) {
-  find(button).addEventListener("click", async () => {
+// Asks first, because one slip of the thumb should not take a post away.
+function changePost(button, action, message, question) {
+  find(button).addEventListener("click", () => askFirst({ title: t(`${question}Title`), text: t(`${question}Text`), no: t("notYet"), yes: t(button === "post-remove" ? "postRemove" : "postReport") }, async () => {
     const { place, post } = openPost;
     find(button).disabled = true;
     try {
@@ -121,10 +123,10 @@ function changePost(button, action, message) {
       find("post-error").textContent = problemText(error);
     }
     find(button).disabled = false;
-  });
+  }));
 }
-changePost("post-remove", Share.remove, "postRemoved");
-changePost("post-report", Share.report, "postReported");
+changePost("post-remove", Share.remove, "postRemoved", "removeAsk");
+changePost("post-report", Share.report, "postReported", "reportAsk");
 
 // ---------- The yard ----------
 
@@ -185,6 +187,21 @@ function drawYard() {
 }
 
 find("plant-open").addEventListener("click", () => openPlanting());
+// Your own plants, the newest first. They stay here even when many newer ones fill the yard.
+find("mine-open").addEventListener("click", () => {
+  find("mine-list").replaceChildren(...[...data.myPosts].reverse().map((post) => {
+    const button = makeButton("my-plant", "", () => { find("mine").close(); showPost("yard", post); });
+    const words = make("span");
+    words.append(make("b", "", post.text), make("small", "", t("plantedOn", { date: showDate(Dates.toDate(post.day), { month: "long", day: "numeric", year: "numeric" }) })));
+    button.append(plantPicture(post), words);
+    const item = make("li");
+    item.append(button);
+    return item;
+  }));
+  find("mine").showModal();
+  find("mine").scrollTop = 0;
+});
+find("mine-close").addEventListener("click", () => find("mine").close());
 find("plant-close").addEventListener("click", () => find("planting").close());
 find("plant-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -213,6 +230,6 @@ find("pet").addEventListener("animationend", (event) => {
 });
 
 // Leaving a screen closes what was open on it.
-window.addEventListener("hashchange", () => ["post", "planting"].forEach((id) => { if (find(id).open) find(id).close(); }), { capture: true });
+window.addEventListener("hashchange", () => ["post", "planting", "mine"].forEach((id) => { if (find(id).open) find(id).close(); }), { capture: true });
 
 Object.assign(drawScreen, { home: drawYard });

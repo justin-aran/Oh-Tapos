@@ -1,6 +1,12 @@
 # Connect sharing and letters to your Google account
 
-Until you do this, the site works in **test mode**: posts stay in one browser, and letters cannot be emailed. After it, everyone sees the same posts, and letters go out by email. It is free and takes about 15 minutes. Do it on a computer.
+Until you do this, the site works in **test mode**: posts stay in one browser, and letters cannot be emailed. After it, everyone sees the same posts. It is free and takes about 15 minutes. Do it on a computer.
+
+## Letters by email are paused
+
+Anyone could type a stranger's address, and the letter would come from your Gmail. So for now letters stay in the writer's own browser, and open there on the day they picked. Letters that were already waiting in the Sheet still go out.
+
+To bring email back, change `EMAIL_LETTERS` to `true` in `js/share.js` and `LETTERS_BY_EMAIL` to `true` in `google/Code.gs`, then follow "If you change Code.gs later" below. The parts about email in this guide are for then.
 
 ## Before you start: which Google account?
 
@@ -42,7 +48,6 @@ Until you do this, the site works in **test mode**: posts stay in one browser, a
    ```
 
 3. Open the site. The "Test mode" note is gone. Post something, then look at the Sheet: it is on the **Posts** page.
-4. Send yourself a letter dated tomorrow, and check that it arrives. Look in the spam folder too.
 
 The address is not a password. It is normal that people can see it in the site's code.
 
@@ -63,7 +68,7 @@ The first page of the site shows how many people came and how many are there rig
 | Hide a post but keep it | Type `yes` in its **Hidden** cell |
 | Keep a post that people report unfairly | Type `keep` in its **Hidden** cell |
 
-A post hides by itself after 3 different visitors report it. Changes you make can take a few minutes to show on the site. Please do not change the titles in the first row or the order of the columns.
+A post hides by itself after 3 different visitors report it, and you get an email that says which one. Changes you make can take a few minutes to show on the site. Please do not change the titles in the first row or the order of the columns.
 
 Bad words, links, email addresses and phone numbers are turned away. The list of words is at the top of `Code.gs`. No filter catches everything, so look at the Sheet often, above all in the first days.
 
@@ -71,7 +76,7 @@ Bad words, links, email addresses and phone numbers are turned away. The list of
 
 - **Protect the Google account.** Whoever gets into it can read every waiting letter. Use a long password that you use nowhere else, and turn on **2-Step Verification** at https://myaccount.google.com/security.
 - **Never share the Sheet**, not even "view only".
-- **The limits are at the top of `Code.gs`:** 120 posts an hour, 600 posts a day, 80 new letters a day, and 8,000 posts altogether. They stop a robot from filling your Sheet. If the site says it is busy and the posts look real, raise the numbers.
+- **The limits are at the top of `Code.gs`:** 500 posts an hour, 3,000 posts a day, 80 new letters a day, 80 letters arriving on the same day, and 8,000 posts altogether. They stop a robot from filling your Sheet. If the site says it is busy and the posts look real, raise the numbers.
 - **Reports can hide at most 20 posts a day,** so nobody can empty the yard by pretending to be many people. If you get a lot of reports, look at the **Reports** column and decide yourself.
 - **If someone does not want letters,** add their address to `NO_LETTERS_TO` near the top of `Code.gs`.
 - **Once a week, all posts are copied** to the page **Posts copy**. If a day goes wrong, you can copy them back from there. For older versions, use **File**, then **Version history**.

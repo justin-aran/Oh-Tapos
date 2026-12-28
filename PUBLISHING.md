@@ -13,7 +13,7 @@ You need a free account on **GitHub** or **Netlify**. Pick one. You do not need 
 
 Make a new folder called `OhTapos-publish` somewhere else, such as your Desktop, and copy those four things into it. This keeps your planning documents, `reference` images and `old-design` folder private. `README.md` and the `docs` folder are the front page of your project on GitHub, so add them if you use GitHub. The `tools` folder is only for redrawing the game icons, so it can stay home too. So can the `google` folder: its code runs in your Google account, not on the site.
 
-**2. Connect Google.** Follow `google/SETUP.md`, so people can share posts and email letters. Until then, every post stays in one browser, and the site says it is in test mode.
+**2. Connect Google.** Follow `google/SETUP.md`, so people can share posts. Until then, every post stays in one browser, and the site says it is in test mode.
 
 **3. Choose your web address carefully.** People's game discoveries, and letters they keep in the browser, are saved for one exact address. If you move the site to a new address later, those stay behind at the old address. Shared posts and emailed letters are safe, because they are in your Google Sheet. If you plan to buy your own domain, connect it before you share the link.
 
@@ -52,7 +52,10 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The "Test mode" note is gone from the yard.
 - [ ] Plant something on your phone, and see it on your computer. Then take it back.
 - [ ] A post with a bad word or a link is turned away.
-- [ ] A letter dated tomorrow arrives in your email the next morning. Look in spam too.
+- [ ] After planting, "My plants" shows your resolution (`G` on a computer), and you can take it back from there.
+- [ ] After sealing a letter, the site offers to save a copy.
+- [ ] The letter page does not ask for an email address. (Letters by email are paused, see `google/SETUP.md`.)
+- [ ] "Take it back" and "Report" ask first. After 3 reports a post hides, and you get an email.
 - [ ] You know how to delete a post in the Sheet (see `google/SETUP.md`).
 - [ ] The site opens on a real Android phone and a real iPhone.
 - [ ] You can plant a resolution in the yard, with a name and without one.
