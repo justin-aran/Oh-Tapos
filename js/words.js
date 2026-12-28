@@ -82,6 +82,7 @@ const WORDS = {
   walkYardKeys: "W A S D: walk \u00B7 Mouse: look \u00B7 Click a sign: read it \u00B7 Space: jump \u00B7 Esc: settings",
   // The list of controls in the settings: what to press, then what it does
   clickToLook: "Click anywhere to look around",
+  clickToReturn: "Click to keep walking",
   controlsTouch: [["The egg", "Walk"], ["Drag", "Look around"], ["Tap", "Open, sit or pet"], ["Drag the cat", "Carry it"]],
   controlsKeys: [["W A S D", "Walk"], ["Mouse", "Look around"], ["\u2190 \u2192", "Turn"], ["Click", "Open, sit or pet"], ["Space", "Jump"], ["C", "Carry the cat"], ["P", "Plant yours, in the yard"]],
   yardOpening: "Opening the yard...",

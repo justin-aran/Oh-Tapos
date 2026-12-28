@@ -652,31 +652,48 @@ const Sala3D = (() => {
   // The browser hides the cursor and holds it still ("pointer lock"), so moving
   // the mouse only turns your head. You point the dot at a thing and click once,
   // with the left or the right button.
-  // Browsers allow this only after a first click or key. A note asks for it.
+  // While you walk, the mouse is always held, except after Esc or in another
+  // window. Browsers give it back only after a click or a key, so until then the
+  // room is dimmed, asks for a click, and does not turn with a loose cursor.
   const usesDot = !isPhone;
   const page = document.documentElement;
   const isLocked = () => document.pointerLockElement === page;
   const hasDialog = () => Boolean(document.querySelector("dialog[open]"));
-  let canLock = Boolean(page.requestPointerLock), refused = 0, retry = 0, lockedAt = 0, isPlain = false;
+  const wantsLock = () => usesDot && isOpen && !isMoving && !hasDialog();
+  let canLock = Boolean(page.requestPointerLock);  // false only in a browser that never allows it
+  let wasLocked = false, isAsked = false, refused = 0, retry = 0, lockedAt = 0, clickedAt = -9000, leftAt = -1000, isPlain = false;
   function lockMouse() {
     clearTimeout(retry);
-    if (!usesDot || !isOpen || isMoving || isLocked() || hasDialog() || !page.requestPointerLock) return;
+    if (!wantsLock() || isLocked() || isAsked || !page.requestPointerLock || !document.hasFocus()) return;
+    isAsked = true;
+    retry = setTimeout(lockRefused, 1000);  // in case the browser never answers
     try {
       // "Unadjusted" leaves out the extra speed Windows and Macs add to quick moves.
       Promise.resolve(page.requestPointerLock(isPlain ? undefined : { unadjustedMovement: true })).catch((error) => {
-        if (error?.name !== "NotSupportedError" || isPlain) return;  // too early: see below
-        isPlain = true;  // this computer cannot leave it out
-        lockMouse();
+        if (error?.name === "NotSupportedError" && !isPlain) {  // this computer cannot leave it out
+          isPlain = true;
+          isAsked = false;
+          lockMouse();
+        } else lockRefused();
       });
-    } catch (error) { /* the same */ }
+    } catch (error) { lockRefused(); }
   }
-  // Right after Esc, browsers refuse for about a second. Try again then.
-  document.addEventListener("pointerlockerror", () => {
-    if (++refused > 6) canLock = false;  // this browser never allows it, so stop asking
-    showHow();
+  // Browsers refuse for about a second after Esc. Your click still counts for a
+  // few seconds, so keep trying. After that, the note asks for another click.
+  function lockRefused() {
+    if (!isAsked) return;
+    isAsked = false;
     clearTimeout(retry);
-    if (refused % 2) retry = setTimeout(lockMouse, 1400);
-  });
+    if (navigator.userActivation?.isActive ?? true) {
+      if (!wasLocked && performance.now() - clickedAt < 4500 && ++refused > 10) canLock = false;
+      else retry = setTimeout(lockMouse, 250);
+    }
+    showHow();
+  }
+  document.addEventListener("pointerlockerror", lockRefused);
+  // Another window, with Alt+Tab for example. The mouse is held again when you are back.
+  addEventListener("blur", () => { leftAt = performance.now(); });
+  addEventListener("focus", () => { showHow(); setTimeout(lockMouse, 50); });
   function freeMouse() {
     if (isLocked()) document.exitPointerLock();
   }
@@ -722,10 +739,22 @@ const Sala3D = (() => {
   get("house-shade").addEventListener("click", () => get("house-menu").close());
   // Esc gives the cursor back. The browser does that part, then the menu opens.
   document.addEventListener("pointerlockchange", () => {
-    if (isLocked()) { refused = 0; lockedAt = performance.now(); }
-    showHow();
-    if (isLocked() && isMoving) freeMouse();  // it was asked for just before
-    if (!isLocked() && isOpen && !isMoving && !hasDialog()) openMenu();
+    isAsked = false;
+    clearTimeout(retry);
+    if (isLocked()) {
+      wasLocked = canLock = true;
+      refused = 0;
+      lockedAt = performance.now();
+      if (!wantsLock()) freeMouse();  // it was asked for just before
+      showHow();
+      return;
+    }
+    letGo();
+    setTimeout(() => {  // by now it is known if you went to another window
+      const isAway = !document.hasFocus() || performance.now() - leftAt < 600;
+      if (!isLocked() && !isAsked && wantsLock() && !isAway) openMenu();
+      showHow();
+    }, 120);
   });
   document.addEventListener("close", () => setTimeout(lockMouse), true);  // after any window closes
 
@@ -751,7 +780,11 @@ const Sala3D = (() => {
   addEventListener("pointerdown", (event) => {
     if (!isDotMouse(event) || (event.button !== 0 && event.button !== 2)) return;
     if (!isLocked() && event.target.closest?.("#plant-open")) return;  // that click is for the button
-    if (!isLocked() && canLock) { lockMouse(); return; }  // the very first click only starts looking around
+    if (!isLocked()) {  // the first click only holds the mouse
+      clickedAt = performance.now();
+      lockMouse();
+      if (canLock) return;
+    }
     press.since = event.timeStamp;
     press.button = event.button;
     press.grabs = event.button === 0 && where === "sala" && !cat.held && thingAt(...middle()) === cat.thing;
@@ -953,9 +986,9 @@ const Sala3D = (() => {
   let howTimer;
   // On a computer it first asks for a click, because browsers hold the cursor only after one.
   function showHow() {
-    const isAsking = usesDot && isOpen && !isMoving && !isLocked() && canLock;
+    const isAsking = wantsLock() && !isLocked() && canLock;
     get("how").classList.toggle("is-asking", isAsking);
-    get("how").textContent = t(isAsking ? "clickToLook" : `walk${where === "yard" ? "Yard" : ""}${isPhone ? "Touch" : "Keys"}`);
+    get("how").textContent = t(isAsking ? (wasLocked ? "clickToReturn" : "clickToLook") : `walk${where === "yard" ? "Yard" : ""}${isPhone ? "Touch" : "Keys"}`);
   }
   function hideHow() {
     howTimer ??= setTimeout(() => get("how").classList.add("is-done"), 2500);

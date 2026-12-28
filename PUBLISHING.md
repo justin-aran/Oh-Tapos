@@ -60,6 +60,7 @@ Buttons on both sites sometimes move or change names. If a step looks different,
 - [ ] The three fonts are free for websites. Keep their `LICENSE-...txt` files in `assets/fonts`, and upload those too. If you add another font later, check that its license allows websites.
 - [ ] On the first page, scrolling takes you into the house and lands you in the 3D sala. Try this on a real phone.
 - [ ] The 3D sala: on a phone, the joystick walks and dragging looks around. On a computer, there is no cursor: moving the mouse looks around, one click opens what the dot points at, `Space` jumps, and `Esc` opens the settings. Tap a chair to sit, and walk to stand up.
+- [ ] On a computer, the mouse stays inside the site while you walk. `Esc` opens the settings and gives the cursor back. After `Alt`+`Tab`, one click or key holds it again.
 - [ ] Walking up to a thing turns its green outline yellow and shows its name. Cabinets and drawers have no outline, but still open. Tapping the thing opens it.
 - [ ] The cat in the sala: tap to pet it, and drag it onto the table. You never get stuck on it.
 - [ ] **Furniture**, top right (or the `F` key): you can drag the table, rotate it and press **Done**, and it is still there after refreshing. **Put everything back** undoes it.
