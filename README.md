@@ -64,7 +64,7 @@ Everyone who visits can plant a resolution. It starts as a sprout, and grows as 
 
 Press **Furniture** and the cursor comes back. Drag the table, the videoke, the radio, the chairs or the plants anywhere there is room. Tap a piece first, then use the two **Rotate** buttons (or `R`). Press **Done** when you like it. Your sala stays that way in your browser, and **Put everything back** undoes it all.
 
-If you turn too fast or too slowly, change **Looking speed** in the settings. They also have a shortcut to every part of the house, a switch that stops the animations, and the list of controls. If a device cannot show 3D, it gets a simple list of the whole house instead.
+If you turn too fast or too slowly, change **Looking speed** in the settings. They also have a shortcut to every part of the house, switches for the animations and the step sounds, and the list of controls. If a device cannot show 3D, it gets a simple list of the whole house instead.
 
 ## Run it yourself
 

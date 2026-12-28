@@ -28,8 +28,8 @@ const Sala3D = (() => {
   ];
 
   const EYES = 1.5;       // how tall you are, in meters
-  const SPEED = 2.3;      // meters a second
-  const SPEED_YARD = 3.4;
+  const SPEED = 1.55;     // meters a second
+  const SPEED_YARD = 2.3;
   const GRASS = -1.2;     // the yard is lower than the floor of the house
   const EYES_SEATED = 1.14;
   const BODY = 0.3;       // how close you can get to things
@@ -39,8 +39,12 @@ const Sala3D = (() => {
 
   // How far you turn for each pixel you move, at the middle speed. The settings
   // change it, because every mouse, trackpad and finger is different.
-  const LOOK = { mouse: 0.0015, drag: 0.0034, touch: 0.0055 };
+  const LOOK = { mouse: 0.0011, drag: 0.0028, touch: 0.0042 };
+  // However far the mouse jumps, you never turn faster than this (in radians a
+  // second), and never keep turning for more than "LATE" after it stops.
+  const FASTEST = 2.4, LATE = 0.35;
   const LOOK_SPEEDS = [0.4, 0.65, 1, 1.5, 2.2];
+  const atMost = (n, most) => Math.max(-most, Math.min(most, n));
   const lookSpeed = () => LOOK_SPEEDS[data.look - 1] ?? 1;
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -618,18 +622,22 @@ const Sala3D = (() => {
   // ---------- A computer: a dot in the middle of the screen ----------
   // The browser hides the cursor and holds it still ("pointer lock"), so moving
   // the mouse only turns your head. You point the dot at a thing and double-click.
-  // Browsers allow this only after a first click or key. Until then the cursor is
-  // hidden by css/sala3d.css, and looking around works the same.
+  // Browsers allow this only after a first click or key. A note asks for it.
   const usesDot = !isPhone;
   const page = document.documentElement;
   const isLocked = () => document.pointerLockElement === page;
   const hasDialog = () => Boolean(document.querySelector("dialog[open]"));
-  let canLock = Boolean(page.requestPointerLock), refused = 0, retry = 0, lockedAt = 0;
+  let canLock = Boolean(page.requestPointerLock), refused = 0, retry = 0, lockedAt = 0, isPlain = false;
   function lockMouse() {
     clearTimeout(retry);
     if (!usesDot || !isOpen || isMoving || isLocked() || hasDialog() || !page.requestPointerLock) return;
     try {
-      Promise.resolve(page.requestPointerLock()).catch(() => {});  // too early: see below
+      // "Unadjusted" leaves out the extra speed Windows and Macs add to quick moves.
+      Promise.resolve(page.requestPointerLock(isPlain ? undefined : { unadjustedMovement: true })).catch((error) => {
+        if (error?.name !== "NotSupportedError" || isPlain) return;  // too early: see below
+        isPlain = true;  // this computer cannot leave it out
+        lockMouse();
+      });
     } catch (error) { /* the same */ }
   }
   // Right after Esc, browsers refuse for about a second. Try again then.
@@ -654,6 +662,7 @@ const Sala3D = (() => {
     get("menu-yard").hidden = where !== "yard";
     get("menu-more").hidden = get("garden-more").hidden;
     showMotion();
+    showSteps();
     get("menu-look").value = data.look;
     openedAt = performance.now();
     // Not a "modal" window, so the buttons in the corner can still be pressed.
@@ -662,6 +671,18 @@ const Sala3D = (() => {
     document.querySelector("main").inert = true;
   }
   const showMotion = () => get("menu-motion").setAttribute("aria-checked", String(!data.still));
+  const showSteps = () => get("menu-steps").setAttribute("aria-checked", String(data.steps));
+  get("menu-steps").addEventListener("click", () => {
+    data.steps = !data.steps;
+    saveData();
+    showSteps();
+    wakeSteps();
+  });
+  // Browsers allow sound only after a tap or a key.
+  function wakeSteps() {
+    if (isOpen && data.steps && !Sound.isAwake()) Sound.wake();
+  }
+  ["pointerdown", "pointerup", "keydown"].forEach((kind) => addEventListener(kind, wakeSteps));
   get("menu-look").addEventListener("input", (event) => { data.look = Number(event.target.value); saveData(); });
   // A right click or a long press opens nothing in the room.
   document.addEventListener("contextmenu", (event) => {
@@ -678,15 +699,24 @@ const Sala3D = (() => {
   });
   document.addEventListener("close", () => setTimeout(lockMouse), true);  // after any window closes
 
+  let usual = 12;  // how far the mouse usually moves between two reports, in pixels
+  function turnBy(x, y) {
+    turning.x = atMost(turning.x + x * lookSpeed(), LATE);
+    turning.y = atMost(turning.y + y * lookSpeed(), LATE);
+  }
   const press = { since: 0, last: -1000, grabs: false };
   const isDotMouse = (event) => usesDot && isOpen && !isMoving && event.pointerType === "mouse" && !hasDialog() && (isLocked() || event.target === canvas);
   const middle = () => [size[0] / 2, size[1] / 2];
   addEventListener("pointermove", (event) => {
     if (!isDotMouse(event)) return;
     if (performance.now() - lockedAt < 80) return;  // the first move after a click can be a big jump
-    const short = (n) => Math.max(-120, Math.min(120, n)) * LOOK.mouse * lookSpeed();  // never a sudden jump
-    turning.x += short(event.movementX);
-    turning.y += short(event.movementY) * 0.85;
+    if (!isLocked() && canLock) return;  // click first
+    // Some browsers now and then report a big jump that never happened. A real
+    // quick move grows step by step, so a jump out of nowhere is left out.
+    const far = Math.hypot(event.movementX, event.movementY);
+    if (far > 60 && far > usual * 4) { usual *= 0.95; return; }
+    usual = Math.max(12, usual * 0.7 + far * 0.3);
+    turnBy(event.movementX * LOOK.mouse, event.movementY * LOOK.mouse * 0.85);
   });
   addEventListener("pointerdown", (event) => {
     if (!isDotMouse(event) || event.button !== 0) return;
@@ -733,9 +763,8 @@ const Sala3D = (() => {
     // A finger that started on the cat carries it. Your other hand can walk.
     if (eye.onCat) cat.lift("drag");
     if (cat?.held === "drag") return;
-    const far = LOOK[event.pointerType === "mouse" ? "drag" : "touch"] * lookSpeed();
-    turning.x += x * far;
-    turning.y += y * far * 0.8;
+    const far = LOOK[event.pointerType === "mouse" ? "drag" : "touch"];
+    turnBy(x * far, y * far * 0.8);
   });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach((name) => canvas.addEventListener(name, (event) => {
     if (event.pointerId !== eye.finger) return;
@@ -949,20 +978,21 @@ const Sala3D = (() => {
   function walk(seconds) {
     const on = (name) => (held.has(name) ? 1 : 0);
     // The keys start turning softly, so a short press is a small turn.
-    spin += ((on("turnRight") - on("turnLeft")) * 1.7 - spin) * (1 - Math.exp(-seconds * 9));
+    spin += ((on("turnRight") - on("turnLeft")) * 1.4 - spin) * (1 - Math.exp(-seconds * 9));
     look(spin * seconds, 0);
     // Turning follows your finger softly instead of in little jumps
-    const follow = 1 - Math.exp(-seconds * 26);
-    look(turning.x * follow, turning.y * follow);
-    turning.x *= 1 - follow;
-    turning.y *= 1 - follow;
+    const follow = 1 - Math.exp(-seconds * 18), most = FASTEST * seconds;
+    const turnX = atMost(turning.x * follow, most), turnY = atMost(turning.y * follow, most);
+    look(turnX, turnY);
+    turning.x -= turnX;
+    turning.y -= turnY;
     let forward = on("go") - on("back") - stick.y;
     let side = on("right") - on("left") + stick.x;
     const far = Math.hypot(forward, side);
     if (far > 1) { forward /= far; side /= far; }
     if (seat && far > 0.2) stand();
     // Speeds up and slows down softly
-    const soft = 1 - Math.exp(-seconds * 14);
+    const soft = 1 - Math.exp(-seconds * 9);
     const speed = where === "yard" ? SPEED_YARD : SPEED;
     me.goForward += (forward * speed - me.goForward) * soft;
     me.goSide += (side * speed - me.goSide) * soft;
@@ -991,10 +1021,10 @@ const Sala3D = (() => {
     // Steps count only while you really move, not against a wall.
     const went = seconds ? Math.min(pace, Math.hypot(me.x - start[0], me.z - start[1]) / seconds) : 0;
     const feet = Math.floor((me.steps + Math.PI) / (Math.PI * 2));
-    me.steps += went * seconds * (where === "yard" ? 4.3 : 5);
+    me.steps += went * seconds * (where === "yard" ? 6.6 : 8.4);  // about two steps a second
     me.bob += (Math.min(1, went / SPEED) - me.bob) * (1 - Math.exp(-seconds * 9));
     // A foot lands each time your eyes are at their lowest.
-    if (went > 0.4 && Math.floor((me.steps + Math.PI) / (Math.PI * 2)) !== feet) Sound.footstep(where === "yard" ? "grass" : "wood");
+    if (went > 0.25 && Math.floor((me.steps + Math.PI) / (Math.PI * 2)) !== feet) Sound.footstep(where === "yard" ? "grass" : "wood");
     placeCamera(isCalm() ? 0 : me.bob * (where === "yard" ? 0.024 : 0.018));
     if (where === "yard") return;
     PLACES.forEach(({ chair, spot: name, box }) => {

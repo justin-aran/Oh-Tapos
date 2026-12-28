@@ -313,17 +313,23 @@ const Sound = (() => {
     showSounds();
   }
 
-  // Soft steps while you walk. The music switch turns these off too.
+  // Your steps while you walk. The settings have a switch for these.
   let foot = 0;
   function footstep(floor) {
-    if (!data.music || context?.state !== "running") return;
+    if (!data.steps || context?.state !== "running") return;
     const at = context.currentTime + 0.005, side = foot++ % 2 ? 1 : 0.88, power = 0.85 + Math.random() * 0.3;
     if (floor === "grass") {
-      hiss(context, main, at, { loud: [[0, 0], [0.02, 0.05 * power], [0.06, 0.02], [0.14, 0]], filter: { type: "bandpass", q: 0.7, pitch: [[0, 2600 * side], [0.14, 1500]] } });
+      // Grass: a soft press, then the blades brush past
+      hiss(context, main, at, { loud: [[0, 0], [0.015, 0.8 * power], [0.09, 0]], filter: { type: "lowpass", pitch: [[0, 520 * side], [0.09, 260]] } });
+      hiss(context, main, at + 0.02, { loud: [[0, 0], [0.03, 0.42 * power], [0.08, 0.15], [0.19, 0]], filter: { type: "bandpass", q: 0.8, pitch: [[0, 2900 * side], [0.19, 1700]] } });
       return;
     }
-    tone(context, main, at, { pitch: [[0, 128 * side], [0.09, 66]], loud: [[0, 0], [0.008, 0.13 * power], [0.12, 0]] });
-    hiss(context, main, at, { loud: [[0, 0.05 * power], [0.05, 0]], filter: { type: "lowpass", pitch: [[0, 1100 * side]] } });
+    // Bare feet on a wood floor: the heel, the hollow boards, then the toes.
+    // The middle notes are there because small speakers cannot play the low one.
+    tone(context, main, at, { pitch: [[0, 150 * side], [0.1, 72]], loud: [[0, 0], [0.006, 0.3 * power], [0.13, 0]] });
+    tone(context, main, at, { type: "triangle", pitch: [[0, 330 * side], [0.07, 210]], loud: [[0, 0], [0.004, 0.13 * power], [0.075, 0]] });
+    hiss(context, main, at, { loud: [[0, 0.3 * power], [0.045, 0]], filter: { type: "bandpass", q: 1.1, pitch: [[0, 760 * side]] } });
+    hiss(context, main, at + 0.085, { loud: [[0, 0], [0.006, 0.1 * power], [0.04, 0]], filter: { type: "bandpass", q: 1, pitch: [[0, 1150 * side]] } });
   }
 
   function stop(name) {

@@ -32,6 +32,7 @@ const TinyStorage = (() => {
       still: false,   // true if animations are turned off
       dark: false,    // true in dark mode, with the lights of the sala off
       music: true,    // the quiet guitar and voices in the background
+      steps: true,    // the sound of your steps in 3D
       look: 3,        // how fast you look around in 3D, from 1 to 5
       house: emptyHouse(),
       handaan: { found: [], sound: false }  // Handaang Any-any: what was discovered, in order
@@ -166,6 +167,7 @@ const TinyStorage = (() => {
     data.still = saved.still === true;
     data.dark = saved.dark === true;
     data.music = saved.music !== false;
+    data.steps = saved.steps !== false;
     data.look = [1, 2, 3, 4, 5].includes(saved.look) ? saved.look : 3;
     delete data.simple;  // from when there was also a drawn sala
 

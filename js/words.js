@@ -79,6 +79,7 @@ const WORDS = {
   furniture: "Furniture",
   goSomewhere: "Go somewhere",
   options: "Options",
+  stepSounds: "Step sounds",
   lookSpeed: "Looking speed",
   slow: "Slow",
   fast: "Fast",
