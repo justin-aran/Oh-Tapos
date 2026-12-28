@@ -369,7 +369,7 @@ const Sala3D = (() => {
   }
 
   // ---------- Where you are ----------
-  const me = { x: 0, z: ARRIVE, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0, bob: 0 };
+  const me = { x: 0, z: ARRIVE, turn: 0, tilt: -0.1, goForward: 0, goSide: 0, steps: 0, bob: 0, up: 0, rise: 0, land: 1 };  // up: how high you jumped. land: 0 to 1, the soft knees after it
   let seat = null;  // the chair you sit on
   const glide = { from: null, part: 1, turn: 0, tilt: 0 };  // sitting down and standing up
   const turning = { x: 0, y: 0 };  // how much of your last drag is still to come
@@ -484,7 +484,7 @@ const Sala3D = (() => {
     if (seat) camera.position.set(seat.x, EYES_SEATED, seat.z);
     else {
       const sway = Math.sin(me.steps / 2) * bob * 0.4;  // a little to the left foot, then the right
-      camera.position.set(me.x + Math.cos(me.turn) * sway, (where === "yard" ? GRASS : 0) + EYES + Math.cos(me.steps) * bob, me.z - Math.sin(me.turn) * sway);
+      camera.position.set(me.x + Math.cos(me.turn) * sway, (where === "yard" ? GRASS : 0) + EYES + me.up - 0.07 * Math.sin(me.land * Math.PI) + Math.cos(me.steps) * bob, me.z - Math.sin(me.turn) * sway);
     }
     if (glide.part < 1) {
       const part = between(glide.part, 0, 1);
@@ -572,11 +572,34 @@ const Sala3D = (() => {
       else if (nearest) use(nearest);
     }
     if (event.code === "KeyC" && !event.repeat) carry();
+    if (event.code === "Space" && !isPhone && !isMoving) {
+      event.preventDefault();
+      if (!event.repeat) jump();
+    }
     if (!KEYS[event.code]) return;
     event.preventDefault();
     held.add(KEYS[event.code]);
     hideHow();
   });
+  // Space jumps, on computers only.
+  const JUMP = 2.75, FALL = 9.5;  // how fast you leave the floor, and how fast you come back
+  function jump() {
+    if (me.up > 0 || me.rise > 0) return;
+    if (seat) { stand(); return; }
+    me.rise = JUMP;
+    me.land = 1;
+    Sound.footstep(where === "yard" ? "grass" : "wood", 0.6);
+    hideHow();
+  }
+  function fall(seconds) {
+    me.land = isCalm() ? 1 : Math.min(1, me.land + seconds / 0.24);
+    if (!me.up && !me.rise) return;
+    me.up += me.rise * seconds - FALL * seconds * seconds / 2;
+    me.rise -= FALL * seconds;
+    if (me.up > 0) return;
+    me.up = me.rise = me.land = 0;
+    Sound.footstep(where === "yard" ? "grass" : "wood", 1.5);
+  }
   addEventListener("keyup", (event) => held.delete(KEYS[event.code]));
   addEventListener("blur", letGo);
   function letGo() {
@@ -621,7 +644,8 @@ const Sala3D = (() => {
 
   // ---------- A computer: a dot in the middle of the screen ----------
   // The browser hides the cursor and holds it still ("pointer lock"), so moving
-  // the mouse only turns your head. You point the dot at a thing and double-click.
+  // the mouse only turns your head. You point the dot at a thing and click once,
+  // with the left or the right button.
   // Browsers allow this only after a first click or key. A note asks for it.
   const usesDot = !isPhone;
   const page = document.documentElement;
@@ -704,7 +728,7 @@ const Sala3D = (() => {
     turning.x = atMost(turning.x + x * lookSpeed(), LATE);
     turning.y = atMost(turning.y + y * lookSpeed(), LATE);
   }
-  const press = { since: 0, last: -1000, grabs: false };
+  const press = { since: 0, last: -1000, button: 0, grabs: false };
   const isDotMouse = (event) => usesDot && isOpen && !isMoving && event.pointerType === "mouse" && !hasDialog() && (isLocked() || event.target === canvas);
   const middle = () => [size[0] / 2, size[1] / 2];
   addEventListener("pointermove", (event) => {
@@ -719,13 +743,14 @@ const Sala3D = (() => {
     turnBy(event.movementX * LOOK.mouse, event.movementY * LOOK.mouse * 0.85);
   });
   addEventListener("pointerdown", (event) => {
-    if (!isDotMouse(event) || event.button !== 0) return;
-    lockMouse();
+    if (!isDotMouse(event) || (event.button !== 0 && event.button !== 2)) return;
+    if (!isLocked() && canLock) { lockMouse(); return; }  // the very first click only starts looking around
     press.since = event.timeStamp;
-    press.grabs = where === "sala" && !cat.held && thingAt(...middle()) === cat.thing;
+    press.button = event.button;
+    press.grabs = event.button === 0 && where === "sala" && !cat.held && thingAt(...middle()) === cat.thing;
   });
   addEventListener("pointerup", (event) => {
-    if (!isDotMouse(event) || event.button !== 0 || !press.since) return;
+    if (!isDotMouse(event) || event.button !== press.button || !press.since) return;
     const { since } = press;
     press.since = 0;
     if (press.grabs && cat.held) {  // you held the button to carry the cat
@@ -734,10 +759,9 @@ const Sala3D = (() => {
       return;
     }
     if (event.timeStamp - since > 600) return;
-    if (since - press.last < 700) {
-      press.last = -1000;
-      tap(...middle());
-    } else press.last = since;
+    if (since - press.last < 350) return;  // a double-click counts as one, so you do not sit and stand up at once
+    press.last = since;
+    tap(...middle());
   });
 
   // ---------- Drag to look, tap to open ----------
@@ -1020,9 +1044,11 @@ const Sala3D = (() => {
     if (isBlocked(me.x, me.z)) [me.x, me.z] = before;
     // Steps count only while you really move, not against a wall.
     const went = seconds ? Math.min(pace, Math.hypot(me.x - start[0], me.z - start[1]) / seconds) : 0;
+    fall(seconds);
+    const isInAir = me.up > 0;
     const feet = Math.floor((me.steps + Math.PI) / (Math.PI * 2));
-    me.steps += went * seconds * (where === "yard" ? 6.6 : 8.4);  // about two steps a second
-    me.bob += (Math.min(1, went / SPEED) - me.bob) * (1 - Math.exp(-seconds * 9));
+    if (!isInAir) me.steps += went * seconds * (where === "yard" ? 6.6 : 8.4);  // about two steps a second
+    me.bob += ((isInAir ? 0 : Math.min(1, went / SPEED)) - me.bob) * (1 - Math.exp(-seconds * 9));
     // A foot lands each time your eyes are at their lowest.
     if (went > 0.25 && Math.floor((me.steps + Math.PI) / (Math.PI * 2)) !== feet) Sound.footstep(where === "yard" ? "grass" : "wood");
     placeCamera(isCalm() ? 0 : me.bob * (where === "yard" ? 0.024 : 0.018));

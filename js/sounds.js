@@ -315,9 +315,9 @@ const Sound = (() => {
 
   // Your steps while you walk. The settings have a switch for these.
   let foot = 0;
-  function footstep(floor) {
+  function footstep(floor, strength = 1) {
     if (!data.steps || context?.state !== "running") return;
-    const at = context.currentTime + 0.005, side = foot++ % 2 ? 1 : 0.88, power = 0.85 + Math.random() * 0.3;
+    const at = context.currentTime + 0.005, side = foot++ % 2 ? 1 : 0.88, power = strength * (0.85 + Math.random() * 0.3);
     if (floor === "grass") {
       // Grass: a soft press, then the blades brush past
       hiss(context, main, at, { loud: [[0, 0], [0.015, 0.8 * power], [0.09, 0]], filter: { type: "lowpass", pitch: [[0, 520 * side], [0.09, 260]] } });

@@ -53,8 +53,9 @@ Everyone who visits can plant a resolution. It starts as a sprout, and grows as 
 |---|---|---|
 | Walk | The egg, bottom left | `W` `A` `S` `D` or the arrow keys |
 | Look around | Drag | Click once, then move the mouse, or a finger on the trackpad. The arrow keys `←` `→` turn you too |
-| Open something | Tap it | Point the dot at it and double-click, or press `E` |
-| Sit on a chair | Tap it. Walk to stand up | Double-click it. Walk to stand up |
+| Open something | Tap it | Point the dot at it and click once (left or right button), or press `E` |
+| Sit on a chair | Tap it. Walk to stand up | Click it once. Walk to stand up |
+| Jump | Only on computers | `Space` |
 | Carry the cat | Drag it | Hold the button on it, or press `C` near it |
 | Lights and music | The lamp and the note, top right | `L` and `M` |
 | Move the furniture | **Furniture**, top right | `F` |
