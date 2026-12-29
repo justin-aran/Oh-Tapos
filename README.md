@@ -6,52 +6,103 @@
 
 *A small bahay kubo on the internet, where the New Year never quite ends.*
 
-![The sala: a warm wooden room with a table, a capiz lamp, a parol and grapes under the table](docs/sala.jpg)
+[![A bahay kubo far below the clouds, past the rice fields. The sky says: Click anywhere to come over](docs/arrival.jpg)](https://oh-tapos.vercel.app)
+
+### [Come over: oh-tapos.vercel.app](https://oh-tapos.vercel.app)
+
+No app, no account, no need to bring anything. *(Bring something.)*
 
 </div>
 
-The gate is open and the dog has already seen you. Leave your tsinelas by the door and come in.
+---
 
-There is a bilao on the table, a videoke machine that scores everyone too kindly, and a cat who will let you carry it. Someone is playing the ukulele, someone else is whistling along. In the next room people are talking, but you can never quite make out what they say. It is probably about you.
+## 11:42 PM. You're late, but so is everyone.
 
-## What is in the house
+The gate is open and the dog has already seen you. Leave your tsinelas by the door and remember which ones are yours.
+
+![The sala: a wooden room with a capiz lamp, a parol, a videoke machine, and a gold gem floating over the food on the table](docs/sala.jpg)
+
+Someone is playing the ukulele. In the next room people are talking, but you can never quite make out what they say. It is probably about you.
+
+See the gold gem over the table? That is where the food is. Start there.
+
+## 11:45 PM. Somebody hands you a plate.
+
+This is **Handaang Any-any**, the reason the house is standing. You get 20 things every Filipino party has. Put any two on the bilao and see what happens.
+
+![Handaang Any-any: Tita waits on a woven bilao for something to be mixed with, while somebody knocks at the door](docs/handaan.jpg)
+
+Try these in your head first:
+
+<div align="center">
+
+| | | | | |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/icons/mama.png" width="64" alt="Mama"><br>Mama | **+** | <img src="docs/icons/coins.png" width="64" alt="Coins"><br>Coins | **=** | **?** |
+| <img src="docs/icons/ninang.png" width="64" alt="Ninang"><br>Ninang | **+** | <img src="docs/icons/inaanak.png" width="64" alt="Inaanak"><br>Inaanak | **=** | **?** |
+| <img src="docs/icons/pinsan.png" width="64" alt="Pinsan"><br>Pinsan | **+** | <img src="docs/icons/inaanak.png" width="64" alt="Inaanak"><br>Inaanak | **=** | **?** |
+| <img src="docs/icons/mama.png" width="64" alt="Mama"><br>Mama | **+** | <img src="docs/icons/tsinelas.png" width="64" alt="Tsinelas"><br>Tsinelas | **=** | **?** |
+| <img src="docs/icons/electric-fan.png" width="64" alt="Electric Fan"><br>Electric Fan | **+** | <img src="docs/icons/kwitis.png" width="64" alt="Kwitis"><br>Kwitis | **=** | **?** |
+
+</div>
+
+<details>
+<summary><b>Tell me the answers. I have no patience and I am not ashamed.</b></summary>
+
+<br>
+
+| You mixed | You got | |
+|---|---|---|
+| Mama + Coins | **Itatago Ko Muna** | It's been eleven years, Ma. |
+| Ninang + Inaanak | **Wala si Ninang** | Her slippers are at the door. |
+| Pinsan + Inaanak | **Kids' Table** | You're twenty-six. |
+| Mama + Tsinelas | **Lumilipad na Tsinelas** | You ran. It turned. |
+| Electric Fan + Kwitis | **Brownout** | The whole street said "Ay!" together. |
+
+That's 5 out of 288. The other 283 are your problem.
+
+</details>
+
+<br>
+
+- **Every pair makes something.** Even Tita and another Tita. Especially Tita and another Tita.
+- **What you find goes back on the bilao**, and can be mixed again.
+- **Guests knock while you play.** There are 24, and they all want something. Tita Baby is leaving and it would be such a waste of food.
+- **Lola gives clues.** She starts with a riddle. Beg a little and she tells you more.
+- **One secret sits above all the others.** Only one pair in the whole game makes it. We are not telling you. Lola won't either, until it is the last one left.
+
+## 11:58 PM. You've wandered off.
 
 | Go to | And you can |
 |---|---|
-| **The bilao** | Play **Handaang Any-any**: mix two things and see what happens |
-| **The window** | Step out into the yard and plant a resolution beside everyone else's |
+| **The videoke** | Pick a song and get a score that is much too kind |
 | **Under the table** | Eat 12 grapes, play Never Have I Ever, and find out who you are at every handaan |
-| **The videoke** | Pick a song from the songbook and get your score |
 | **The radio** | Play the **Filipino vocal stims** you cannot stop saying |
 | **The calendar** | Read about a Filipino tradition for every month |
 | **The letter** | Write to someone, or to yourself, for a day in the future |
 | **The picture on the wall** | Meet the one who made this place |
-| **The cat** | Pet it. Pick it up. Put it on the table. It does not mind |
+| **The cat** | Pick it up. Put it on the table. It has stopped asking why |
 
-## Handaang Any-any
+You can also move the furniture around, like Mama does every December.
 
-*What do you get when you mix a Tita with a Tupperware?*
+## 12:00 AM. Everyone runs outside.
 
-![Handaang Any-any: two places on a woven bilao, and a tray of Filipino people, food and things](docs/handaan.jpg)
+![The yard: a sign that says Garden of 2027 Resolutions, a bamboo house, a stone path, and plants with wooden signs](docs/yard.jpg)
 
-You start with 20 things every Filipino party has. Mix any two of them.
+In the yard, every plant is somebody's resolution. Plant yours beside them. It starts as a sprout and grows as the days go by, whether or not you went to the gym.
 
-- **Every pair gives you something.** There are 288 things to find: sayings, dishes, habits, and people you are probably related to.
-- **What you find can be mixed again.**
-- **One secret is above all the others.** Only one pair makes it. That is the goal.
-- **Somebody's at the door.** While you play, guests knock and ask for something. Tita is leaving and the food is such a waste. Mix something for them, and see who ends up in your guest book. There are 24.
-- **Everything makes a sound.** Tita says "ay!", the jeepney honks, the pancit gets slurped. The speaker button beside the bilao turns the sounds off.
-- **Stuck? Ask Lola.** She knows one you can already make. She starts with a riddle, and she tells you more if you beg.
+---
 
-We will not spoil any of them here. Lola would know.
+<div align="center">
 
-## The yard
+*That's the party. The rest is for whoever stays behind to wash the dishes.*
 
-![The yard: a bamboo house, a stone path, and plants with wooden signs](docs/yard.jpg)
+</div>
 
-Everyone who visits can plant a resolution. It starts as a sprout, and grows as the days go by. Walk between them, read the signs, and pet the dog.
+<details>
+<summary><b>How to move around</b></summary>
 
-## Finding your way
+<br>
 
 | | Phone | Computer |
 |---|---|---|
@@ -65,15 +116,18 @@ Everyone who visits can plant a resolution. It starts as a sprout, and grows as 
 | Move the furniture | **Furniture**, top right | `F` |
 | Settings | **Menu**, bottom right | `Esc` |
 
-### Make the sala yours
-
-Press **Furniture** and the cursor comes back. Drag the table, the videoke, the radio, the chairs or the plants anywhere there is room. Tap a piece first, then use the two **Rotate** buttons (or `R`). Press **Done** when you like it. Your sala stays that way in your browser, and **Put everything back** undoes it all.
+**Moving the furniture.** Press **Furniture** and the cursor comes back. Drag the table, the videoke, the radio, the chairs or the plants anywhere there is room. Tap a piece first, then use the two **Rotate** buttons (or `R`). Press **Done** when you like it. Your sala stays that way in your browser, and **Put everything back** undoes it all.
 
 If you turn too fast or too slowly, change **Looking speed** in the settings. They also have a shortcut to every part of the house, switches for the animations and the step sounds, and the list of controls. If a device cannot show 3D, it gets a simple list of the whole house instead.
 
-## Run it yourself
+</details>
 
-There is nothing to install or build. It is HTML, CSS and JavaScript. The browser only needs a small local server, for example:
+<details>
+<summary><b>Run it on your own computer</b></summary>
+
+<br>
+
+There is nothing to install or build. It is plain HTML, CSS and JavaScript. The browser only needs a small local server, for example:
 
 ```
 python -m http.server 8000
@@ -81,9 +135,14 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Opening `index.html` by double-clicking does not work, because browsers block the game from reading its lists that way.
 
-To put it online for free, read [PUBLISHING.md](PUBLISHING.md). To let visitors share posts, read [google/SETUP.md](google/SETUP.md). Without that second part, the site runs in test mode and posts stay in your own browser.
+To put it online for free, read [PUBLISHING.md](PUBLISHING.md). To let visitors share posts, read [google/SETUP.md](google/SETUP.md).
 
-## Where things are
+</details>
+
+<details>
+<summary><b>Where things are</b></summary>
+
+<br>
 
 ```
 index.html           every page of the site
@@ -103,9 +162,14 @@ google/              the small helper that keeps posts and counts visitors
 tools/               draws the pixel icons again
 ```
 
-The browser makes almost every sound itself. Only the cat's meow, the vocal stims and the people in Handaang Any-any are recordings.
+The music and almost every sound effect are made by the browser while you play. Only the cat's meow, the vocal stims and the people in Handaang Any-any are recordings.
 
-## Privacy and safety
+</details>
+
+<details>
+<summary><b>Privacy and safety</b></summary>
+
+<br>
 
 - There are no accounts or ads. Your discoveries and settings stay in your own browser.
 - The visitor counter gives each browser a random number and keeps only totals. It stores no names, places or pages visited.
@@ -117,19 +181,31 @@ The browser makes almost every sound itself. Only the cat's meow, the vocal stim
 
 Found a way to break it? Please tell the owner privately before posting about it.
 
-## Copyright
+</details>
 
-© 2026 Oh, Tapos? All rights reserved. You can read the code and share the link, but please ask before copying it. The details are in [LICENSE.md](LICENSE.md).
+## Whose house is this?
+
+Kumusta, I'm Justin, a 3rd year BSIT student at PUP. New Year can be the loudest night of the year and still feel lonely, so I made a little house where there is always a light on for you.
+
+It is my entry to the **App Builders PH Holiday Game Jam 2026**.
 
 ## Thanks
 
 - [Three.js](https://threejs.org) draws the 3D house (MIT license).
 - The fonts are Yeseva One, Londrina Solid and Inter, all free under the SIL Open Font License.
-- The house, icons, music and sounds were made for this site. The cat's meow and the voices in the game are from Mixkit.
+- The cat's meow and the voices in the game are from Mixkit.
+- I do not own the vocal stims. They belong to the people in them, and were shared on TikTok by `@envylite_`, `@kyu.shi_` and `@memeabler`. If one is yours and you want it removed, I will take it down.
+
+© 2026 Oh, Tapos? All rights reserved. You can read the code and share the link, but please ask before copying it. The details are in [LICENSE.md](LICENSE.md).
 
 <div align="center">
 
-*Kain na. May natira pang shanghai.*
-(Come and eat. There is still some shanghai left.)
+<br>
+
+<img src="docs/icons/tupperware.png" width="64" alt="A Tupperware, already packed">
+
+**Uuwi ka na? Kain ka muna. May natira pang shanghai.**
+
+*(Going home already? Eat first. There is still some shanghai left.)*
 
 </div>
