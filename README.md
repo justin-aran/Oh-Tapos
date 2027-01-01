@@ -6,8 +6,6 @@
 
 *A small bahay kubo on the internet, where the New Year never quite ends.*
 
-[![A bahay kubo far below the clouds, past the rice fields. The sky says: Click anywhere to come over](docs/arrival.jpg)](https://oh-tapos.vercel.app)
-
 ### [Come over: oh-tapos.vercel.app](https://oh-tapos.vercel.app)
 
 No app, no account, no need to bring anything. *(Bring something.)*
